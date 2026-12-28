@@ -2,7 +2,7 @@
 // @name         Inoreader Feed Manager with Whitelist and Enhanced URL Filtering (Debug Version)
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
 // @author       Stuart Saddler
-// @version      2.9
+// @version      2.10
 // @description  Automatically removes posts from your Inoreader feed containing blocked keywords, using whole-word matching for single terms and exact matching for phrases. Also filters duplicates. Articles are processed smoothly without flashing.
 // @license      MIT
 // @icon         https://i.ibb.co/s5Hc8Rj/iFM-Icon.jpg
@@ -390,6 +390,32 @@
         return linkEl ? linkEl.href : '';
     }
 
+    // Inoreader flattens Google News lists to "headline  PublisherNext headline".
+    // Add only the recovered headlines so we don't expose new publisher keywords.
+    function googleNewsSearchText(text, title, url) {
+        if (!/^https?:\/\/news\.google\.com\//i.test(url)) return text;
+        const separator = title.lastIndexOf(' - ');
+        if (separator < 0) return text;
+        const publisher = title.slice(separator + 3);
+        const parts = text.split('\u00a0\u00a0');
+        if (!publisher || parts.length < 2 || !parts[1].startsWith(publisher)) return text;
+
+        const headlines = [text];
+        for (let i = 1; i < parts.length; i++) {
+            const part = parts[i];
+            if (part.startsWith(publisher)) {
+                const rest = part.slice(publisher.length);
+                if (/^\w/.test(rest)) headlines.push(rest);
+            } else {
+                // Related publishers lack labels. Only infer a capitalized word
+                // joined to an initial name or acronym, e.g. Raw StoryTrump, NPRTrump.
+                const prefix = part.match(/^(?:(?:[A-Z][a-z]+|[A-Z]{2,6}|of|di) ){0,5}(?:[A-Z][A-Za-z0-9.]*[a-z0-9]|[A-Z]{2,6})(?=[A-Z][a-z]+\b(?!\.[a-z]))/);
+                if (prefix) headlines.push(part.slice(prefix[0].length));
+            }
+        }
+        return headlines.join('\n');
+    }
+
     // [REVISED] Find blocklist keywords in text, respecting whitelist overrides.
     // Now uses the robust termToRegex function for both lists.
     function getMatchedBlocklistWords(text) {
@@ -737,7 +763,7 @@
             // Unified filtering for URL, Title, and Description
             const matchedUrlWords = getMatchedBlocklistWords(articleUrl);
             const matchedTitleWords = getMatchedBlocklistWords(title);
-            const matchedDescWords = getMatchedBlocklistWords(desc);
+            const matchedDescWords = getMatchedBlocklistWords(googleNewsSearchText(desc, title, articleUrl));
 
             if (matchedUrlWords.length > 0 || matchedTitleWords.length > 0 || matchedDescWords.length > 0) {
                 if (DEBUG) {
