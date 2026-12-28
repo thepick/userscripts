@@ -16,21 +16,24 @@ function filter(text, address = url, allow = [], block = ['trump']) {
     const description = { textContent: text };
     const card = {
         style: {}, dataset: {},
-        querySelector(selector) { return selector.includes('article_title') ? link : description; },
+        querySelector(selector) { return selector.includes('article_title') ? link : selector.includes('snippet') ? description : null; },
         remove() { this.removed = true; }
     };
     const storage = { blocklist: JSON.stringify(block), whitelist: JSON.stringify(allow) };
     const context = {
+        setTimeout(fn) { fn(); },
         document: { body: {}, querySelectorAll: () => [card] },
         MutationObserver: class { observe() {} },
         GM_getValue: (key, fallback) => key in storage ? storage[key] : fallback,
         GM_setValue: (key, value) => { storage[key] = value; },
         GM_addStyle() {}, GM_registerMenuCommand() {}, GM_unregisterMenuCommand() {}
     };
-    vm.runInNewContext(source, context);
+    // History is now private to this session, so inspect it without saving it.
+    vm.runInNewContext(source.replace('    function init() {', '    globalThis.capture = results; function init() {'), context);
     assert.equal(description.textContent, text);
-    const results = JSON.parse(storage.blockedArticles);
-    assert.equal(Boolean(card.removed), results.length > 0);
+    assert.equal(storage.blockedArticles, undefined);
+    const results = JSON.parse(JSON.stringify(context.capture));
+    assert.equal(card.dataset.ifmHidden === '1', results.length > 0);
     return results;
 }
 
@@ -40,10 +43,17 @@ test('matches a whole word after the first and subsequent Google News publishers
         const text = (publisher === 'The New York Times' ? first : first + 'More news' + gap + publisher) + 'Trump speaks';
         const [result] = filter(text);
         assert.ok(result, publisher);
-        assert.deepEqual(result.matchedDescriptionKeywords, ['trump']);
+        assert.deepEqual(result.reasons, [{field:'Description', terms:['trump'], ranges:[]}]);
         assert.equal(result.title, title);
         assert.equal(result.url, url);
     }
+});
+
+test('recovers acronym starts but does not split a standalone publisher', () => {
+    const first = 'Oversight' + gap + 'The New York TimesOther story' + gap;
+    assert.equal(filter(first + 'BBC NewsNFL coverage', url, [], ['nfl']).length, 1);
+    assert.equal(filter(first + 'ReutersTRUMP speaks').length, 1);
+    assert.equal(filter(first + 'NewsNation', url, [], ['nation']).length, 0);
 });
 
 test('preserves whitelist, whole words, and phrase boundaries', () => {
