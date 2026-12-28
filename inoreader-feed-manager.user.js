@@ -2,7 +2,7 @@
 // @name         Inoreader Feed Manager with Whitelist and Enhanced URL Filtering (Debug Version)
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
 // @author       Stuart Saddler
-// @version      2.11
+// @version      2.12
 // @description  Filter Inoreader articles by words, phrases, optional regular expressions and duplicate headlines. Preview rules and review removals locally.
 // @license      MIT
 // @icon         https://i.ibb.co/s5Hc8Rj/iFM-Icon.jpg
@@ -342,8 +342,9 @@
             if (!valid(k, next[k])) throw Error('Invalid ' + k);
             if (!same(GM_getValue(k, null), original[k])) throw Error('Settings changed in another tab. Copy your edits and reload before saving.');
         });
+        // Keep the original backup accessible across upgrades.
         const backupKey = 'inoreaderBackup211';
-        const backup = JSON.stringify(Object.assign({ version: '2.11', format: 'original storage values' }, original));
+        const backup = JSON.stringify(Object.assign({ version: '2.12', format: 'original storage values' }, original));
         if (GM_getValue(backupKey, null) === null) {
             GM_setValue(backupKey, backup);
             if (GM_getValue(backupKey, null) !== backup) throw Error('Backup failed. No settings changed.');
@@ -409,13 +410,14 @@
         protectedFeeds = new Set(settings.exemptFeeds.map(t => t.trim().toLowerCase()));
     }
 
-    // Keep whitelist decisions local to each field, including regex matches.
+    // Only exempt feeds skip duplicate checks. Blank fields skip literal and regex matches.
     function eligible(card, whitelist, feeds) {
         if (feeds.has(card.feed.toLowerCase())) return null;
-        return fields.map(field => {
-            const value = card[field];
-            return value && !whitelist.some(rule => rule.regex.test(value)) ? value : '';
-        });
+        const values = fields.map(field => card[field]);
+        if (values.some(value => value && whitelist.some(rule => rule.regex.test(value)))) {
+            values.fill('');
+        }
+        return values;
     }
 
     // This function is serialized into a dedicated worker. No user pattern
@@ -855,7 +857,7 @@
             try {
                 const snapshot = GM_getValue('inoreaderBackup211', null);
                 const data = snapshot === null ? original : JSON.parse(snapshot);
-                el(backup, 'p', 'Read-only copy from before the first settings change in version 2.11. Copy any entries you want to restore.', 'ifm-help');
+                el(backup, 'p', 'Read-only copy from before the first settings change. Copy any entries you want to restore.', 'ifm-help');
                 ['blocklist', 'whitelist'].forEach(key => {
                     const raw = data[key];
                     let value = raw;
@@ -869,7 +871,7 @@
             } catch (e) { el(backup, 'p', 'Could not read the backup. No changes were made.'); }
         };
         list(panels[1], 'whitelist', 'Allowed words and phrases',
-            'An allowed term protects the field it appears in. A different field can still block the article. Use feed exemptions to keep every article from a feed.');
+            'A match in the title, description, or URL protects the whole article from blocklist and regex rules. Duplicate filtering still applies.');
         list(panels[1], 'exemptFeeds', 'Exempt feeds',
             'One exact feed name per line. These feeds bypass keyword, regex and duplicate filters. Remove a name to resume filtering.', true);
 

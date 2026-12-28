@@ -50,10 +50,23 @@ test('upgrade and regex-only save preserve exact legacy values and capture a bac
     assert.equal(api.commit(api.settings), false);
     assert.deepEqual(data, original);
     api.commit({ ...api.settings, regexRules: [{ enabled: false, name: 'Test', field: 'Title', pattern: 'x+' }] });
+    assert.equal(JSON.parse(data.inoreaderBackup211).version, '2.12');
     for (const k of Object.keys(original)) {
         assert.equal(data[k], original[k]);
         assert.equal(JSON.parse(data.inoreaderBackup211)[k], original[k]);
     }
+});
+
+test('a later save keeps the original 2.11 backup and current lists intact', () => {
+    const original = {
+        inoreaderBackup211: JSON.stringify({ version: '2.11', whitelist: '["Before"]' }),
+        whitelist: '["Keep"]', blocklist: '["Block"]', exemptFeeds: '["News"]',
+        regexRules: '[{"name":"Sport","field":"URL","pattern":"sport","enabled":true}]'
+    };
+    const data = { ...original };
+    const api = start(data);
+    api.commit({ ...api.settings, sensitivity: 'High' });
+    assert.deepEqual(data, { ...original, sensitivity: 'High' });
 });
 
 test('stale or damaged settings cannot overwrite either list', () => {
@@ -133,14 +146,40 @@ test('delayed metadata, late IDs, reused cards and exact MMA feed exemptions', (
     assert.equal(hidden(row), false);
 });
 
-test('literal matching uses a true word boundary and whitelist overrides only the matching field', () => {
+test('an allowed title overrides a blocked URL while literal boundaries still apply', () => {
     const api = start({ blocklist: '["bang","a.b"]', whitelist: '["Bangkok"]' });
     const items = [card('A', 'Bangkok bang', '', 'https://example.org/bang'), card('B', 'axb'), card('C', 'Angkor temple bang')];
     api.process(...items);
-    assert.deepEqual(items.map(hidden), [true, false, true]);
-    assert.equal(api.results[1].reasons.length, 1);
-    assert.equal(api.results[1].reasons[0].field, 'URL');
+    assert.deepEqual(items.map(hidden), [false, false, true]);
+    assert.equal(api.results.length, 1);
     assert.equal(api.results[0].reasons[0].ranges[0][0], 14);
+});
+
+test('an allowed URL or late description protects the entire article until the match disappears', () => {
+    const api = start({ blocklist: '["sports"]', whitelist: '["ufc","mixed martial arts"]' });
+    const row = card('a', 'Sports report', '', 'https://example.org/sports/ufc-news');
+    row.desc = 'Sports coverage';
+    api.process(row);
+    assert.equal(hidden(row), false);
+    row.url = 'https://example.org/sports/ufcnews';
+    api.process(row);
+    assert.equal(hidden(row), true);
+    row.desc = 'Sports coverage of Mixed Martial Arts';
+    api.process(row);
+    assert.equal(hidden(row), false);
+    assert.equal(api.results.length, 0);
+    row.desc = '';
+    api.process(row);
+    assert.equal(hidden(row), true);
+});
+
+test('whitelisted articles still participate in duplicate detection', () => {
+    const api = start({ blocklist: '["sports"]', whitelist: '["ufc"]' });
+    const title = 'UFC announces international championship tournament in London';
+    const rows = ['a', 'b'].map(id => card(id, title, '', 'https://example.org/sports/' + id));
+    api.process(...rows);
+    assert.deepEqual(rows.map(hidden), [false, true]);
+    assert.equal(api.results[0].earlier, title);
 });
 
 test('broken history and failed history writes never disable filtering or touch old blocked records', () => {
