@@ -94,6 +94,22 @@ const CSS = `
 .raf-dialog .raf-evidence{white-space:pre-wrap;overflow-wrap:anywhere}
 .raf-editor-pages{margin-top:8px}
 .raf-editor-pages span{flex-basis:100%;order:-1}
+.raf-regex-toolbar{justify-content:flex-start;margin:8px 0 2px}
+.raf-regex-rules{margin-top:4px}
+.raf-regex-rule{border:1px solid var(--raf-line);border-radius:11px;padding:14px;margin:12px 0;background:var(--raf-soft);display:grid;gap:10px}
+.raf-regex-rule-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.raf-regex-number{font-size:15px;font-weight:700}
+.raf-regex-rule label{display:grid;align-items:normal;gap:5px;font-size:13px;font-weight:600;color:var(--raf-muted)}
+.raf-regex-rule label::before{display:none;content:none}
+.raf-regex-rule .raf-regex-option{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--raf-fg)}
+.raf-regex-option input[type="checkbox"]{width:17px;height:17px;min-height:0;padding:0;margin:0;accent-color:var(--raf-accent);flex:none}
+.raf-regex-controls{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1fr);gap:10px;align-items:end}
+.raf-regex-control{min-width:0}
+.raf-regex-control select{width:100%;color:var(--raf-fg)}
+.raf-regex-pattern textarea{scroll-margin-block:10px;width:100%;min-height:42px;height:42px;padding:9px 12px;font:14px/1.5 Consolas,ui-monospace,monospace;resize:vertical;white-space:pre;overflow-x:auto}
+.raf-regex-pattern textarea.expanded{min-height:96px;height:auto}
+.raf-regex-remove{min-height:38px;padding:6px 12px;flex:none}
+.raf-regex-empty{border:1px dashed var(--raf-border);border-radius:10px;padding:18px;text-align:left}
 
 /* Post actions can also open from inside the modal. */
 .raf-notice,.raf-quick-menu,.raf-quick-feedback{position:fixed;z-index:2147483647;max-width:min(390px,calc(100vw - 24px));overflow-wrap:anywhere;padding:12px 16px}
@@ -139,6 +155,7 @@ const CSS = `
     .raf-dialog .raf-find button{font-size:14px;padding-inline:9px}
     .raf-dialog .raf-help,.raf-dialog .raf-status{font-size:13px}
     .raf-dialog .raf-field-title{gap:6px}
+    .raf-regex-controls{grid-template-columns:1fr}
 }
 @container(max-width:380px){
     .raf-dialog #raf-heading{font-size:15px;padding:0}

@@ -17,9 +17,10 @@ function createHistoryView(dialog, find, busy) {
         for (const row of rows.slice(page * historyPageSize, (page + 1) * historyPageSize)) {
             const item = uiNode('li'), url = safePostURL(row.url), title = uiNode(url ? 'a' : 'span', '', row.title);
             if (url) { title.href = url; title.target = '_blank'; title.rel = 'noopener noreferrer'; }
-            const label = fieldLabels[row.source] || row.source;
+            const label = fieldLabels[row.source] || (row.source === 'author' ? 'Author' : row.source);
+            const reason = row.regex ? 'Regex · ' + row.rule : (row.rule || row.trigger);
             item.append(title, uiNode('p', 'raf-help', (row.subreddit ? 'r/' + row.subreddit + ' · ' : '') +
-                label + (row.scoped ? ' rule' : '') + ' · “' + (row.rule || row.trigger) + '”'));
+                label + (row.scoped && !row.regex ? ' rule' : '') + ' · “' + reason + '”'));
             if (row.evidence) {
                 const snippet = uiNode('p', 'raf-evidence');
                 snippet.append(row.evidence.before, uiNode('mark', '', row.evidence.match), row.evidence.after);

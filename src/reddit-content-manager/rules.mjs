@@ -1,5 +1,6 @@
 import { backupFields, extraLists, normalizeFilterList } from './lists.mjs';
 import { compileKeywordExceptions, compileRules, matchBlock } from './matcher.mjs';
+import { validateRegexRules } from './patterns.mjs';
 
 // Local literal rules. Keep the original site's general list separate from field-specific rules.
 const fieldLabels = { title: 'Title', body: 'Body', url: 'Link', alt: 'Image description' };
@@ -14,7 +15,7 @@ function groupFields(entries) {
 }
 function validateLocalRules(value) {
     if (value === undefined) value = {};
-    backupFields(value, extraLists, 'Reddit rules');
+    backupFields(value, extraLists.concat(['regexRules']), 'Reddit rules');
     const result = {};
     for (const key of extraLists) {
         const list = normalizeFilterList(value[key] === undefined ? [] : value[key], key);
@@ -24,6 +25,7 @@ function validateLocalRules(value) {
     }
     compileKeywordExceptions(result.exceptions);
     groupFields(result.fields);
+    result.regexRules = validateRegexRules(value.regexRules === undefined ? [] : value.regexRules);
     return result;
 }
 function localRules(options) {

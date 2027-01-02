@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Reddit Content Manager
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
-// @version      27.1.2.1919
-// @description  Filter Reddit locally by keywords, phrases, authors, subreddits and specific fields. Includes exceptions, searchable history and backups.
+// @version      27.1.2.2308
+// @description  Filter Reddit locally by keywords, phrases, regular expressions, authors, subreddits and specific fields. Includes exceptions, searchable history and backups.
 // @author       Stuart Saddler
 // @license      MIT
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAGHElEQVR4Xu1be1BUVRj/nQW5q5gkmjalopPvHqamNibVaNlrxnT0HzVLEhhyxjEDRMuUxtJQActCE4RpHOkxOlFp6mRqYRqklpVoyjgKvtDEjLBd2b2n76xBgHfZ+9hl7xW+v/bxPX/3O989j+8waKSwxJiBzBb6AuM8moN1YkAkGDprVOMfdo4/OFDJwC9xxgq57PrwWnpeiRbl5L8KSomPkGR5CjFPB9hwFRJBZOHFnNtynSH4GGlrr/hypGkAUh8NtVfdNZXQXcAY6+1LmZn+55yXygyLa8JL85G62+XNN+8AzJrawS6120LpPcpMgenw5VuH4+o4rNrwl5KsIgD2pNheNL43M4aBOgyaToTqxGHmco9zZOaeaOzcDQC0SY4fEsL59qAVtoDBxy+6ZTxVk55zoL6JhgDMf76TVBP2g9XGu1rMKBOOO5l7KJblVtXK/A+AKHjVvQupyj+oVqEV+Tj4187w0qdrC2MdAFJiXAKzYbUVg9LqM5fxkjM9e42Quw7ArFmSXXKU0bcuWpVZk59XOBxto7BqldMDQFhSXIqN4W1rBqPPa5lj3rUV2WkeAKTk2KMMrJ8+VdaUolrwu3N5Tn8Wlhjf32bjR6wZhjGvZZkNYGHJsfNsYEuNqbKmtAw+n0lJsQX03n/WmiEY85rWC58TAHE/05R3kDFVFpXmKGL25Njz9DbsqjaEwXf2wN7ZC9SyNyvfyHfexE9nytTb5PyUyAAHZYCkVupmAoBzOCkD4miKrJ5uJgA8M8FWAFozoHUItNYA9SUQaKoIVl6txqZD+1FR5XMzVovJOt6ut0Rg4qAHENkuXFFe82vQ30Wwz1spOH3lsq7g1Ap1vzUSx15VXrgGFQARuACgOej4a2noFtHxBlNBBUB403fJPJT/WRlQDETgAgAlCjoALb4GBPTRq1Ae9AxQ4WNAWUwHAK23MXPTemw89CP+djo1Bd9ekjBp0DBkTZwG2q9QJWs6APaeLMWYrGWqnPfG9M3MuRjZU925bCsAWvcD/D0RavwUW/wQMJT7OoRNNwR0xGBIpFkAuO+O7ih6+XVDjh44fRI7jpWgxnW9caNNaCge6zsQQ7v1NKR3xMrF+OVsuSYdmneEOoe3R/miDE1G6jPvPH4Ez2RnKspviZuD0X0G6Nbdj6biZRqn4poBEN6dSc30uiT15X3qtgKk7fxKkS1lNJ1aPznelwqv/7edG69ZVhcA+dMSMOHeIZqNCYFAZUDhiWMYu2aFZp90AXA/nQ3sM3A2EIgaMHPjeuQVU3+HRtIFgLCRO3kGJg8eodFcYNh/O38GwzLe0KVcNwBirr5/ziJERQanSbQ2WqerBg+9uwSHCQQ9pBsAYazvbbfji9jZiOrYSY9tv8hMXr8GBb8e1K3LEADCqsiE/OcS8Hi/u3U7oUfwYnUVpufneIqqETIMgDD+4ohovE/L1uagoxfOYfX3u7B2326/mPMLADHDo5E1qWkAztNWeW5RIcQCSSvJJCM2XUtonO8vP6lVvEl+zcfjStp8ZYAIPGXzp5o3RfwaqaIyXuGXBglvAJRdvoSYj9ZBbIyYkSixDokWmW205fSEEQcbAyBS9r09O7BoawEc9JoyK3laZPzRJFUfgKMV5zDjk1wcPH3KrHHX+eVpkvJHm5wAYOX4KVi+ayuW7tgCl+w2ffDCQU+bnPhgtFFyVK8+EIciJRVnLRG4cLKuUVJ8afGtsp5mafs/NGjVd4tZ5lErOcpxweG096hrlvYMgxbdLv8fStQzWGT+a3EGc49jj2NFdnStloZnTinxPeyyXHzTDgWR+m1c92Bp3kVlAOhXapt7hGbrOwkZm0GsTSVOc7MaN+NjXMtzGmwbKZ46hibOeDiUsc/oVDLSVFHodYbzShfnE1zp675rrML7sesrMd3tISEbrV8TeLHD7Z6EjDzFAwOfV2elq71nQ2YL6YS6g94HEBQ5euqcYSHdEPtA39XZ+l4nJXSRmGsxTZ+m0sJJuUctKFHeaJQWONV0+WuD08XnI3Odz4YldZ0H9exIyfFjaRY9jnEMoUvVnenqOtUJFpxNwQbX53GQMvVLug63Xcuz+Bfu39BwBSYJaAAAABBkZUJHODQ5QUVCN0Y1RUJEMDNCQXjQVhUAAAAASUVORK5CYII=
@@ -164,6 +164,7 @@
                     <h3 class="raf-title">Filters</h3>
                     <div class="raf-row raf-history-tabs" role="tablist" id="raf-filter-tabs" aria-label="Filter lists">
                         ${filterEditors.map(([key, prefix, label], index) => `<button type="button" role="tab" id="raf-filter-tab-${prefix}" aria-controls="raf-filter-panel-${prefix}" aria-selected="${index === 0}" tabindex="${index ? -1 : 0}">${label}</button>`).join('')}
+                        <button type="button" role="tab" id="raf-filter-tab-regex" aria-controls="raf-filter-panel-regex" aria-selected="false" tabindex="-1">Regex</button>
                     </div>
                     ${filterEditors.map(([key, prefix, label, help], index) => `
                         <div class="raf-editor" role="tabpanel" id="raf-filter-panel-${prefix}" aria-labelledby="raf-filter-tab-${prefix}" ${index ? 'hidden' : ''}>
@@ -173,8 +174,14 @@
                             <div id="raf-${key}-pages" class="raf-pager raf-editor-pages" hidden><button id="raf-${key}-previous-page" type="button">Previous page</button><span id="raf-${key}-page" class="raf-help" role="status"></span><button id="raf-${key}-next-page" type="button">Next page</button></div>
                             <div class="raf-find"><input type="search" id="raf-${prefix}-search" aria-label="Find in ${label.toLowerCase()}" placeholder="Find in ${label.toLowerCase()}"><button type="button" id="raf-${prefix}-next">Next match</button></div>
                         </div>`).join('')}
+                    <div class="raf-editor" role="tabpanel" id="raf-filter-panel-regex" aria-labelledby="raf-filter-tab-regex" hidden>
+                        <div class="raf-field-title"><h3>Regular expressions</h3><span class="raf-help" id="raf-regex-count" aria-live="polite"></span></div>
+                        <p class="raf-help" id="raf-regex-help">Enter a pattern without slashes. New patterns start disabled. Every pattern must match at least one character. Regex Allow takes priority over Regex Block. Use <strong>Test a rule</strong> below to try enabled patterns.</p>
+                        <div class="raf-row raf-regex-toolbar"><button type="button" id="raf-regex-add">Add pattern</button></div>
+                        <div id="raf-regex-rules" class="raf-regex-rules" aria-describedby="raf-regex-help"></div>
+                    </div>
                     <div class="raf-group">
-                <div class="raf-field-title"><h3><label for="raf-preview">Test a rule</label></h3><select id="raf-preview-field" aria-label="Sample field"><option value="title">Title</option><option value="body">Body</option><option value="url">Link</option><option value="alt">Image description</option></select></div>
+                <div class="raf-field-title"><h3><label for="raf-preview">Test a rule</label></h3><select id="raf-preview-field" aria-label="Sample field"><option value="title">Title</option><option value="body">Body</option><option value="url">Link</option><option value="alt">Image description</option><option value="subreddit">Subreddit</option><option value="author">Author</option></select></div>
                 <p class="raf-help" id="raf-preview-help">Try your draft rules before saving. This checks the sample text only.</p>
                         <input type="text" id="raf-preview" aria-describedby="raf-preview-help" placeholder="Enter sample text">
                         <p id="raf-preview-result" class="raf-status raf-result" role="status" hidden></p>
@@ -547,6 +554,224 @@
         return null;
     }
 
+    // patterns.mjs
+    const regexFieldLabels = {
+        title: 'Title',
+        body: 'Body',
+        url: 'Link',
+        alt: 'Image description',
+        subreddit: 'Subreddit',
+        author: 'Author',
+        any: 'Any field'
+    };
+
+    function regexRuleId() {
+        const bytes = new Uint8Array(8);
+        if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') crypto.getRandomValues(bytes);
+        else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+        return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    function validateRegexRules(value) {
+        if (value === undefined) value = [];
+        if (!Array.isArray(value) || value.length > 500) throw new Error('Use at most 500 regex rules.');
+        const ids = new Set(), rules = [];
+        for (const item of value) {
+            backupObject(item, 'Regex rule');
+            backupFields(item, ['id', 'action', 'field', 'pattern', 'enabled'], 'Regex rule');
+            if (item.action !== 'block' && item.action !== 'allow') throw new Error('Regex action must be block or allow.');
+            if (typeof item.field !== 'string' || !Object.prototype.hasOwnProperty.call(regexFieldLabels, item.field)) throw new Error('Choose a supported regex field.');
+            if (typeof item.enabled !== 'boolean') throw new Error('Regex enabled must be true or false.');
+            if (typeof item.pattern !== 'string' || !item.pattern.trim() || item.pattern.length > 1000)
+                throw new Error('Regex patterns must have 1 to 1,000 characters.');
+            let id = item.id;
+            if (id === undefined) {
+                do { id = regexRuleId(); } while (ids.has(id));
+            } else if (typeof id !== 'string' || !/^[a-f0-9]{1,32}$/.test(id) || ids.has(id)) {
+                throw new Error(ids.has(id) ? 'Duplicate regex rule ID.' : 'Invalid regex rule ID.');
+            }
+            ids.add(id);
+            rules.push({ id, action: item.action, field: item.field, pattern: item.pattern, enabled: item.enabled });
+        }
+        return rules;
+    }
+
+    function createRegexRule() {
+        return { id: regexRuleId(), action: 'block', field: 'any', pattern: '', enabled: false };
+    }
+
+    function stripRegexIds(rules) {
+        return validateRegexRules(rules).map(rule => ({ action: rule.action, field: rule.field, pattern: rule.pattern, enabled: rule.enabled }));
+    }
+
+    // Only this worker compiles user-entered expressions. Never run them on the page thread.
+    function patternWorker() {
+        let rules;
+        self.onmessage = function (event) {
+            const data = event.data;
+            const validating = data.fields === null;
+            let invalid = null;
+            if (data.rules) {
+                rules = data.rules.map(rule => {
+                    try {
+                        const re = new RegExp(rule.pattern, 'iu');
+                        if (re.test('')) return { rule, error: 'Pattern matches empty text' };
+                        // Probes catch common assertions. Only the actual input can settle every case.
+                        if (validating) for (const sample of ['a', rule.pattern.slice(0, 64)]) {
+                            const hit = re.exec(sample);
+                            if (hit && !hit[0]) return { rule, error: 'Pattern matches empty text' };
+                        }
+                        return { rule, re };
+                    } catch (e) {
+                        return { rule, error: e.name === 'SyntaxError' ? 'Invalid regular expression: ' + e.message : 'Pattern could not run' };
+                    }
+                });
+            }
+            for (const entry of rules) {
+                const rule = entry.rule;
+                if (validating) {
+                    if (entry.error) { self.postMessage(entry); return; }
+                    continue;
+                }
+                const values = data.fields[rule.field] || [];
+                for (let slot = 0; slot < values.length; slot++) {
+                    let hit, error = entry.error;
+                    if (!error) {
+                        try { hit = entry.re.exec(values[slot]); }
+                        catch (e) { error = 'Pattern could not run'; }
+                        if (hit && !hit[0]) error = 'Pattern matches empty text';
+                    }
+                    if (error) {
+                        invalid = { error, rule };
+                        // Never hide a post when its Allow check failed.
+                        if (rule.action === 'allow') { self.postMessage({ invalid }); return; }
+                        continue;
+                    }
+                    if (!hit) continue;
+                    self.postMessage({ match: rule, slot, start: hit.index, end: hit.index + hit[0].length, invalid });
+                    return;
+                }
+            }
+            self.postMessage({ invalid });
+        };
+        self.postMessage({ ready: true });
+    }
+
+    function patternQueue(rules, timeout) {
+        let worker, objectUrl, pending, timer, failed, closed = false, lastTimeout = -Infinity, resumeAt = Infinity;
+        const cooldown = 30000, queue = [];
+
+        function retire(error) {
+            clearTimeout(timer);
+            const old = worker;
+            worker = null;
+            if (old) old.terminate();
+            if (objectUrl) {
+                try { URL.revokeObjectURL(objectUrl); } catch (e) { /* The worker is already gone. */ }
+                objectUrl = '';
+            }
+            if (pending) pending.resolve(error);
+            pending = null;
+        }
+
+        function stop(error, delay) {
+            failed = error;
+            resumeAt = delay === undefined ? Infinity : delay;
+            retire(error);
+            while (queue.length) queue.shift().resolve(error);
+        }
+
+        function expired(startup) {
+            const error = { error: startup ? 'Pattern worker startup timeout' : 'Pattern timeout' };
+            const now = performance.now(), repeated = now - lastTimeout < cooldown;
+            lastTimeout = now;
+            // Never replay the timed-out input. Bound restarts on repeated bad inputs.
+            if (repeated) { stop(error, now + cooldown); return; }
+            retire(error);
+            pump();
+        }
+
+        function arm(startup) {
+            const budget = startup ? 5000 : timeout || 750, deadline = performance.now() + budget;
+            timer = setTimeout(() => {
+                // A blocked page may dispatch an overdue timer before a finished reply.
+                const late = Math.max(0, performance.now() - deadline);
+                timer = setTimeout(() => expired(startup), Math.min(50, late));
+            }, budget);
+        }
+
+        function send(first) {
+            arm(false);
+            try { worker.postMessage({ rules: first ? rules : undefined, fields: pending.fields }); }
+            catch (e) { stop({ error: 'Pattern worker unavailable' }); }
+        }
+
+        function pump() {
+            if (pending || !queue.length) return;
+            pending = queue.shift();
+            if (worker) { send(false); return; }
+            connect();
+        }
+
+        function connect() {
+            if (closed) return;
+            if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+                stop({ error: 'Pattern worker unavailable' });
+                return;
+            }
+            try {
+                const source = '(' + patternWorker.toString() + ')();';
+                objectUrl = URL.createObjectURL(new Blob([source], { type: 'application/javascript' }));
+                const active = worker = new Worker(objectUrl);
+                arm(true);
+                active.onerror = active.onmessageerror = () => {
+                    if (worker === active) stop({ error: 'Pattern worker failed' });
+                };
+                active.onmessage = event => {
+                    if (active !== worker || !pending) return;
+                    clearTimeout(timer);
+                    if (event.data.ready) { send(true); return; }
+                    if (event.data.error) { stop(event.data); return; }
+                    pending.resolve(event.data);
+                    pending = null;
+                    pump();
+                };
+            } catch (e) {
+                stop({ error: 'Pattern worker unavailable' });
+            }
+        }
+
+        return {
+            run(fields) {
+                if (failed && resumeAt !== Infinity && performance.now() >= resumeAt) { failed = null; resumeAt = Infinity; }
+                if (failed) return Promise.resolve(failed);
+                if (queue.length >= 256) return Promise.resolve({ error: 'Pattern queue full' });
+                return new Promise(resolve => {
+                    queue.push({ fields, resolve });
+                    if (!pending) pump();
+                });
+            },
+            close() { closed = true; stop({ error: 'Retired revision' }); }
+        };
+    }
+
+    function orderedRegexRules(rules) {
+        const enabled = (rules || []).filter(rule => rule.enabled);
+        return enabled.filter(rule => rule.action === 'allow').concat(enabled.filter(rule => rule.action === 'block'));
+    }
+
+    function checkRegexRules(rules) {
+        if (!rules || !rules.length) return Promise.resolve();
+        const queue = patternQueue(rules, 1000);
+        return queue.run(null).then(answer => {
+            queue.close();
+            if (!answer.error) return;
+            const error = new Error(answer.error + (answer.rule ? ' “' + answer.rule.pattern + '”' : ''));
+            if (answer.rule) error.ruleId = answer.rule.id;
+            throw error;
+        });
+    }
+
     // rules.mjs
     // Local literal rules. Keep the original site's general list separate from field-specific rules.
     const fieldLabels = { title: 'Title', body: 'Body', url: 'Link', alt: 'Image description' };
@@ -561,7 +786,7 @@
     }
     function validateLocalRules(value) {
         if (value === undefined) value = {};
-        backupFields(value, extraLists, 'Reddit rules');
+        backupFields(value, extraLists.concat(['regexRules']), 'Reddit rules');
         const result = {};
         for (const key of extraLists) {
             const list = normalizeFilterList(value[key] === undefined ? [] : value[key], key);
@@ -571,6 +796,7 @@
         }
         compileKeywordExceptions(result.exceptions);
         groupFields(result.fields);
+        result.regexRules = validateRegexRules(value.regexRules === undefined ? [] : value.regexRules);
         return result;
     }
     function localRules(options) {
@@ -679,11 +905,24 @@
             platforms.reddit = {};
         } else throw new Error('Unsupported backup format. Choose a unified, Bluesky, or Reddit settings backup.');
         platforms = preservePlatformSettings(platforms);
-        return { shared, platforms, source, local: value.redditRules === undefined ? null : validateLocalRules(value.redditRules) };
+        const localInput = value.redditRules === undefined ? {} : value.redditRules;
+        const regexRulesSupplied = value.redditRegexRules !== undefined ||
+            (value.redditRules !== undefined && value.redditRules !== null &&
+                Object.prototype.hasOwnProperty.call(value.redditRules, 'regexRules'));
+        if (value.redditRegexRules !== undefined) {
+            backupObject(localInput, 'Reddit rules');
+            localInput.regexRules = value.redditRegexRules;
+        }
+        const hasLocal = value.redditRules !== undefined || value.redditRegexRules !== undefined;
+        const local = hasLocal ? validateLocalRules(localInput) : null;
+        return { shared, platforms, source, regexRulesSupplied, local, localKeys: Object.keys(localInput) };
     }
     function createUnifiedBackup(shared, platforms, localLists) {
         const value = { format: 'unified-content-filter-backup', version: 1, exportedAt: new Date().toISOString(), shared: validateSharedFilters(shared.blocklist, shared.allowlist), platforms: preservePlatformSettings(platforms) };
-        value.redditRules = validateLocalRules(localLists);
+        const local = validateLocalRules(localLists);
+        // Keep older Reddit readers working: they reject unknown fields inside redditRules.
+        value.redditRules = { exceptions: local.exceptions, fields: local.fields };
+        value.redditRegexRules = stripRegexIds(local.regexRules);
         if (value.platforms.reddit && value.platforms.reddit.filters) {
             value.redditFilters = value.platforms.reddit.filters;
             delete value.platforms.reddit.filters;
@@ -742,13 +981,18 @@
             .concat(config.redditFilters.allowSubreddits.map(term => 'r/' + term), config.redditFilters.allowUsers.map(term => 'u/' + term));
     }
 
+    function readNames(text, users) {
+        const prefix = users ? /^u\//i : /^r\//i;
+        return normalizeList(text.split('\n').map(term => term.trim().replace(prefix, '')));
+    }
+
     function readAllowlist(text) {
         const result = { whitelist: [], allowSubreddits: [], allowUsers: [] };
         for (const line of text.split('\n')) {
             const term = line.trim().toLowerCase();
             if (term.startsWith('\\')) result.whitelist.push(term.slice(1));
-            else if (term.startsWith('r/')) result.allowSubreddits.push(term.slice(2));
-            else if (term.startsWith('u/')) result.allowUsers.push(term.slice(2));
+            else if (term.startsWith('r/')) result.allowSubreddits.push(term.slice(2).trim());
+            else if (term.startsWith('u/')) result.allowUsers.push(term.slice(2).trim());
             else result.whitelist.push(term);
         }
         return result;
@@ -767,6 +1011,15 @@
         return splitLegacyFilters(value, value.redditFilters);
     }
 
+    function backupLocalDraft(backup, currentLocal) {
+        const retained = extraLists.concat(['regexRules']).filter(key => backup.localKeys.indexOf(key) === -1);
+        if (!retained.length) return backup.local;
+        const current = typeof currentLocal === 'function' ? currentLocal(retained) : currentLocal || validateLocalRules();
+        const combined = Object.assign({}, backup.local);
+        for (const key of retained) combined[key] = current[key];
+        return validateLocalRules(combined);
+    }
+
     // decisions.mjs
     let blocklistArr = [], whitelistArr = [], blockRules = [], whiteRules = [];
 
@@ -774,6 +1027,12 @@
 
     let redditSets = {}, hasBlockRules = false, local;
     let ruleEpoch = 0, ruleContext = '', contextReady = Promise.resolve();
+    let regexRules = [], regexQueue = null, regexNeedsBody = false;
+
+    function closeRegexQueue() {
+        if (regexQueue) regexQueue.close();
+        regexQueue = null;
+    }
 
     function setRules(blocklist, whitelist, filters, options) {
         const nextLocal = localRules(options);
@@ -787,10 +1046,17 @@
         for (const key of redditFilterKeys) redditSets[key] = new Set(redditFilters[key]);
         blockRules = compileRules(blocklistArr);
         whiteRules = compileRules(whitelistArr);
-        hasBlockRules = Boolean(options.fields.length || blockRules.length || redditSets.subreddits.size || redditSets.users.size || redditSets.legacySubreddits.size);
+        closeRegexQueue();
+        const configuredRegex = Array.isArray(options.regexRules) ? options.regexRules : [];
+        regexRules = orderedRegexRules(configuredRegex);
+        regexNeedsBody = configuredRegex.some(rule => rule.enabled && (rule.field === 'body' || rule.field === 'any'));
+        if (regexRules.length) regexQueue = patternQueue(regexRules, 750);
+        clearIssue('regex');
+        hasBlockRules = Boolean(options.fields.length || blockRules.length || redditSets.subreddits.size || redditSets.users.size || redditSets.legacySubreddits.size ||
+            regexRules.some(rule => rule.action === 'block'));
         const epoch = ++ruleEpoch;
         local = nextLocal;
-        contextReady = (canRemember ? fingerprint(JSON.stringify([6, blocklistArr, whitelistArr, redditFilters, options])) : Promise.resolve('')).then(context => {
+        contextReady = (canRemember ? fingerprint(JSON.stringify([8, blocklistArr, whitelistArr, redditFilters, options])) : Promise.resolve('')).then(context => {
             if (epoch === ruleEpoch) ruleContext = context;
         });
         return contextReady;
@@ -800,6 +1066,66 @@
         return Boolean((subreddit && redditSets.allowSubreddits && redditSets.allowSubreddits.has(subreddit)) ||
             (author && redditSets.allowUsers && redditSets.allowUsers.has(author)) ||
             matchBlock(title.toLowerCase() + ' ' + content + (subreddit ? ' r/' + subreddit : ''), whiteRules) !== null);
+    }
+
+    function regexFields(data) {
+        const supplied = data.fields || {}, fields = {};
+        for (const key of ['title', 'body', 'url', 'alt', 'subreddit', 'author'])
+            fields[key] = (supplied[key] || []).filter(value => typeof value === 'string' && value);
+        if (!fields.subreddit.length && data.subreddit) fields.subreddit = [data.subreddit];
+        if (!fields.author.length && data.author) fields.author = [data.author];
+        fields.any = [];
+        const seen = new Set();
+        for (const key of ['title', 'body', 'url', 'alt', 'subreddit', 'author']) for (const value of fields[key]) {
+            if (seen.has(value)) continue;
+            seen.add(value);
+            fields.any.push(value);
+        }
+        return fields;
+    }
+
+    function regexDecision(data) {
+        if (!regexQueue || !regexRules.length) return null;
+        const fields = regexFields(data);
+        return regexQueue.run(fields).then(answer => {
+            if (answer.invalid) {
+                const problem = answer.invalid;
+                reportIssue('regex', problem.error + ' in “' + problem.rule.pattern.slice(0, 80) +
+                    '”. ' + (problem.rule.action === 'allow' ? 'The post was left visible.' : 'The invalid match was ignored.') +
+                    ' Edit or remove the pattern in Filters > Regex.');
+            }
+            if (answer.error) {
+                if (answer.error === 'Retired revision') return null;
+                const pattern = answer.rule && answer.rule.pattern;
+                const shown = pattern && pattern.length > 80 ? pattern.slice(0, 79) + '…' : pattern;
+                const timedOut = answer.error === 'Pattern timeout' || answer.error === 'Pattern worker startup timeout';
+                reportIssue('regex', timedOut ?
+                    'A regular expression timed out. Matching posts were left visible. Check the rule in settings.' :
+                    'A regular expression could not run' + (shown ? ' (“' + shown + '”)' : '') + '. Matching posts were left visible. Check settings for details.');
+                return null;
+            }
+            if (!answer.match || answer.match.action === 'allow') return null;
+            const match = answer.match, values = fields[match.field] || [], text = values[answer.slot] || '';
+            let source = match.field, index = answer.slot;
+            if (source === 'any') {
+                source = Object.keys(fields).find(key => key !== 'any' && fields[key].indexOf(text) !== -1) || 'any';
+                index = fields[source].indexOf(text);
+            }
+            return { source, scoped: true, index, regex: true, ruleId: match.id, rule: match.pattern,
+                trigger: text.slice(answer.start, answer.end), start: answer.start, end: answer.end };
+        });
+    }
+
+    // Cache hits already passed the rule-context and post fingerprint checks.
+    function restoreRegexDecision(saved, data) {
+        const rule = regexRules.find(item => item.id === saved.ruleId && item.action === 'block');
+        const values = data && data.fields && data.fields[saved.source];
+        const text = values && values[saved.index];
+        if (!rule || (rule.field !== 'any' && rule.field !== saved.source) ||
+            typeof text !== 'string' || saved.end > text.length) return null;
+        return { source: saved.source, scoped: true, index: saved.index, regex: true,
+            ruleId: rule.id, rule: rule.pattern, start: saved.start, end: saved.end,
+            trigger: text.slice(saved.start, saved.end) };
     }
 
     function filterDecision(data) {
@@ -817,11 +1143,14 @@
                 if (hit) return Object.assign({source:'content', extra}, hit);
             }
         }
-        return checkFields(data, local);
+        const fieldMatch = checkFields(data, local);
+        if (fieldMatch) return fieldMatch;
+        if (regexQueue && regexRules.some(rule => rule.action === 'block')) return regexDecision(data);
+        return null;
     }
 
     function needsBody() {
-        return Boolean(local && local.fields.body.length);
+        return Boolean(local && (local.fields.body.length || regexNeedsBody));
     }
 
     function hasFilter(list, term) {
@@ -900,12 +1229,14 @@
         if (lastRead && lastRead.revision === config.revision && !config.warnings.length) return lastRead;
         const maps = new Map(editableLists.map(key => [key, new Map(configList(config, key).map(term => [term, '']))]));
         const counts = new Map(editableLists.map(key => [key, configList(config, key).length]));
+        let regexMap = new Map(config.local.regexRules.map(rule => [rule.id, rule]));
         const encoder = new TextEncoder();
         let sharedBytes = encoder.encode(config.blocklist.join('\n')).length + encoder.encode(config.whitelist.join('\n')).length;
         const edits = yield Promise.all(editKeys.map(key => {
             if (knownEdits.has(key)) return knownEdits.get(key);
             return Promise.resolve(GM.getValue(key, null)).then(value => {
-                if (!value || !Number.isSafeInteger(value.clock) || value.clock < 1 || !Array.isArray(value.rules))
+                if (!value || !Number.isSafeInteger(value.clock) || value.clock < 1 || !Array.isArray(value.rules) ||
+                    (value.regexChanges !== undefined && (!Array.isArray(value.regexChanges) || value.regexChanges.length > 1000)))
                     throw new Error('Invalid saved Reddit filter edit.');
                 const entry = { key, value };
                 knownEdits.set(key, entry);
@@ -934,10 +1265,22 @@
                 config.skippedEdits.add(key);
                 continue;
             }
-            if (extraLists.some(list => nextCounts.get(list) > 1000) || bytes > FILTER_TEXT_BYTES || Array.from(nextCounts.values()).some(count => count > 100000)) {
+            const nextRegex = new Map(regexMap);
+            for (const change of value.regexChanges || []) {
+                if (!Array.isArray(change) || change.length !== 2 || typeof change[0] !== 'string')
+                    throw new Error('Invalid saved regex rule edit.');
+                const id = change[0], rule = change[1];
+                if (rule === null) nextRegex.delete(id);
+                else {
+                    if (!rule || rule.id !== id) throw new Error('Invalid saved regex rule edit.');
+                    nextRegex.set(id, validateRegexRules([rule])[0]);
+                }
+            }
+            if (extraLists.some(list => nextCounts.get(list) > 1000) || nextRegex.size > 500 || bytes > FILTER_TEXT_BYTES || Array.from(nextCounts.values()).some(count => count > 100000)) {
                 config.rejectedEdits.add(key);
                 continue;
             }
+            regexMap = nextRegex;
             for (const [list, count] of nextCounts) counts.set(list, count);
             sharedBytes = bytes;
             for (const [map, term, present, wasPresent] of staged) {
@@ -961,6 +1304,7 @@
             else config.redditFilters[list] = terms;
             config.ruleEdits[list] = map;
         }
+        config.local.regexRules = Array.from(regexMap.values());
         lastRead = config;
         return config;
     });
@@ -987,7 +1331,7 @@
         yield afterWrite();
         const applied = yield readConfiguration();
         if (!knownEdits.has(key)) throw new Error('The stored edit has not appeared in the filter list. Reload before retrying.');
-        if (applied.rejectedEdits.has(key)) throw new Error('Concurrent changes reached the filter list limit. Your edit was skipped.');
+        if (applied.rejectedEdits.has(key)) throw new Error('Concurrent changes reached the filter limit. Your edit was skipped.');
         return applied.skippedEdits.has(key) ? null : key;
     });
 
@@ -1023,7 +1367,7 @@
 
     function saveConfigurationDraft(base, draft) {
         return queueConfigurationWrite(runAsync(function* () {
-            const current = yield readConfiguration(), rules = [], order = {}, platforms = {};
+            const current = yield readConfiguration(), rules = [], regexChanges = [], order = {}, platforms = {};
             for (const list of editableLists) {
                 const before = new Set(configList(base, list)), after = new Set(configList(draft, list));
                 for (const term of before) if (!after.has(term)) rules.push([list, term, false]);
@@ -1032,6 +1376,13 @@
                 const defaultOrder = Array.from(before).filter(term => after.has(term)).concat(desired.filter(term => !before.has(term)));
                 if (desired.some((term, index) => term !== defaultOrder[index])) order[list] = desired;
             }
+            const beforeRegex = new Map((base.local.regexRules || []).map(rule => [rule.id, rule]));
+            const afterRegex = new Map((draft.local.regexRules || []).map(rule => [rule.id, rule]));
+            for (const [id, rule] of afterRegex) {
+                const previous = beforeRegex.get(id);
+                if (!previous || JSON.stringify(previous) !== JSON.stringify(rule)) regexChanges.push([id, rule]);
+            }
+            for (const id of beforeRegex.keys()) if (!afterRegex.has(id)) regexChanges.push([id, null]);
             for (const name of Object.keys(draft.backupPlatforms)) {
                 const previous = base.backupPlatforms[name] || {}, next = draft.backupPlatforms[name];
                 for (const key of Object.keys(next)) if (JSON.stringify(previous[key]) !== JSON.stringify(next[key])) {
@@ -1039,7 +1390,7 @@
                     platforms[name][key] = next[key];
                 }
             }
-            if (!rules.length && !Object.keys(order).length && !Object.keys(platforms).length && !current.warnings.length) return null;
+            if (!rules.length && !regexChanges.length && !Object.keys(order).length && !Object.keys(platforms).length && !current.warnings.length) return null;
             const combined = { blocklist: new Set(current.blocklist), whitelist: new Set(current.whitelist) };
             for (const [list, term, present] of rules) {
                 if (combined[list]) present ? combined[list].add(term) : combined[list].delete(term);
@@ -1050,7 +1401,7 @@
             const localOrder = {};
             for (const name of extraLists) if (order[name]) { localOrder[name] = order[name]; delete order[name]; }
             return yield writeConfigurationEdit(current, {
-                rules: rules.filter(change => extraLists.indexOf(change[0]) === -1), order, localChanges, localOrder, platforms,
+                rules: rules.filter(change => extraLists.indexOf(change[0]) === -1), regexChanges, order, localChanges, localOrder, platforms,
                 repaired: current.warnings.length ? current.baseRevision : ''
             });
         }));
@@ -1349,13 +1700,17 @@
         if (includeBody) {
             for (const node of post.querySelectorAll(textAreas)) {
                 if (node.parentElement && node.parentElement.closest(textAreas)) continue;
-                if (!node.closest(interfaceText)) bodies.push(getPostText(node));
+                if (!node.closest(interfaceText)) {
+                    const body = getPostText(node).trim();
+                    if (body) bodies.push(body);
+                }
             }
         }
-        const content = getPostText(post);
-        return {title, content, extras: evidence.extras, identity, subreddit: getSubreddit(post, metadata), author: getAuthor(post, metadata),
+        const content = getPostText(post), subreddit = getSubreddit(post, metadata), author = getAuthor(post, metadata);
+        return {title, content, extras: evidence.extras, identity, subreddit, author,
             url: getPostLink(post, identity, metadata),
-            fields: { title: [title], body: bodies, url: evidence.addresses, alt: evidence.descriptions }};
+            fields: { title: [title], body: bodies, url: evidence.addresses, alt: evidence.descriptions,
+                subreddit: subreddit ? [subreddit] : [], author: author ? [author] : [] }};
     }
     function getPostText(post) {
         const parts = [];
@@ -1559,17 +1914,32 @@
     // cache.mjs
     const cacheKey = 'rafaiBlockedCacheV1', cacheLimit = 5000, cacheAge = 30 * 86400000;
     const remembered = new Map(), pendingMemory = new Map();
-    let memoryTimer = null, memoryGeneration = 0, memoryWrites = Promise.resolve();
+    let prunePending = false, memoryTimer = null, memoryGeneration = 0, memoryWrites = Promise.resolve();
+
+    function validMatch(hit) {
+        if (!hit.regex) return typeof hit.trigger === 'string' && hit.trigger.length <= 5000;
+        return hit.regex === true && !('trigger' in hit) && !('rule' in hit) &&
+            typeof hit.ruleId === 'string' && /^[a-f0-9]{1,32}$/.test(hit.ruleId) &&
+            Number.isSafeInteger(hit.index) && hit.index >= 0 && Number.isSafeInteger(hit.start) &&
+            Number.isSafeInteger(hit.end) && hit.start >= 0 && hit.start < hit.end;
+    }
 
     function validCacheEntries(value) {
         if (!value || value.version !== 1 || !Array.isArray(value.entries)) throw new Error('Invalid remembered decisions.');
-        return value.entries.filter(entry => Array.isArray(entry) && typeof entry[0] === 'string' && /^[a-f0-9]{64}:[a-z0-9]+$/.test(entry[0]) && entry[1] && /^[a-f0-9]{64}$/.test(entry[1].fingerprint) && ['title', 'content', 'body', 'url', 'alt', 'subreddit', 'user'].includes(entry[1].source) && typeof entry[1].trigger === 'string' && entry[1].trigger.length <= 5000 && Number.isFinite(entry[1].at) && entry[1].at <= Date.now() && Date.now() - entry[1].at < cacheAge).sort((a, b) => a[1].at - b[1].at).slice(-cacheLimit);
+        return value.entries.filter(entry => Array.isArray(entry) && typeof entry[0] === 'string' && /^[a-f0-9]{64}:[a-z0-9]+$/.test(entry[0]) && entry[1] && /^[a-f0-9]{64}$/.test(entry[1].fingerprint) && ['title', 'content', 'body', 'url', 'alt', 'subreddit', 'user', 'author'].includes(entry[1].source) && validMatch(entry[1]) && Number.isFinite(entry[1].at) && entry[1].at <= Date.now() && Date.now() - entry[1].at < cacheAge).sort((a, b) => a[1].at - b[1].at).slice(-cacheLimit);
     }
 
     const loadMemory = runAsync(function* () {
         if (!canRemember) { reportIssue('cache', 'Remembered blocks need a secure connection. Normal filtering still works; use HTTPS Reddit to enable memory.'); return; }
-        try { for (const [key, value] of validCacheEntries((yield GM.getValue(cacheKey, { version: 1, entries: [] })))) remembered.set(key, value); }
-        catch (e) { reportIssue('cache', 'Remembered decisions could not be loaded. Normal filtering still works; clear remembered decisions in settings to rebuild them.'); }
+        try {
+            const saved = yield GM.getValue(cacheKey, { version: 1, entries: [] });
+            for (const [key, value] of validCacheEntries(saved)) remembered.set(key, value);
+            // Purge legacy regex text even when this session has no new blocks.
+            if (saved.entries.some(pair => pair && pair[1] && pair[1].regex && !validMatch(pair[1]))) {
+                prunePending = true;
+                yield flushMemory();
+            }
+        } catch (e) { reportIssue('cache', 'Remembered decisions could not be loaded. Normal filtering still works; clear remembered decisions in settings to rebuild them.'); }
     });
 
     function rememberBlock(key, value) {
@@ -1580,17 +1950,18 @@
 
     function flushMemory() {
         clearTimeout(memoryTimer); memoryTimer = null;
-        if (!pendingMemory.size) return memoryWrites;
+        if (!pendingMemory.size && !prunePending) return memoryWrites;
         const additions = new Map(pendingMemory), generation = memoryGeneration; pendingMemory.clear();
         const operation = memoryWrites.then(runAsync(function* () {
             if (generation !== memoryGeneration) return;
             let merged;
             try { merged = new Map(validCacheEntries((yield GM.getValue(cacheKey, { version: 1, entries: [] })))); }
-            catch (e) { merged = new Map(); }
+            catch (e) { if (prunePending) throw e; merged = new Map(); }
             for (const [key, value] of additions) merged.set(key, value);
             const entries = [...merged].sort((a, b) => a[1].at - b[1].at).slice(-cacheLimit);
             if (generation !== memoryGeneration) return;
             yield GM.setValue(cacheKey, { version: 1, entries });
+            if (generation === memoryGeneration) prunePending = false;
             clearIssue('cache-save'); clearIssue('cache');
         }));
         memoryWrites = operation.catch(() => {
@@ -1607,6 +1978,7 @@
         const operation = memoryWrites.then(() => GM.setValue(cacheKey, { version: 1, entries: [] }));
         memoryWrites = operation.catch(() => {});
         yield operation;
+        prunePending = false;
         clearIssue('cache'); clearIssue('cache-save');
     });
 
@@ -1615,17 +1987,30 @@
     }
 
     // Session history is separate. Persist only the decision and offsets, never post bodies.
-    function resolveDecision(key, hash, evaluate) {
+    function resolveDecision(key, hash, evaluate, data) {
         if (!key) return evaluate();
         const cached = remembered.get(key);
         if (cached && cached.fingerprint === hash && Date.now() - cached.at < cacheAge) {
-            const { source, trigger, rule, start, end, scoped, index, extra } = cached;
-            return { source, trigger, rule, start, end, scoped, index, extra };
+            if (!cached.regex) {
+                const { source, trigger, rule, start, end, scoped, index, extra } = cached;
+                return { source, trigger, rule, start, end, scoped, index, extra };
+            }
+            const restored = restoreRegexDecision(cached, data);
+            if (restored) return restored;
         }
         const decision = evaluate();
-        if (decision && decision.trigger.length <= 5000 && (!cached || cached.fingerprint !== hash)) {
-            rememberBlock(key, Object.assign({ fingerprint: hash }, decision, { at: Date.now() }));
+        if (decision && typeof decision.then === 'function') {
+            const generation = memoryGeneration;
+            return decision.then(result => generation === memoryGeneration ? rememberResult(key, hash, result) : result);
         }
+        return rememberResult(key, hash, decision);
+    }
+
+    function rememberResult(key, hash, decision) {
+        if (!decision) return decision;
+        const { source, index, start, end, ruleId } = decision;
+        const stored = decision.regex ? { regex: true, ruleId, source, index, start, end } : decision;
+        if (validMatch(stored)) rememberBlock(key, Object.assign({ fingerprint: hash }, stored, { at: Date.now() }));
         return decision;
     }
 
@@ -1675,10 +2060,11 @@
         if (!raw) return null;
         const start = hit.start === undefined ? 0 : hit.start, end = hit.end === undefined ? raw.length : hit.end;
         if (!(Number.isInteger(start) && Number.isInteger(end) && start >= 0 && start < end && end <= raw.length)) return null;
+        const matchedEnd = hit.regex ? Math.min(end, start + 500) : end;
         return {
             before: (start > 58 ? '…' : '') + raw.slice(Math.max(0, start - 58), start),
-            match: raw.slice(start, end),
-            after: raw.slice(end, end + 58) + (end + 58 < raw.length ? '…' : '')
+            match: raw.slice(start, matchedEnd),
+            after: (matchedEnd < end ? '…' : '') + raw.slice(end, end + 58) + (end + 58 < raw.length ? '…' : '')
         };
     }
 
@@ -1705,7 +2091,8 @@
         const context = ruleContext, hash = canRemember && identity ? (yield fingerprint(signature)) : '';
         if (!post.isConnected || skipPostFiltering(post) || epoch !== ruleEpoch || changes !== (postChanges.get(post) || 0)) return;
         const memoryKey = identity && canRemember ? context + ':' + identity.id : '';
-        const decision = resolveDecision(memoryKey, hash, () => filterDecision(data));
+        const decision = yield resolveDecision(memoryKey, hash, () => filterDecision(data), data);
+        if (!post.isConnected || skipPostFiltering(post) || epoch !== ruleEpoch || changes !== (postChanges.get(post) || 0)) return;
         const provisional = !identity;
         if (old && old.provisional && old.key !== key && old.signature === signature) blockedPosts.delete(old.key);
         if (decision) {
@@ -1799,9 +2186,10 @@
             for (const row of rows.slice(page * historyPageSize, (page + 1) * historyPageSize)) {
                 const item = uiNode('li'), url = safePostURL(row.url), title = uiNode(url ? 'a' : 'span', '', row.title);
                 if (url) { title.href = url; title.target = '_blank'; title.rel = 'noopener noreferrer'; }
-                const label = fieldLabels[row.source] || row.source;
+                const label = fieldLabels[row.source] || (row.source === 'author' ? 'Author' : row.source);
+                const reason = row.regex ? 'Regex · ' + row.rule : (row.rule || row.trigger);
                 item.append(title, uiNode('p', 'raf-help', (row.subreddit ? 'r/' + row.subreddit + ' · ' : '') +
-                    label + (row.scoped ? ' rule' : '') + ' · “' + (row.rule || row.trigger) + '”'));
+                    label + (row.scoped && !row.regex ? ' rule' : '') + ' · “' + reason + '”'));
                 if (row.evidence) {
                     const snippet = uiNode('p', 'raf-evidence');
                     snippet.append(row.evidence.before, uiNode('mark', '', row.evidence.match), row.evidence.after);
@@ -1832,52 +2220,126 @@
     }
 
     // preview.mjs
-    function createRulePreview(find, models, readLocalDraft) {
+    function previewFields(value, field) {
+        value = value.trim();
+        if (field === 'subreddit') value = value.replace(/^r\//i, '').trim();
+        if (field === 'author') value = value.replace(/^(?:u|user)\//i, '').trim();
+        const text = value.toLowerCase();
+        const fields = { title: [], body: [], url: [], alt: [], subreddit: [], author: [], any: [] };
+        let general = field === 'subreddit' || field === 'author' ? '' : text;
+        if (field === 'url' && /^[a-z][a-z0-9+.-]*:/i.test(value)) {
+            const link = externalAddress(value);
+            if (!link) return { fields, general: '', message: 'Only external web links are checked.' };
+            fields.url = [link.address];
+            fields.any = [link.address];
+            general = link.slug;
+        } else if (field === 'any') {
+            fields.any = [value];
+        } else {
+            fields[field] = [value];
+            fields.any = [value];
+        }
+        return { fields, general, message: null };
+    }
+
+    function createRulePreview(find, models, readLocalDraft, readRegexRules, readLegacy, onResult) {
         let previewSignature = '', previewBlock = [], previewWhite = [], previewLocal = {};
-        return function renderPreview() {
-            const text = find('raf-preview').value.toLowerCase();
+        let previewToken = 0, pending = null, names;
+        function cancel() {
+            previewToken++;
+            if (pending) pending.close();
+            pending = null;
+        }
+        function renderPreview() {
+            cancel();
+            const rawText = find('raf-preview').value, text = rawText.toLowerCase();
             const result = find('raf-preview-result');
+            const token = previewToken;
             result.hidden = !text.trim();
             if (result.hidden) return;
-            const signature = JSON.stringify([models.blocklist.getText(), models.whitelist.getText(), models.exceptions.getText(), models.fields.getText()]);
+            const signature = JSON.stringify([models.blocklist.getText(), models.whitelist.getText(), models.exceptions.getText(), models.fields.getText(),
+                models.users.getText(), models.subreddits.getText(), readLegacy ? readLegacy() : []]);
             try {
                 if (signature !== previewSignature) {
                     previewSignature = null;
-                    previewBlock = compileRules(normalizeList(models.blocklist.getText().split('\n')));
-                    previewWhite = compileRules(normalizeList(readAllowlist(models.whitelist.getText()).whitelist));
-                    previewLocal = localRules(readLocalDraft());
+                    const keywords = normalizeList(models.blocklist.getText().split('\n'));
+                    previewBlock = compileRules(keywords);
+                    const allowed = readAllowlist(models.whitelist.getText());
+                    previewWhite = compileRules(normalizeList(allowed.whitelist));
+                    const legacy = new Set(readLegacy ? readLegacy() : []);
+                    names = {
+                        author: { allow: new Set(allowed.allowUsers), block: new Set(readNames(models.users.getText(), true)) },
+                        subreddit: { allow: new Set(allowed.allowSubreddits), block: new Set(readNames(models.subreddits.getText(), false)
+                            .concat(keywords.filter(term => legacy.has(term)))) }
+                    };
+                    previewLocal = localRules(readLocalDraft(['fields', 'exceptions']));
                     previewSignature = signature;
                 }
                 const field = find('raf-preview-field').value;
-                const fields = { title: [], body: [], url: [], alt: [] };
-                fields[field] = [text];
-                let general = text;
-                if (field === 'url') {
-                    try {
-                        if (/^[a-z][a-z0-9+.-]*:/i.test(text)) {
-                            const link = externalAddress(text);
-                            if (!link) {
-                                result.dataset.blocked = result.dataset.error = 'false';
-                                result.textContent = 'Only external web links are checked.';
-                                return;
-                            }
-                            fields.url = [link.address];
-                            general = link.slug;
-                        }
-                    } catch (error) { /* A partial hostname or path can also be tested. */ }
+                const preview = previewFields(rawText, field), fields = preview.fields, general = preview.general;
+                if (preview.message) {
+                    result.dataset.blocked = result.dataset.error = 'false';
+                    result.textContent = preview.message;
+                    return;
                 }
-                const white = matchBlock(general, previewWhite);
-                const block = white ? null : matchBlock(general, previewBlock, previewLocal.exceptions) || checkFields({fields}, previewLocal);
-                result.dataset.blocked = String(!white && Boolean(block));
+                const name = names[field] && fields[field][0].toLowerCase();
+                const nameHit = { rule: (field === 'author' ? 'u/' : 'r/') + name };
+                const white = name && names[field].allow.has(name) ? nameHit :
+                    matchBlock(field === 'subreddit' ? 'r/' + name : general, previewWhite);
+                const block = white ? null : name && names[field].block.has(name) ? nameHit :
+                    matchBlock(general, previewBlock, previewLocal.exceptions) || checkFields({fields}, previewLocal);
+                if (white || block) {
+                    result.dataset.blocked = String(!white && Boolean(block));
+                    result.dataset.error = 'false';
+                    result.textContent = white ? 'Allowed by “' + white.rule + '”.' : block ?
+                        'Blocked by “' + block.rule + '”' + (block.scoped ? ' in this field.' : '.') : 'No rule matches this sample.';
+                    return;
+                }
+                const regexRules = orderedRegexRules(readRegexRules ? readRegexRules() : []);
+                if (!regexRules.length) {
+                    result.dataset.blocked = 'false';
+                    result.dataset.error = 'false';
+                    result.textContent = 'No rule matches this sample.';
+                    return;
+                }
+                result.dataset.blocked = 'false';
                 result.dataset.error = 'false';
-                result.textContent = white ? 'Allowed by “' + white.rule + '”.' : block ?
-                    'Blocked by “' + block.rule + '”' + (block.scoped ? ' in this field.' : '.') : 'No rule matches this sample.';
+                result.textContent = 'Checking regular expressions…';
+                const queue = pending = patternQueue(regexRules, 750);
+                queue.run(fields).then(answer => {
+                    if (token !== previewToken) return;
+                    queue.close();
+                    pending = null;
+                    if (!result.isConnected) return;
+                    if (answer.invalid && !answer.match) answer = answer.invalid;
+                    if (answer && answer.error) {
+                        result.dataset.blocked = 'false';
+                        result.dataset.error = 'true';
+                        result.textContent = 'Could not test this rule. ' + answer.error +
+                            (answer.rule ? ' “' + answer.rule.pattern + '”' : '');
+                        if (onResult) onResult();
+                        return;
+                    }
+                    const match = answer && answer.match;
+                    result.dataset.blocked = String(Boolean(match && match.action === 'block'));
+                    result.dataset.error = 'false';
+                    result.textContent = match ? (match.action === 'allow' ? 'Allowed by regex “' : 'Blocked by regex “') +
+                        match.pattern + '”.' : 'No rule matches this sample.';
+                    if (onResult) onResult();
+                }).catch(error => {
+                    if (token !== previewToken || !result.isConnected) return;
+                    result.dataset.blocked = 'false';
+                    result.dataset.error = 'true';
+                    result.textContent = 'Could not test this rule. ' + error.message;
+                });
             } catch (e) {
                 result.dataset.blocked = 'false';
                 result.dataset.error = 'true';
                 result.textContent = 'Could not test this rule. ' + e.message;
             }
-        };
+        }
+        renderPreview.cancel = cancel;
+        return renderPreview;
     }
 
     // settings.mjs
@@ -1909,7 +2371,8 @@
         dialog.dataset.redditFilterUi = 'true'; dialog.dataset.rafTheme = currentTheme(); dialog.className = 'raf-dialog';
         dialog.setAttribute('aria-labelledby', 'raf-heading');
         dialog.innerHTML = settingsMarkup();
-        const find = id => dialog.querySelector('#' + id), models = {};
+        const find = id => dialog.querySelector('#' + id), models = {}, regexContainer = find('raf-regex-rules');
+        let regexRules = [];
         let base = activeConfiguration || splitLegacyFilters({ blocklist: [], whitelist: [], backupPlatforms: {} });
         for (const [key] of filterEditors) {
             const id = 'raf-' + key;
@@ -1920,6 +2383,7 @@
                 const values = key === 'whitelist' ? allowlistText(config) : configList(config, key);
                 models[key].setText(values.join('\n'));
             }
+            loadRegexRules(config);
         }
         loadFilterEditors(base);
         let saving = false, dirty = false, previewTimer = null;
@@ -1936,16 +2400,133 @@
         const busy = () => saving;
         const selectTab = setupTabs(tabs, find, busy, () => { body.scrollTop = 0; closeQuickMenu(false); });
         const selectEditor = setupTabs(find('raf-filter-tabs'), find, busy);
-        function readLocalDraft() {
-            return validateLocalRules({ exceptions: models.exceptions.getText().split('\n'), fields: models.fields.getText().split('\n') });
+        function updateRegexCount() {
+            const enabled = regexRules.filter(rule => rule.enabled).length;
+            find('raf-regex-count').textContent = regexRules.length ? regexRules.length.toLocaleString() + ' rule' +
+                (regexRules.length === 1 ? '' : 's') + ' · ' + enabled.toLocaleString() + ' enabled' : '';
+        }
+        function regexChanged() {
+            dirty = true;
+            status('Unsaved changes.');
+            updateRegexCount();
+            clearTimeout(previewTimer);
+            renderPreview.cancel();
+            previewTimer = setTimeout(renderPreview, 120);
+        }
+        function loadRegexRules(config) {
+            regexRules = (config.local.regexRules || []).map(rule => Object.assign({}, rule));
+            renderRegexRules();
+        }
+        function renderRegexRules(focusId) {
+            regexContainer.replaceChildren();
+            updateRegexCount();
+            if (!regexRules.length) {
+                regexContainer.append(uiNode('p', 'raf-help raf-regex-empty', 'No regular expressions yet. Choose Add pattern to create one.'));
+                return;
+            }
+            regexRules.forEach((rule, index) => {
+                const row = uiNode('div', 'raf-regex-rule');
+                row.dataset.rafRegexRule = rule.id;
+                const head = uiNode('div', 'raf-regex-rule-head');
+                head.append(uiNode('strong', 'raf-regex-number', '#' + (index + 1)));
+                const enabledLabel = uiNode('label', 'raf-regex-option');
+                const enabled = uiNode('input');
+                enabled.type = 'checkbox';
+                enabled.checked = rule.enabled;
+                enabled.setAttribute('aria-label', 'Enable pattern ' + (index + 1));
+                enabled.addEventListener('change', () => { rule.enabled = enabled.checked; regexChanged(); });
+                enabledLabel.append(enabled, uiNode('span', '', 'Enabled'));
+                const remove = uiNode('button', 'raf-regex-remove', 'Remove');
+                remove.type = 'button';
+                remove.setAttribute('aria-label', 'Remove pattern ' + (index + 1));
+                remove.addEventListener('click', () => {
+                    regexRules.splice(index, 1);
+                    regexChanged();
+                    const nextId = regexRules.length ? regexRules[Math.min(index, regexRules.length - 1)].id : '';
+                    renderRegexRules(nextId);
+                    if (!nextId) find('raf-regex-add').focus();
+                });
+                head.append(enabledLabel, remove);
+                const controls = uiNode('div', 'raf-regex-controls');
+                const actionWrap = uiNode('label', 'raf-regex-control');
+                actionWrap.append(uiNode('span', '', 'Action'));
+                const action = uiNode('select');
+                action.setAttribute('aria-label', 'Pattern ' + (index + 1) + ' action');
+                for (const choice of [['block', 'Block'], ['allow', 'Allow']]) {
+                    const option = uiNode('option', '', choice[1]);
+                    option.value = choice[0];
+                    action.append(option);
+                }
+                action.value = rule.action;
+                action.addEventListener('change', () => { rule.action = action.value; regexChanged(); });
+                actionWrap.append(action);
+                const fieldWrap = uiNode('label', 'raf-regex-control');
+                fieldWrap.append(uiNode('span', '', 'Field'));
+                const field = uiNode('select');
+                field.setAttribute('aria-label', 'Pattern ' + (index + 1) + ' field');
+                for (const key of Object.keys(regexFieldLabels)) {
+                    const option = uiNode('option', '', regexFieldLabels[key]);
+                    option.value = key;
+                    field.append(option);
+                }
+                field.value = rule.field;
+                field.addEventListener('change', () => { rule.field = field.value; regexChanged(); });
+                fieldWrap.append(field);
+                controls.append(actionWrap, fieldWrap);
+                const patternWrap = uiNode('label', 'raf-regex-pattern');
+                patternWrap.append(uiNode('span', '', 'Pattern'));
+                const pattern = uiNode('textarea');
+                pattern.rows = 1;
+                pattern.spellcheck = false;
+                pattern.value = rule.pattern;
+                pattern.placeholder = 'e.g. \\bcit(?:y|ies)\\b';
+                pattern.setAttribute('aria-label', 'Pattern ' + (index + 1));
+                pattern.addEventListener('focus', () => pattern.classList.add('expanded'));
+                pattern.addEventListener('blur', () => { if (!pattern.value) pattern.classList.remove('expanded'); });
+                pattern.addEventListener('beforeinput', event => {
+                    if (event.inputType === 'insertLineBreak' && !event.isComposing) event.preventDefault();
+                });
+                pattern.addEventListener('input', () => {
+                    const value = pattern.value.replace(/[\r\n]/g, '');
+                    if (value !== pattern.value) pattern.value = value;
+                    rule.pattern = value;
+                    regexChanged();
+                });
+                patternWrap.append(pattern);
+                row.append(head, controls, patternWrap);
+                regexContainer.append(row);
+            });
+            if (focusId) {
+                const row = regexContainer.querySelector('[data-raf-regex-rule="' + focusId + '"]');
+                const pattern = row && row.querySelector('textarea');
+                if (pattern) { pattern.focus({ preventScroll: true }); pattern.scrollIntoView({ block: 'nearest' }); }
+            }
+        }
+        find('raf-regex-add').addEventListener('click', () => {
+            const rule = createRegexRule();
+            regexRules.push(rule);
+            regexChanged();
+            renderRegexRules(rule.id);
+        });
+        function firstInvalidRegexId() {
+            for (const rule of regexRules) {
+                try { validateRegexRules([rule]); }
+                catch (error) { return rule.id; }
+            }
+            return '';
+        }
+        function readLocalDraft(keys = extraLists.concat(['regexRules'])) {
+            const draftLists = {};
+            for (const key of keys) draftLists[key] = key === 'regexRules' ? regexRules : models[key].getText().split('\n');
+            return validateLocalRules(draftLists);
         }
         const draft = () => {
             const allowed = readAllowlist(models.whitelist.getText());
             return validateConfig({
                 blocklist: models.blocklist.getText().split('\n'), whitelist: allowed.whitelist, local: readLocalDraft(), backupPlatforms: draftPlatforms,
                 redditFilters: {
-                    subreddits: models.subreddits.getText().split('\n').map(term => term.trim().replace(/^r\//i, '')),
-                    users: models.users.getText().split('\n').map(term => term.trim().replace(/^u\//i, '')),
+                    subreddits: readNames(models.subreddits.getText(), false),
+                    users: readNames(models.users.getText(), true),
                     allowSubreddits: allowed.allowSubreddits, allowUsers: allowed.allowUsers, legacySubreddits: draftLegacy
                 }
             });
@@ -1957,14 +2538,14 @@
             line.classList.toggle('raf-dirty', dirty && !error);
         }
         refreshHistory = createHistoryView(dialog, find, busy);
-        const renderPreview = createRulePreview(find, models, readLocalDraft);
+        const renderPreview = createRulePreview(find, models, readLocalDraft, () => regexRules, () => draftLegacy, revealSample);
 
         refreshStatus = () => {
             if (dialogElement !== dialog) return;
             const message = [...issues.values()].join('\n'), errors = find('raf-errors');
             errors.hidden = !message;
             if (errors.textContent !== message) errors.textContent = message;
-            const text = rememberedCount().toLocaleString() + ' remembered keyword, subreddit, and author blocks.';
+            const text = rememberedCount().toLocaleString() + ' remembered keyword, subreddit, author, and regex blocks.';
             if (find('raf-memory-status').textContent !== text) find('raf-memory-status').textContent = text;
         };
 
@@ -1978,7 +2559,7 @@
                     next.disabled = saving || !query || !count;
                 } catch (error) { status(error.message, true); }
             };
-            editor.addEventListener('input', () => { update(); clearTimeout(previewTimer); previewTimer = setTimeout(renderPreview, 100); });
+            editor.addEventListener('input', () => { update(); clearTimeout(previewTimer); renderPreview.cancel(); previewTimer = setTimeout(renderPreview, 100); });
             search.addEventListener('input', update);
             next.addEventListener('click', () => model.findNext(search.value));
             update(); return update;
@@ -1999,17 +2580,22 @@
             for (const update of updateEditors) update();
             refreshHistory();
         }
-        function testSample(event) {
-            renderPreview();
+        function revealSample() {
+            const active = document.activeElement;
             const result = find('raf-preview-result');
-            if (result.hidden || document.activeElement !== event.target) return;
+            if (result.hidden || (active !== find('raf-preview') && active !== find('raf-preview-field'))) return;
             // Reveal the result above the footer without moving focus or scrolling Reddit.
             const viewport = body.getBoundingClientRect();
             const overflow = result.getBoundingClientRect().bottom - viewport.bottom + 10;
             if (overflow > 0) {
-                const room = event.target.getBoundingClientRect().top - viewport.top - 6;
+                const room = active.getBoundingClientRect().top - viewport.top - 6;
                 body.scrollTop += Math.max(0, Math.min(overflow, room));
             }
+        }
+        function testSample() {
+            clearTimeout(previewTimer);
+            renderPreview();
+            revealSample();
         }
         find('raf-preview-field').addEventListener('change', testSample);
         find('raf-preview').addEventListener('input', testSample);
@@ -2035,7 +2621,7 @@
         });
         dialog.addEventListener('close', () => {
             sizing.disconnect();
-            clearTimeout(previewTimer); closeQuickMenu(false); dialog.remove();
+            clearTimeout(previewTimer); renderPreview.cancel(); closeQuickMenu(false); dialog.remove();
             if (dialogElement === dialog) { setDialog(null); refreshHistory = refreshStatus = null; }
             if (previousFocus && previousFocus.isConnected) previousFocus.focus();
         });
@@ -2055,7 +2641,7 @@
         });
 
         find('raf-clear-memory').addEventListener('click', runAsync(function* () {
-            if (!window.confirm('Clear remembered keyword, subreddit, and author blocks? Your lists and session history will be kept.')) return;
+            if (!window.confirm('Clear remembered keyword, subreddit, author, and regex blocks? Your lists and session history will be kept.')) return;
             const states = beginOperation('Clearing remembered blocks...'); if (!states) return;
             try { yield clearMemory(); refreshStatus(); status('Remembered decisions cleared. Your lists and session history were kept.'); }
             catch (e) { status('Could not clear remembered decisions. Check userscript storage and try again.', true); }
@@ -2082,42 +2668,62 @@
                 const platforms = mergePlatformSettings(draftPlatforms, backup.platforms);
                 if (platforms.reddit) delete platforms.reddit.filters;
                 if (dirty && !window.confirm('Replace your unsaved draft with this backup?')) return;
-                imported.local = backup.local || readLocalDraft();
+                imported.local = backupLocalDraft(backup, readLocalDraft);
                 loadFilterEditors(imported);
                 draftLegacy = imported.redditFilters.legacySubreddits;
                 draftPlatforms = platforms;
                 loaded = dirty = true;
                 renderPreview();
-                status(backup.shared.blocklist.length.toLocaleString() + ' blocked and ' + backup.shared.allowlist.length.toLocaleString() + ' allowed entries loaded. ' + (backup.source && backup.source !== 'reddit' ? 'Shared lists apply here. Other platform settings stay in your backup. ' : '') + 'Review, then choose Save changes.');
+                const regexCount = imported.local.regexRules.length;
+                status(backup.shared.blocklist.length.toLocaleString() + ' blocked and ' + backup.shared.allowlist.length.toLocaleString() + ' allowed entries loaded. ' +
+                    (regexCount ? regexCount.toLocaleString() + ' regex rule' + (regexCount === 1 ? '' : 's') +
+                        (backup.regexRulesSupplied ? ' loaded. ' : ' kept. ') : '') +
+                    (backup.source && backup.source !== 'reddit' ? 'Shared lists apply here. Other platform settings stay in your backup. ' : '') + 'Review, then choose Save changes.');
             } catch (error) { status('Import failed. ' + error.message + ' Your lists were kept.', true); }
             finally { event.target.value = ''; endOperation(states); }
             if (loaded && dialogElement === dialog) selectTab(find('raf-tab-filters'), true);
         }));
         find('raf-save').addEventListener('click', runAsync(function* () {
             if (saving) return;
-            let controlStates;
+            let controlStates, focusRule = '';
             try {
                 const value = draft();
-                controlStates = beginOperation('Checking saved settings...'); if (!controlStates) return;
+                controlStates = beginOperation('Checking regular expressions and saved settings...'); if (!controlStates) return;
+                yield checkRegexRules(value.local.regexRules);
                 yield saveConfigurationDraft(base, value);
                 dirty = false;
                 updateCounterSoon();
                 saving=false;dialog.close();
             } catch (error) {
                 if (!controlStates) {
-                    for (const key of extraLists) {
-                        try { validateLocalRules({[key]: models[key].getText().split('\n')}); }
-                        catch (invalid) {
-                            selectTab(find('raf-tab-filters'));
-                            selectEditor(find('raf-filter-tab-' + key));
-                            find('raf-' + key).focus();
-                            break;
+                    focusRule = firstInvalidRegexId();
+                    if (!focusRule) {
+                        for (const key of extraLists) {
+                            try { validateLocalRules({[key]: models[key].getText().split('\n')}); }
+                            catch (invalid) {
+                                selectTab(find('raf-tab-filters'));
+                                selectEditor(find('raf-filter-tab-' + key));
+                                find('raf-' + key).focus();
+                                break;
+                            }
                         }
                     }
+                } else if (error.ruleId) {
+                    focusRule = error.ruleId;
                 }
-                status('Could not save. ' + error.message + ' Your edits are still here.', true);
+                const message = error.message.length > 160 ? error.message.slice(0, 159) + '…' : error.message;
+                status('Could not save. ' + message + ' Your edits are still here.', true);
             }
-            finally { if (controlStates) endOperation(controlStates); }
+            finally {
+                if (controlStates) endOperation(controlStates);
+                if (focusRule && dialogElement === dialog) {
+                    selectTab(find('raf-tab-filters'));
+                    selectEditor(find('raf-filter-tab-regex'));
+                    const row = regexContainer.querySelector('[data-raf-regex-rule="' + focusRule + '"]');
+                    const pattern = row && row.querySelector('textarea');
+                    if (pattern) { pattern.focus({ preventScroll: true }); pattern.scrollIntoView({ block: 'nearest' }); }
+                }
+            }
         }));
         document.body.append(dialog); dialog.showModal();
         fitNavigation(); sizing.observe(dialog);
@@ -2223,6 +2829,22 @@
 .raf-dialog .raf-evidence{white-space:pre-wrap;overflow-wrap:anywhere}
 .raf-editor-pages{margin-top:8px}
 .raf-editor-pages span{flex-basis:100%;order:-1}
+.raf-regex-toolbar{justify-content:flex-start;margin:8px 0 2px}
+.raf-regex-rules{margin-top:4px}
+.raf-regex-rule{border:1px solid var(--raf-line);border-radius:11px;padding:14px;margin:12px 0;background:var(--raf-soft);display:grid;gap:10px}
+.raf-regex-rule-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.raf-regex-number{font-size:15px;font-weight:700}
+.raf-regex-rule label{display:grid;align-items:normal;gap:5px;font-size:13px;font-weight:600;color:var(--raf-muted)}
+.raf-regex-rule label::before{display:none;content:none}
+.raf-regex-rule .raf-regex-option{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--raf-fg)}
+.raf-regex-option input[type="checkbox"]{width:17px;height:17px;min-height:0;padding:0;margin:0;accent-color:var(--raf-accent);flex:none}
+.raf-regex-controls{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1fr);gap:10px;align-items:end}
+.raf-regex-control{min-width:0}
+.raf-regex-control select{width:100%;color:var(--raf-fg)}
+.raf-regex-pattern textarea{scroll-margin-block:10px;width:100%;min-height:42px;height:42px;padding:9px 12px;font:14px/1.5 Consolas,ui-monospace,monospace;resize:vertical;white-space:pre;overflow-x:auto}
+.raf-regex-pattern textarea.expanded{min-height:96px;height:auto}
+.raf-regex-remove{min-height:38px;padding:6px 12px;flex:none}
+.raf-regex-empty{border:1px dashed var(--raf-border);border-radius:10px;padding:18px;text-align:left}
 
 /* Post actions can also open from inside the modal. */
 .raf-notice,.raf-quick-menu,.raf-quick-feedback{position:fixed;z-index:2147483647;max-width:min(390px,calc(100vw - 24px));overflow-wrap:anywhere;padding:12px 16px}
@@ -2268,6 +2890,7 @@
     .raf-dialog .raf-find button{font-size:14px;padding-inline:9px}
     .raf-dialog .raf-help,.raf-dialog .raf-status{font-size:13px}
     .raf-dialog .raf-field-title{gap:6px}
+    .raf-regex-controls{grid-template-columns:1fr}
 }
 @container(max-width:380px){
     .raf-dialog #raf-heading{font-size:15px;padding:0}

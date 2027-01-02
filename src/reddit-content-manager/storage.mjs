@@ -2,6 +2,7 @@ import { canRemember, fingerprint, runAsync } from './runtime.mjs';
 import { configList, mergePlatformSettings, normalizeList, preservePlatformSettings, splitLegacyFilters } from './backups.mjs';
 import { FILTER_TEXT_BYTES, extraLists, redditFilterKeys, validateSharedFilters } from './lists.mjs';
 import { blocklistArr, whitelistArr } from './decisions.mjs';
+import { validateRegexRules } from './patterns.mjs';
 import { reportIssue } from './status.mjs';
 
 // Keep existing keys and edit ordering across upgrades and Reddit origins.
@@ -72,12 +73,14 @@ const readConfiguration = runAsync(function* () {
     if (lastRead && lastRead.revision === config.revision && !config.warnings.length) return lastRead;
     const maps = new Map(editableLists.map(key => [key, new Map(configList(config, key).map(term => [term, '']))]));
     const counts = new Map(editableLists.map(key => [key, configList(config, key).length]));
+    let regexMap = new Map(config.local.regexRules.map(rule => [rule.id, rule]));
     const encoder = new TextEncoder();
     let sharedBytes = encoder.encode(config.blocklist.join('\n')).length + encoder.encode(config.whitelist.join('\n')).length;
     const edits = yield Promise.all(editKeys.map(key => {
         if (knownEdits.has(key)) return knownEdits.get(key);
         return Promise.resolve(GM.getValue(key, null)).then(value => {
-            if (!value || !Number.isSafeInteger(value.clock) || value.clock < 1 || !Array.isArray(value.rules))
+            if (!value || !Number.isSafeInteger(value.clock) || value.clock < 1 || !Array.isArray(value.rules) ||
+                (value.regexChanges !== undefined && (!Array.isArray(value.regexChanges) || value.regexChanges.length > 1000)))
                 throw new Error('Invalid saved Reddit filter edit.');
             const entry = { key, value };
             knownEdits.set(key, entry);
@@ -106,10 +109,22 @@ const readConfiguration = runAsync(function* () {
             config.skippedEdits.add(key);
             continue;
         }
-        if (extraLists.some(list => nextCounts.get(list) > 1000) || bytes > FILTER_TEXT_BYTES || Array.from(nextCounts.values()).some(count => count > 100000)) {
+        const nextRegex = new Map(regexMap);
+        for (const change of value.regexChanges || []) {
+            if (!Array.isArray(change) || change.length !== 2 || typeof change[0] !== 'string')
+                throw new Error('Invalid saved regex rule edit.');
+            const id = change[0], rule = change[1];
+            if (rule === null) nextRegex.delete(id);
+            else {
+                if (!rule || rule.id !== id) throw new Error('Invalid saved regex rule edit.');
+                nextRegex.set(id, validateRegexRules([rule])[0]);
+            }
+        }
+        if (extraLists.some(list => nextCounts.get(list) > 1000) || nextRegex.size > 500 || bytes > FILTER_TEXT_BYTES || Array.from(nextCounts.values()).some(count => count > 100000)) {
             config.rejectedEdits.add(key);
             continue;
         }
+        regexMap = nextRegex;
         for (const [list, count] of nextCounts) counts.set(list, count);
         sharedBytes = bytes;
         for (const [map, term, present, wasPresent] of staged) {
@@ -133,6 +148,7 @@ const readConfiguration = runAsync(function* () {
         else config.redditFilters[list] = terms;
         config.ruleEdits[list] = map;
     }
+    config.local.regexRules = Array.from(regexMap.values());
     lastRead = config;
     return config;
 });
@@ -159,7 +175,7 @@ const writeConfigurationEdit = runAsync(function* (current, edit) {
     yield afterWrite();
     const applied = yield readConfiguration();
     if (!knownEdits.has(key)) throw new Error('The stored edit has not appeared in the filter list. Reload before retrying.');
-    if (applied.rejectedEdits.has(key)) throw new Error('Concurrent changes reached the filter list limit. Your edit was skipped.');
+    if (applied.rejectedEdits.has(key)) throw new Error('Concurrent changes reached the filter limit. Your edit was skipped.');
     return applied.skippedEdits.has(key) ? null : key;
 });
 
@@ -195,7 +211,7 @@ function undoFilter(editID) {
 
 function saveConfigurationDraft(base, draft) {
     return queueConfigurationWrite(runAsync(function* () {
-        const current = yield readConfiguration(), rules = [], order = {}, platforms = {};
+        const current = yield readConfiguration(), rules = [], regexChanges = [], order = {}, platforms = {};
         for (const list of editableLists) {
             const before = new Set(configList(base, list)), after = new Set(configList(draft, list));
             for (const term of before) if (!after.has(term)) rules.push([list, term, false]);
@@ -204,6 +220,13 @@ function saveConfigurationDraft(base, draft) {
             const defaultOrder = Array.from(before).filter(term => after.has(term)).concat(desired.filter(term => !before.has(term)));
             if (desired.some((term, index) => term !== defaultOrder[index])) order[list] = desired;
         }
+        const beforeRegex = new Map((base.local.regexRules || []).map(rule => [rule.id, rule]));
+        const afterRegex = new Map((draft.local.regexRules || []).map(rule => [rule.id, rule]));
+        for (const [id, rule] of afterRegex) {
+            const previous = beforeRegex.get(id);
+            if (!previous || JSON.stringify(previous) !== JSON.stringify(rule)) regexChanges.push([id, rule]);
+        }
+        for (const id of beforeRegex.keys()) if (!afterRegex.has(id)) regexChanges.push([id, null]);
         for (const name of Object.keys(draft.backupPlatforms)) {
             const previous = base.backupPlatforms[name] || {}, next = draft.backupPlatforms[name];
             for (const key of Object.keys(next)) if (JSON.stringify(previous[key]) !== JSON.stringify(next[key])) {
@@ -211,7 +234,7 @@ function saveConfigurationDraft(base, draft) {
                 platforms[name][key] = next[key];
             }
         }
-        if (!rules.length && !Object.keys(order).length && !Object.keys(platforms).length && !current.warnings.length) return null;
+        if (!rules.length && !regexChanges.length && !Object.keys(order).length && !Object.keys(platforms).length && !current.warnings.length) return null;
         const combined = { blocklist: new Set(current.blocklist), whitelist: new Set(current.whitelist) };
         for (const [list, term, present] of rules) {
             if (combined[list]) present ? combined[list].add(term) : combined[list].delete(term);
@@ -222,7 +245,7 @@ function saveConfigurationDraft(base, draft) {
         const localOrder = {};
         for (const name of extraLists) if (order[name]) { localOrder[name] = order[name]; delete order[name]; }
         return yield writeConfigurationEdit(current, {
-            rules: rules.filter(change => extraLists.indexOf(change[0]) === -1), order, localChanges, localOrder, platforms,
+            rules: rules.filter(change => extraLists.indexOf(change[0]) === -1), regexChanges, order, localChanges, localOrder, platforms,
             repaired: current.warnings.length ? current.baseRevision : ''
         });
     }));

@@ -1,5 +1,6 @@
 import { BACKUP_FILE_BYTES, backupFields, backupObject, extraLists, normalizeFilterList, redditFilterKeys, validateSharedFilters } from './lists.mjs';
 import { validateLocalRules } from './rules.mjs';
+import { stripRegexIds } from './patterns.mjs';
 
 function redditName(value, user) {
     const name = String(value || '').trim().toLowerCase();
@@ -90,11 +91,24 @@ function parseBackup(text) {
         platforms.reddit = {};
     } else throw new Error('Unsupported backup format. Choose a unified, Bluesky, or Reddit settings backup.');
     platforms = preservePlatformSettings(platforms);
-    return { shared, platforms, source, local: value.redditRules === undefined ? null : validateLocalRules(value.redditRules) };
+    const localInput = value.redditRules === undefined ? {} : value.redditRules;
+    const regexRulesSupplied = value.redditRegexRules !== undefined ||
+        (value.redditRules !== undefined && value.redditRules !== null &&
+            Object.prototype.hasOwnProperty.call(value.redditRules, 'regexRules'));
+    if (value.redditRegexRules !== undefined) {
+        backupObject(localInput, 'Reddit rules');
+        localInput.regexRules = value.redditRegexRules;
+    }
+    const hasLocal = value.redditRules !== undefined || value.redditRegexRules !== undefined;
+    const local = hasLocal ? validateLocalRules(localInput) : null;
+    return { shared, platforms, source, regexRulesSupplied, local, localKeys: Object.keys(localInput) };
 }
 function createUnifiedBackup(shared, platforms, localLists) {
     const value = { format: 'unified-content-filter-backup', version: 1, exportedAt: new Date().toISOString(), shared: validateSharedFilters(shared.blocklist, shared.allowlist), platforms: preservePlatformSettings(platforms) };
-    value.redditRules = validateLocalRules(localLists);
+    const local = validateLocalRules(localLists);
+    // Keep older Reddit readers working: they reject unknown fields inside redditRules.
+    value.redditRules = { exceptions: local.exceptions, fields: local.fields };
+    value.redditRegexRules = stripRegexIds(local.regexRules);
     if (value.platforms.reddit && value.platforms.reddit.filters) {
         value.redditFilters = value.platforms.reddit.filters;
         delete value.platforms.reddit.filters;
@@ -153,13 +167,18 @@ function allowlistText(config) {
         .concat(config.redditFilters.allowSubreddits.map(term => 'r/' + term), config.redditFilters.allowUsers.map(term => 'u/' + term));
 }
 
+function readNames(text, users) {
+    const prefix = users ? /^u\//i : /^r\//i;
+    return normalizeList(text.split('\n').map(term => term.trim().replace(prefix, '')));
+}
+
 function readAllowlist(text) {
     const result = { whitelist: [], allowSubreddits: [], allowUsers: [] };
     for (const line of text.split('\n')) {
         const term = line.trim().toLowerCase();
         if (term.startsWith('\\')) result.whitelist.push(term.slice(1));
-        else if (term.startsWith('r/')) result.allowSubreddits.push(term.slice(2));
-        else if (term.startsWith('u/')) result.allowUsers.push(term.slice(2));
+        else if (term.startsWith('r/')) result.allowSubreddits.push(term.slice(2).trim());
+        else if (term.startsWith('u/')) result.allowUsers.push(term.slice(2).trim());
         else result.whitelist.push(term);
     }
     return result;
@@ -178,4 +197,13 @@ function backupFilterDraft(backup, currentFilters) {
     return splitLegacyFilters(value, value.redditFilters);
 }
 
-export { allowlistText, backupFilterDraft, configList, exportBackup, mergePlatformSettings, normalizeList, parseBackup, preservePlatformSettings, readAllowlist, redditName, splitLegacyFilters, validateConfig };
+function backupLocalDraft(backup, currentLocal) {
+    const retained = extraLists.concat(['regexRules']).filter(key => backup.localKeys.indexOf(key) === -1);
+    if (!retained.length) return backup.local;
+    const current = typeof currentLocal === 'function' ? currentLocal(retained) : currentLocal || validateLocalRules();
+    const combined = Object.assign({}, backup.local);
+    for (const key of retained) combined[key] = current[key];
+    return validateLocalRules(combined);
+}
+
+export { allowlistText, backupFilterDraft, backupLocalDraft, configList, exportBackup, mergePlatformSettings, normalizeList, parseBackup, preservePlatformSettings, readAllowlist, readNames, redditName, splitLegacyFilters, validateConfig };

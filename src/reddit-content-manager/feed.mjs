@@ -21,10 +21,11 @@ function historyEvidence(data, hit) {
     if (!raw) return null;
     const start = hit.start === undefined ? 0 : hit.start, end = hit.end === undefined ? raw.length : hit.end;
     if (!(Number.isInteger(start) && Number.isInteger(end) && start >= 0 && start < end && end <= raw.length)) return null;
+    const matchedEnd = hit.regex ? Math.min(end, start + 500) : end;
     return {
         before: (start > 58 ? '…' : '') + raw.slice(Math.max(0, start - 58), start),
-        match: raw.slice(start, end),
-        after: raw.slice(end, end + 58) + (end + 58 < raw.length ? '…' : '')
+        match: raw.slice(start, matchedEnd),
+        after: (matchedEnd < end ? '…' : '') + raw.slice(end, end + 58) + (end + 58 < raw.length ? '…' : '')
     };
 }
 
@@ -51,7 +52,8 @@ const processPost = runAsync(function* (post) {
     const context = ruleContext, hash = canRemember && identity ? (yield fingerprint(signature)) : '';
     if (!post.isConnected || skipPostFiltering(post) || epoch !== ruleEpoch || changes !== (postChanges.get(post) || 0)) return;
     const memoryKey = identity && canRemember ? context + ':' + identity.id : '';
-    const decision = resolveDecision(memoryKey, hash, () => filterDecision(data));
+    const decision = yield resolveDecision(memoryKey, hash, () => filterDecision(data), data);
+    if (!post.isConnected || skipPostFiltering(post) || epoch !== ruleEpoch || changes !== (postChanges.get(post) || 0)) return;
     const provisional = !identity;
     if (old && old.provisional && old.key !== key && old.signature === signature) blockedPosts.delete(old.key);
     if (decision) {

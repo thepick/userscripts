@@ -146,13 +146,17 @@ function getPostData(post, includeBody = true) {
     if (includeBody) {
         for (const node of post.querySelectorAll(textAreas)) {
             if (node.parentElement && node.parentElement.closest(textAreas)) continue;
-            if (!node.closest(interfaceText)) bodies.push(getPostText(node));
+            if (!node.closest(interfaceText)) {
+                const body = getPostText(node).trim();
+                if (body) bodies.push(body);
+            }
         }
     }
-    const content = getPostText(post);
-    return {title, content, extras: evidence.extras, identity, subreddit: getSubreddit(post, metadata), author: getAuthor(post, metadata),
+    const content = getPostText(post), subreddit = getSubreddit(post, metadata), author = getAuthor(post, metadata);
+    return {title, content, extras: evidence.extras, identity, subreddit, author,
         url: getPostLink(post, identity, metadata),
-        fields: { title: [title], body: bodies, url: evidence.addresses, alt: evidence.descriptions }};
+        fields: { title: [title], body: bodies, url: evidence.addresses, alt: evidence.descriptions,
+            subreddit: subreddit ? [subreddit] : [], author: author ? [author] : [] }};
 }
 function getPostText(post) {
     const parts = [];

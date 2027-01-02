@@ -44,6 +44,7 @@ function settingsMarkup() {
                     <h3 class="raf-title">Filters</h3>
                     <div class="raf-row raf-history-tabs" role="tablist" id="raf-filter-tabs" aria-label="Filter lists">
                         ${filterEditors.map(([key, prefix, label], index) => `<button type="button" role="tab" id="raf-filter-tab-${prefix}" aria-controls="raf-filter-panel-${prefix}" aria-selected="${index === 0}" tabindex="${index ? -1 : 0}">${label}</button>`).join('')}
+                        <button type="button" role="tab" id="raf-filter-tab-regex" aria-controls="raf-filter-panel-regex" aria-selected="false" tabindex="-1">Regex</button>
                     </div>
                     ${filterEditors.map(([key, prefix, label, help], index) => `
                         <div class="raf-editor" role="tabpanel" id="raf-filter-panel-${prefix}" aria-labelledby="raf-filter-tab-${prefix}" ${index ? 'hidden' : ''}>
@@ -53,8 +54,14 @@ function settingsMarkup() {
                             <div id="raf-${key}-pages" class="raf-pager raf-editor-pages" hidden><button id="raf-${key}-previous-page" type="button">Previous page</button><span id="raf-${key}-page" class="raf-help" role="status"></span><button id="raf-${key}-next-page" type="button">Next page</button></div>
                             <div class="raf-find"><input type="search" id="raf-${prefix}-search" aria-label="Find in ${label.toLowerCase()}" placeholder="Find in ${label.toLowerCase()}"><button type="button" id="raf-${prefix}-next">Next match</button></div>
                         </div>`).join('')}
+                    <div class="raf-editor" role="tabpanel" id="raf-filter-panel-regex" aria-labelledby="raf-filter-tab-regex" hidden>
+                        <div class="raf-field-title"><h3>Regular expressions</h3><span class="raf-help" id="raf-regex-count" aria-live="polite"></span></div>
+                        <p class="raf-help" id="raf-regex-help">Enter a pattern without slashes. New patterns start disabled. Every pattern must match at least one character. Regex Allow takes priority over Regex Block. Use <strong>Test a rule</strong> below to try enabled patterns.</p>
+                        <div class="raf-row raf-regex-toolbar"><button type="button" id="raf-regex-add">Add pattern</button></div>
+                        <div id="raf-regex-rules" class="raf-regex-rules" aria-describedby="raf-regex-help"></div>
+                    </div>
                     <div class="raf-group">
-                <div class="raf-field-title"><h3><label for="raf-preview">Test a rule</label></h3><select id="raf-preview-field" aria-label="Sample field"><option value="title">Title</option><option value="body">Body</option><option value="url">Link</option><option value="alt">Image description</option></select></div>
+                <div class="raf-field-title"><h3><label for="raf-preview">Test a rule</label></h3><select id="raf-preview-field" aria-label="Sample field"><option value="title">Title</option><option value="body">Body</option><option value="url">Link</option><option value="alt">Image description</option><option value="subreddit">Subreddit</option><option value="author">Author</option></select></div>
                 <p class="raf-help" id="raf-preview-help">Try your draft rules before saving. This checks the sample text only.</p>
                         <input type="text" id="raf-preview" aria-describedby="raf-preview-help" placeholder="Enter sample text">
                         <p id="raf-preview-result" class="raf-status raf-result" role="status" hidden></p>

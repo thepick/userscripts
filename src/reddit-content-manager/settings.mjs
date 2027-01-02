@@ -2,12 +2,13 @@ import { filterEditors, settingsMarkup } from './settings-markup.mjs';
 import { runAsync } from './runtime.mjs';
 import { currentTheme, dialogElement, setDialog, uiNode } from './ui.mjs';
 import { activeConfiguration, refreshConfiguration } from './configuration.mjs';
-import { allowlistText, backupFilterDraft, configList, exportBackup, mergePlatformSettings, normalizeList, parseBackup, preservePlatformSettings, readAllowlist, splitLegacyFilters, validateConfig } from './backups.mjs';
+import { allowlistText, backupFilterDraft, backupLocalDraft, configList, exportBackup, mergePlatformSettings, normalizeList, parseBackup, preservePlatformSettings, readAllowlist, readNames, splitLegacyFilters, validateConfig } from './backups.mjs';
 import { createPagedEditor, setupTabs } from './editor.mjs';
 import { closeQuickMenu } from './quick-actions.mjs';
 import { validateLocalRules } from './rules.mjs';
 import { createHistoryView } from './history.mjs';
 import { createRulePreview } from './preview.mjs';
+import { checkRegexRules, createRegexRule, regexFieldLabels, validateRegexRules } from './patterns.mjs';
 import { issues } from './status.mjs';
 import { clearMemory, rememberedCount } from './cache.mjs';
 import { BACKUP_FILE_BYTES, extraLists } from './lists.mjs';
@@ -42,7 +43,8 @@ function createConfig() {
     dialog.dataset.redditFilterUi = 'true'; dialog.dataset.rafTheme = currentTheme(); dialog.className = 'raf-dialog';
     dialog.setAttribute('aria-labelledby', 'raf-heading');
     dialog.innerHTML = settingsMarkup();
-    const find = id => dialog.querySelector('#' + id), models = {};
+    const find = id => dialog.querySelector('#' + id), models = {}, regexContainer = find('raf-regex-rules');
+    let regexRules = [];
     let base = activeConfiguration || splitLegacyFilters({ blocklist: [], whitelist: [], backupPlatforms: {} });
     for (const [key] of filterEditors) {
         const id = 'raf-' + key;
@@ -53,6 +55,7 @@ function createConfig() {
             const values = key === 'whitelist' ? allowlistText(config) : configList(config, key);
             models[key].setText(values.join('\n'));
         }
+        loadRegexRules(config);
     }
     loadFilterEditors(base);
     let saving = false, dirty = false, previewTimer = null;
@@ -69,16 +72,133 @@ function createConfig() {
     const busy = () => saving;
     const selectTab = setupTabs(tabs, find, busy, () => { body.scrollTop = 0; closeQuickMenu(false); });
     const selectEditor = setupTabs(find('raf-filter-tabs'), find, busy);
-    function readLocalDraft() {
-        return validateLocalRules({ exceptions: models.exceptions.getText().split('\n'), fields: models.fields.getText().split('\n') });
+    function updateRegexCount() {
+        const enabled = regexRules.filter(rule => rule.enabled).length;
+        find('raf-regex-count').textContent = regexRules.length ? regexRules.length.toLocaleString() + ' rule' +
+            (regexRules.length === 1 ? '' : 's') + ' · ' + enabled.toLocaleString() + ' enabled' : '';
+    }
+    function regexChanged() {
+        dirty = true;
+        status('Unsaved changes.');
+        updateRegexCount();
+        clearTimeout(previewTimer);
+        renderPreview.cancel();
+        previewTimer = setTimeout(renderPreview, 120);
+    }
+    function loadRegexRules(config) {
+        regexRules = (config.local.regexRules || []).map(rule => Object.assign({}, rule));
+        renderRegexRules();
+    }
+    function renderRegexRules(focusId) {
+        regexContainer.replaceChildren();
+        updateRegexCount();
+        if (!regexRules.length) {
+            regexContainer.append(uiNode('p', 'raf-help raf-regex-empty', 'No regular expressions yet. Choose Add pattern to create one.'));
+            return;
+        }
+        regexRules.forEach((rule, index) => {
+            const row = uiNode('div', 'raf-regex-rule');
+            row.dataset.rafRegexRule = rule.id;
+            const head = uiNode('div', 'raf-regex-rule-head');
+            head.append(uiNode('strong', 'raf-regex-number', '#' + (index + 1)));
+            const enabledLabel = uiNode('label', 'raf-regex-option');
+            const enabled = uiNode('input');
+            enabled.type = 'checkbox';
+            enabled.checked = rule.enabled;
+            enabled.setAttribute('aria-label', 'Enable pattern ' + (index + 1));
+            enabled.addEventListener('change', () => { rule.enabled = enabled.checked; regexChanged(); });
+            enabledLabel.append(enabled, uiNode('span', '', 'Enabled'));
+            const remove = uiNode('button', 'raf-regex-remove', 'Remove');
+            remove.type = 'button';
+            remove.setAttribute('aria-label', 'Remove pattern ' + (index + 1));
+            remove.addEventListener('click', () => {
+                regexRules.splice(index, 1);
+                regexChanged();
+                const nextId = regexRules.length ? regexRules[Math.min(index, regexRules.length - 1)].id : '';
+                renderRegexRules(nextId);
+                if (!nextId) find('raf-regex-add').focus();
+            });
+            head.append(enabledLabel, remove);
+            const controls = uiNode('div', 'raf-regex-controls');
+            const actionWrap = uiNode('label', 'raf-regex-control');
+            actionWrap.append(uiNode('span', '', 'Action'));
+            const action = uiNode('select');
+            action.setAttribute('aria-label', 'Pattern ' + (index + 1) + ' action');
+            for (const choice of [['block', 'Block'], ['allow', 'Allow']]) {
+                const option = uiNode('option', '', choice[1]);
+                option.value = choice[0];
+                action.append(option);
+            }
+            action.value = rule.action;
+            action.addEventListener('change', () => { rule.action = action.value; regexChanged(); });
+            actionWrap.append(action);
+            const fieldWrap = uiNode('label', 'raf-regex-control');
+            fieldWrap.append(uiNode('span', '', 'Field'));
+            const field = uiNode('select');
+            field.setAttribute('aria-label', 'Pattern ' + (index + 1) + ' field');
+            for (const key of Object.keys(regexFieldLabels)) {
+                const option = uiNode('option', '', regexFieldLabels[key]);
+                option.value = key;
+                field.append(option);
+            }
+            field.value = rule.field;
+            field.addEventListener('change', () => { rule.field = field.value; regexChanged(); });
+            fieldWrap.append(field);
+            controls.append(actionWrap, fieldWrap);
+            const patternWrap = uiNode('label', 'raf-regex-pattern');
+            patternWrap.append(uiNode('span', '', 'Pattern'));
+            const pattern = uiNode('textarea');
+            pattern.rows = 1;
+            pattern.spellcheck = false;
+            pattern.value = rule.pattern;
+            pattern.placeholder = 'e.g. \\bcit(?:y|ies)\\b';
+            pattern.setAttribute('aria-label', 'Pattern ' + (index + 1));
+            pattern.addEventListener('focus', () => pattern.classList.add('expanded'));
+            pattern.addEventListener('blur', () => { if (!pattern.value) pattern.classList.remove('expanded'); });
+            pattern.addEventListener('beforeinput', event => {
+                if (event.inputType === 'insertLineBreak' && !event.isComposing) event.preventDefault();
+            });
+            pattern.addEventListener('input', () => {
+                const value = pattern.value.replace(/[\r\n]/g, '');
+                if (value !== pattern.value) pattern.value = value;
+                rule.pattern = value;
+                regexChanged();
+            });
+            patternWrap.append(pattern);
+            row.append(head, controls, patternWrap);
+            regexContainer.append(row);
+        });
+        if (focusId) {
+            const row = regexContainer.querySelector('[data-raf-regex-rule="' + focusId + '"]');
+            const pattern = row && row.querySelector('textarea');
+            if (pattern) { pattern.focus({ preventScroll: true }); pattern.scrollIntoView({ block: 'nearest' }); }
+        }
+    }
+    find('raf-regex-add').addEventListener('click', () => {
+        const rule = createRegexRule();
+        regexRules.push(rule);
+        regexChanged();
+        renderRegexRules(rule.id);
+    });
+    function firstInvalidRegexId() {
+        for (const rule of regexRules) {
+            try { validateRegexRules([rule]); }
+            catch (error) { return rule.id; }
+        }
+        return '';
+    }
+    function readLocalDraft(keys = extraLists.concat(['regexRules'])) {
+        const draftLists = {};
+        for (const key of keys) draftLists[key] = key === 'regexRules' ? regexRules : models[key].getText().split('\n');
+        return validateLocalRules(draftLists);
     }
     const draft = () => {
         const allowed = readAllowlist(models.whitelist.getText());
         return validateConfig({
             blocklist: models.blocklist.getText().split('\n'), whitelist: allowed.whitelist, local: readLocalDraft(), backupPlatforms: draftPlatforms,
             redditFilters: {
-                subreddits: models.subreddits.getText().split('\n').map(term => term.trim().replace(/^r\//i, '')),
-                users: models.users.getText().split('\n').map(term => term.trim().replace(/^u\//i, '')),
+                subreddits: readNames(models.subreddits.getText(), false),
+                users: readNames(models.users.getText(), true),
                 allowSubreddits: allowed.allowSubreddits, allowUsers: allowed.allowUsers, legacySubreddits: draftLegacy
             }
         });
@@ -90,14 +210,14 @@ function createConfig() {
         line.classList.toggle('raf-dirty', dirty && !error);
     }
     refreshHistory = createHistoryView(dialog, find, busy);
-    const renderPreview = createRulePreview(find, models, readLocalDraft);
+    const renderPreview = createRulePreview(find, models, readLocalDraft, () => regexRules, () => draftLegacy, revealSample);
 
     refreshStatus = () => {
         if (dialogElement !== dialog) return;
         const message = [...issues.values()].join('\n'), errors = find('raf-errors');
         errors.hidden = !message;
         if (errors.textContent !== message) errors.textContent = message;
-        const text = rememberedCount().toLocaleString() + ' remembered keyword, subreddit, and author blocks.';
+        const text = rememberedCount().toLocaleString() + ' remembered keyword, subreddit, author, and regex blocks.';
         if (find('raf-memory-status').textContent !== text) find('raf-memory-status').textContent = text;
     };
 
@@ -111,7 +231,7 @@ function createConfig() {
                 next.disabled = saving || !query || !count;
             } catch (error) { status(error.message, true); }
         };
-        editor.addEventListener('input', () => { update(); clearTimeout(previewTimer); previewTimer = setTimeout(renderPreview, 100); });
+        editor.addEventListener('input', () => { update(); clearTimeout(previewTimer); renderPreview.cancel(); previewTimer = setTimeout(renderPreview, 100); });
         search.addEventListener('input', update);
         next.addEventListener('click', () => model.findNext(search.value));
         update(); return update;
@@ -132,17 +252,22 @@ function createConfig() {
         for (const update of updateEditors) update();
         refreshHistory();
     }
-    function testSample(event) {
-        renderPreview();
+    function revealSample() {
+        const active = document.activeElement;
         const result = find('raf-preview-result');
-        if (result.hidden || document.activeElement !== event.target) return;
+        if (result.hidden || (active !== find('raf-preview') && active !== find('raf-preview-field'))) return;
         // Reveal the result above the footer without moving focus or scrolling Reddit.
         const viewport = body.getBoundingClientRect();
         const overflow = result.getBoundingClientRect().bottom - viewport.bottom + 10;
         if (overflow > 0) {
-            const room = event.target.getBoundingClientRect().top - viewport.top - 6;
+            const room = active.getBoundingClientRect().top - viewport.top - 6;
             body.scrollTop += Math.max(0, Math.min(overflow, room));
         }
+    }
+    function testSample() {
+        clearTimeout(previewTimer);
+        renderPreview();
+        revealSample();
     }
     find('raf-preview-field').addEventListener('change', testSample);
     find('raf-preview').addEventListener('input', testSample);
@@ -168,7 +293,7 @@ function createConfig() {
     });
     dialog.addEventListener('close', () => {
         sizing.disconnect();
-        clearTimeout(previewTimer); closeQuickMenu(false); dialog.remove();
+        clearTimeout(previewTimer); renderPreview.cancel(); closeQuickMenu(false); dialog.remove();
         if (dialogElement === dialog) { setDialog(null); refreshHistory = refreshStatus = null; }
         if (previousFocus && previousFocus.isConnected) previousFocus.focus();
     });
@@ -188,7 +313,7 @@ function createConfig() {
     });
 
     find('raf-clear-memory').addEventListener('click', runAsync(function* () {
-        if (!window.confirm('Clear remembered keyword, subreddit, and author blocks? Your lists and session history will be kept.')) return;
+        if (!window.confirm('Clear remembered keyword, subreddit, author, and regex blocks? Your lists and session history will be kept.')) return;
         const states = beginOperation('Clearing remembered blocks...'); if (!states) return;
         try { yield clearMemory(); refreshStatus(); status('Remembered decisions cleared. Your lists and session history were kept.'); }
         catch (e) { status('Could not clear remembered decisions. Check userscript storage and try again.', true); }
@@ -215,42 +340,62 @@ function createConfig() {
             const platforms = mergePlatformSettings(draftPlatforms, backup.platforms);
             if (platforms.reddit) delete platforms.reddit.filters;
             if (dirty && !window.confirm('Replace your unsaved draft with this backup?')) return;
-            imported.local = backup.local || readLocalDraft();
+            imported.local = backupLocalDraft(backup, readLocalDraft);
             loadFilterEditors(imported);
             draftLegacy = imported.redditFilters.legacySubreddits;
             draftPlatforms = platforms;
             loaded = dirty = true;
             renderPreview();
-            status(backup.shared.blocklist.length.toLocaleString() + ' blocked and ' + backup.shared.allowlist.length.toLocaleString() + ' allowed entries loaded. ' + (backup.source && backup.source !== 'reddit' ? 'Shared lists apply here. Other platform settings stay in your backup. ' : '') + 'Review, then choose Save changes.');
+            const regexCount = imported.local.regexRules.length;
+            status(backup.shared.blocklist.length.toLocaleString() + ' blocked and ' + backup.shared.allowlist.length.toLocaleString() + ' allowed entries loaded. ' +
+                (regexCount ? regexCount.toLocaleString() + ' regex rule' + (regexCount === 1 ? '' : 's') +
+                    (backup.regexRulesSupplied ? ' loaded. ' : ' kept. ') : '') +
+                (backup.source && backup.source !== 'reddit' ? 'Shared lists apply here. Other platform settings stay in your backup. ' : '') + 'Review, then choose Save changes.');
         } catch (error) { status('Import failed. ' + error.message + ' Your lists were kept.', true); }
         finally { event.target.value = ''; endOperation(states); }
         if (loaded && dialogElement === dialog) selectTab(find('raf-tab-filters'), true);
     }));
     find('raf-save').addEventListener('click', runAsync(function* () {
         if (saving) return;
-        let controlStates;
+        let controlStates, focusRule = '';
         try {
             const value = draft();
-            controlStates = beginOperation('Checking saved settings...'); if (!controlStates) return;
+            controlStates = beginOperation('Checking regular expressions and saved settings...'); if (!controlStates) return;
+            yield checkRegexRules(value.local.regexRules);
             yield saveConfigurationDraft(base, value);
             dirty = false;
             updateCounterSoon();
             saving=false;dialog.close();
         } catch (error) {
             if (!controlStates) {
-                for (const key of extraLists) {
-                    try { validateLocalRules({[key]: models[key].getText().split('\n')}); }
-                    catch (invalid) {
-                        selectTab(find('raf-tab-filters'));
-                        selectEditor(find('raf-filter-tab-' + key));
-                        find('raf-' + key).focus();
-                        break;
+                focusRule = firstInvalidRegexId();
+                if (!focusRule) {
+                    for (const key of extraLists) {
+                        try { validateLocalRules({[key]: models[key].getText().split('\n')}); }
+                        catch (invalid) {
+                            selectTab(find('raf-tab-filters'));
+                            selectEditor(find('raf-filter-tab-' + key));
+                            find('raf-' + key).focus();
+                            break;
+                        }
                     }
                 }
+            } else if (error.ruleId) {
+                focusRule = error.ruleId;
             }
-            status('Could not save. ' + error.message + ' Your edits are still here.', true);
+            const message = error.message.length > 160 ? error.message.slice(0, 159) + '…' : error.message;
+            status('Could not save. ' + message + ' Your edits are still here.', true);
         }
-        finally { if (controlStates) endOperation(controlStates); }
+        finally {
+            if (controlStates) endOperation(controlStates);
+            if (focusRule && dialogElement === dialog) {
+                selectTab(find('raf-tab-filters'));
+                selectEditor(find('raf-filter-tab-regex'));
+                const row = regexContainer.querySelector('[data-raf-regex-rule="' + focusRule + '"]');
+                const pattern = row && row.querySelector('textarea');
+                if (pattern) { pattern.focus({ preventScroll: true }); pattern.scrollIntoView({ block: 'nearest' }); }
+            }
+        }
     }));
     document.body.append(dialog); dialog.showModal();
     fitNavigation(); sizing.observe(dialog);

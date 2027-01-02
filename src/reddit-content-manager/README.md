@@ -2,7 +2,7 @@
 
 Edit the modules in this directory. Users install only `reddit-advanced-content-filter.user.js` from the repository root. The generated file runs locally, with no module downloads or build tools in the browser.
 
-Version 6.1 keeps the script identity, storage format and permissions from 6.0. See the [user guide and release notes](../../docs/reddit-advanced-content-filter-ai/README.md) for the changes users see.
+Version 6.2 keeps the script identity, storage format and permissions from 6.1. See the [user guide and release notes](../../docs/reddit-advanced-content-filter-ai/README.md) for the changes users see.
 
 ## Where to make changes
 
@@ -10,8 +10,8 @@ Version 6.1 keeps the script identity, storage format and permissions from 6.0. 
 | --- | --- | --- |
 | Startup | `entry.mjs`, `startup.mjs` | Connect callbacks, initialize rules and storage, attach listeners and start filtering. |
 | Shared utilities | `runtime.mjs`, `status.mjs` | Run asynchronous workflows, compute fingerprints, track recoverable errors. |
-| Matching | `matcher.mjs`, `rules.mjs`, `decisions.mjs` | Compile keywords, handle exceptions and field rules, apply allowlists, return the matching span. The optional embedded WebAssembly accelerator has a JavaScript fallback. |
-| Data formats | `lists.mjs`, `backups.mjs` | Normalize entries, enforce limits, read older lists, retain other platforms’ settings on export. |
+| Matching | `matcher.mjs`, `rules.mjs`, `patterns.mjs`, `decisions.mjs` | Compile keywords, handle exceptions, field rules and isolated regular expressions, apply allowlists, return the matching span. The optional embedded WebAssembly accelerator has a JavaScript fallback. |
+| Data formats | `lists.mjs`, `backups.mjs` | Normalize entries, enforce limits, read older lists, round-trip regex rules outside older readers’ local-rule objects, retain other platforms’ settings on export. |
 | Saved settings | `storage.mjs`, `configuration.mjs` | Verify writes, replay concurrent edits, apply conditional Undo and refresh active rules. Preserve historical key names for upgrades. |
 | Remembered decisions | `cache.mjs` | Check fingerprints, batch writes and clear remembered blocks. Session history stays separate. |
 | Reddit | `reddit.mjs`, `feed.mjs` | Read modern and Old Reddit posts, queue changed cards, reject stale decisions and record session history. |

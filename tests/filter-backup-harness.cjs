@@ -18,7 +18,14 @@ function load(platform, values={}, hostname=platform==='bluesky'?'bsky.app':'www
     ${platform === 'reddit' ? `setRules: (blocks, allows, filters, options = validateLocalRules()) => setRules(blocks, allows, filters, options),
          decide: (title,content,subreddit,author) => filterDecision({title,content,subreddit,author,extras:[],fields:{title:[title],body:[content],url:[],alt:[]}}),
          allowed: data => allowPost(data.title,data.content,data.subreddit,data.author),
-         edit: editFilter, undo: undoFilter, save: saveConfigurationDraft, backupFilterDraft, validateLocalRules, compileKeywordExceptions` :
+         edit: editFilter, undo: undoFilter, save: saveConfigurationDraft, backupFilterDraft,
+         createRulePreview, resolveDecision, flushMemory, clearMemory, loadMemory, getPostData, issues,
+         context: () => ruleContext,
+         backupLocalDraft: typeof backupLocalDraft === 'function' ? backupLocalDraft : undefined,
+         validateLocalRules, compileKeywordExceptions,
+         validateRegexRules: typeof validateRegexRules === 'function' ? validateRegexRules : undefined,
+         checkRegexRules: typeof checkRegexRules === 'function' ? checkRegexRules : undefined,
+         patternQueue: typeof patternQueue === 'function' ? patternQueue : undefined` :
         'install: installSettings, decide: decidePost, allowed: aiAllowed, edit: persistFilterChange, save: saveFilterDraft, backupFilterDraft: blueskyBackupDraft'}
   });`);
   const storage = values instanceof Map ? values : new Map(Object.entries(values));
