@@ -1,3 +1,4 @@
+import { webAddress } from '../content-manager-shared/engine.mjs';
 import { redditName } from './backups.mjs';
 
 const redditPostCard = 'div[data-testid="post-container"], shreddit-post, .thing.link';
@@ -108,16 +109,7 @@ function isPostImage(img){
   const w=img.naturalWidth||0,h=img.naturalHeight||0;
   return !(w>0&&h>0&&(w<60||h<40));
 }
-function externalAddress(value) {
-    try {
-        const url = new URL(value, location.href);
-        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hostname === 'reddit.com' || url.hostname.endsWith('.reddit.com')) return null;
-        let path = url.pathname;
-        try { path = decodeURIComponent(path); } catch (error) { /* Keep a malformed path as written. */ }
-        // Omit the query string and fragment, which may contain private tokens.
-        return {address: url.host + path, slug: path.replace(/[-_/]+/g, ' ')};
-    } catch (error) { return null; }
-}
+function externalAddress(value) { return webAddress(value, 'reddit.com'); }
 function getPostEvidence(post, metadata) {
     const descriptions = [], addresses = [], extras = [];
     const articleLinks = 'a[data-click-id="body"], a[slot="full-post-link"], a.title, a.thumbnail, a[slot="post-media-container"], [slot="post-media-container"] a[href]';

@@ -1,4 +1,4 @@
-import { normalizeFilterList } from './lists.mjs';
+import { normalizeFilterList } from '../content-manager-shared/lists.mjs';
 
 function escapeRegex(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

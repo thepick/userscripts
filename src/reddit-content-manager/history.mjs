@@ -1,7 +1,7 @@
 import { dialogElement, uiNode } from './ui.mjs';
 import { blockedPosts } from './feed.mjs';
 import { safePostURL } from './reddit.mjs';
-import { fieldLabels } from './rules.mjs';
+import { fieldLabels } from '../content-manager-shared/rules.mjs';
 import { openQuickMenu, quickTargets } from './quick-actions.mjs';
 
 const historyPageSize = 100;

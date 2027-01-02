@@ -6,6 +6,8 @@ Version 6.2 keeps the script identity, storage format and permissions from 6.1. 
 
 ## Where to make changes
 
+Both scripts use `../content-manager-shared/` for the builder, list validation, matcher, rule precedence, regex worker, preview and backup rule handling. Rebuild and test both scripts after changing shared code.
+
 | Area | Files | Responsibility |
 | --- | --- | --- |
 | Startup | `entry.mjs`, `startup.mjs` | Connect callbacks, initialize rules and storage, attach listeners and start filtering. |
@@ -38,7 +40,7 @@ For each release, set `@version` in `header.txt` to the current Bangkok time in 
 
 ## Module conventions
 
-`build.mjs` walks the imports from `entry.mjs` and emits each module once into a strict function under `header.txt`. Use ES2015 syntax, named imports from sibling files at the top, and one named export list at the end. Avoid aliases, cycles and duplicate top-level names. The generated script shares a scope, so exercise native imports as well as the assembled file. Keep startup effects in the entry point.
+`build.mjs` walks the imports from `entry.mjs` and emits each module once into a strict function under `header.txt`. Use ES2015 syntax, named imports from sibling or shared files at the top, and one named export list at the end. Avoid aliases, cycles and duplicate top-level names. The generated script shares a scope, so exercise native imports as well as the assembled file. Keep startup effects in the entry point.
 
 ## Standalone archive
 

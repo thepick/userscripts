@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         Bluesky Content Manager
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
-// @version      27.1.2.1919
-// @description  Filter Bluesky by meaning with optional OpenRouter AI topics, preview and reveal controls, plus keyword, account, allowlist, and alt-text filters.
+// @version      27.1.2.2328
+// @description  Filter Bluesky by meaning with optional OpenRouter AI topics, preview and reveal controls, plus regex, keyword, account, allowlist, and alt-text filters.
 // @author       Stuart Saddler
 // @license      MIT
 // @match        https://bsky.app/*
-// @icon         https://i.ibb.co/YySpmDk/Bluesky-Content-Manager.png
+// @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAXwSURBVHhe7Zt9SNR3HMffn995KemWuLtSdw6C3BaLaCxZzGmbsEFgkKBQ5LAIDERkYwvmyIX7oxG1BpsMXWzN0BKqSWQUjVn2sKzNkh6Wq+hW5+z0rsuna5f38Nkfp3Z+fDh/55nn3V7//d7v7/3xff++n+/D3X0JKklaV6VzaTzZAKUzkwHEiQAMBNLJttMJg61gMgNohwKz4uaLLlIabLWF7bLtRJAUxmTltiidIWkDgAIielvaoQSDW8Gojo2KrrxXvdEhfYnfAObnV61h8JcAvSq90IbbAS6zmMw1aCp3SXeIcQPQ51XEcbR2LwG50ptlnI5yI+/Bgc1WaWC8APQFFYns1tYTsEJ6sxFmvsMeWv3wwOY26Y0KQF9QkQh31KnZN+QnhoF+8lCGZX9hq6+u+D7o8yri2K2tD7fOw/um46B4juoLKhJ99REBDNZ8WAz7sSEDu7X1WLktakgZDmB+ftWaMJjw/ELACp0hqdjn2bvO61OSroXj0B8LBludmujUnuqN3QoAeDc5kdF5ACCQbo5r4EP4lEDByCYRAPEmACDv3h4W6UcCHuI0xXuwiUwUD2UrAKVLI1Jg4nSFmQzSiBiYEkmXX3mFQMukNx4puufQ8vU6KYcEOdsbcP5mh5THh7lbARC5I4AoXnnW3+SEGiPOApHI/wFIIdKI+ABIn1/FUpwIf8tgW7sNrcbp2VmnJsXjjUULpDyM6mUw2AFs+ekcqn/9U8pBJWtpCuq2rJIyEGAAQSsBu8OJujN/STnoNF41wdjZK+WACVoAsTFaLDYkSDnozJ83Fym6OCkHTFBLoMNmx77Gm+h4ZJdWUEiIi0FB1mIsXPC8tIAASyCoAcw0gQQQtBKYrUz7CPjhlxv47vhVmCx90pqQ5IRYrM14BZ/mLpfWuITcCOiw2VFWe0F15zH42d1HLqPlTqe0gsq0BmB3OOFye6SsCrtj3B92g8K0BpCaHI+S1csQG6OVll+itRrkpqcic8mL0goq0z4HPEtCbg6YDcxIAMbOXpTVXkDJniaU7GlC6b7zuH7voWz2TFBdAtFaDUw/bpLypDF29uLNT+qkDACo/ywb6YuTpTxpsrYeVh2k6hHwxOmGyap+WRvi6KW7Uhqm4XejlFTR1f2vlPyiOgAA+ONOl5QmTW56KqK1GikjSqMg961FUp40xs5edPU8lrJfVJcAACxbqMfJL3KkPGlsfQ40XjXB5Xm6R8h8zYDkhNgR7dSws74FO39ukbJfAgoAAOq2rELW0hQpzwjGzl5kbT0Mu8MpLb8EVAIAUFR5akpzQbBwuT0oqmwMqPOYSgC2PgfW7jw+4yHsqr+MlinMSQEHAAC3O7rx3uf1OHPjH2lNOyZrH3K2N2D3kcvSUsWUAsDgSDh0/raUpw27w4mqE9eQWXpI9bZ3LEi/vvIRiOKloYa1GS/jm8J3pDyCDpsd3za0BlyrGJzsWo0WPHG6pRUwpFtfdY0IS6ShBn8B1J29hbKa39DzeEBaMwoD/QqIzdIIFh02O/J3n0DJ96dDrvMAQOB2BUSqLhhMlrqzt7Cy9CBOXrkvrRCCzIri5otSngpdPY9D+q37wuBmxUVKgzQC5eilu8gsPRTib/0pRHSMAEDt/4Qk77/+EqK1UROe9EINBlutpgdJCryTQa1soIaTV+7Pqs4DAIFq0FTuUgBgriamwnvHJjJgoB8a5w4M7QS9t6u4TDYMV4jxlaW62AzfrbDFZK5h5nMjWoYl3IYB566hp6dngaZyF0W58hj4e1gLMxjo97gpx3KwuH9IG3EYslQXmzVwr2ZguEEY4YLHvU7eHBt1GuysKbpOHsoIp0mRgX72uHOs+4tG7XlGBQAAlv2FrdC40hholt7sg9vYjbSxOo/xAsBgOcRq5rzLzB8xeMxbl6EMA/1glOOJK00Oe19GXZwci3kFe+PnuAY+BvEGILT/Xs9gK4FqoHHuGFrqJmJSAfjywgeVyxUPZTNxOgEGMBKn+oVKoDDQT+B2gMwMbiaiY5b7Hc0TXZaW/Ac63VcJZAr8OgAAAABJRU5ErkJggg==
 // @grant        GM_xmlhttpRequest
 // @grant        GM_addStyle
 // @grant        GM_getValue
@@ -24,110 +24,12 @@
 // @updateURL https://update.greasyfork.org/scripts/518614/Bluesky%20Content%20Manager.meta.js
 // ==/UserScript==
 
-"use strict";
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 (function () {
     'use strict';
-    /*** AI TOPIC FILTER — no page code or post instructions are executed ***/
-    const AI_KEY = 'bcmaiOpenRouterKeyV1', AI_CACHE = 'bcmaiAIResultsV1', AI_USAGE = 'bcmaiUsageV1', AI_KEEPS = 'bcmaiKeepsV1', AI_PACING = 'bcmaiDecisionPacingV1';
-    const AI_MIN_GAP = 250;
-    const AI_POLICY = 6;
-    const AI_MODEL = '~liquid/d1-ultra-latest', AI_MAMMOTH = 'baseten/mammoth-1', AI_RETRY_AGE = 300000, AI_RESERVE = .005, AI_AGE = 7 * 86400000;
-    function validAIModel(model) { return model === AI_MODEL || model === AI_MAMMOTH; }
-    const NEWS_FEED = 'at://did:plc:kkf4naxqmweop7dv4l2iqqf5/app.bsky.feed.generator/verified-news';
-    const MAX_AI_TOPIC_LENGTH = 1000;
-    const aiDefaults = { enabled: false, mode: 'preview', scope: 'news', model: AI_MODEL, analyzeImages: false, topics: [], budget: .10, requestLimit: 200 };
-    /*** CONFIG & GLOBALS ***/
-    const SETTINGS_KEY = 'bcmSettingsV1', CACHE_KEY = 'bcmBlockedCacheV1';
-    const SETTING_LABELS = { filteredTerms: 'blocklist', manualWhitelistTerms: 'allowlist', autoWhitelistEnabled: 'followed-account', altTextEnforcementEnabled: 'alt-text' };
-    const CACHE_LIMIT = 5000, CACHE_AGE = 30 * 86400000, FOLLOW_AGE = 5 * 60000, PAGE_SIZE = 50;
-    const THREAD_POST_SELECTOR = '[data-testid^="postThreadItem-by-"]';
-    const KNOWN_POST_SELECTOR = '[data-testid="post"], [data-testid^="feedItem-by-"], [data-testid="postThreadItem"], ' + THREAD_POST_SELECTOR;
-    const POST_SELECTOR = KNOWN_POST_SELECTOR + ', article';
-    const QUOTE_SELECTOR = '[data-testid="quotePost"], [data-testid="quotePostEmbed"], [data-testid="quotedPost"], a[href*="/post/"][title^="Post by "], a[href*="/post/"][aria-label^="Post by "], [role="link"][aria-label^="Post by "]';
-    const POST_CANDIDATES = `${POST_SELECTOR}, div[role="link"]`;
-    let settings = { filteredTerms: [], manualWhitelistTerms: [], autoWhitelistEnabled: false, altTextEnforcementEnabled: false, ai: Object.assign(Object.assign({}, aiDefaults), { topics: [] }) };
-    let filteredTerms = [], manualWhitelistTerms = [], autoWhitelistEnabled = false, altTextEnforcementEnabled = false;
-    let whitelistedUsers = new Set(), blockedAccountSet = new Set(), allowedAccountSet = new Set();
-    const patterns = new Map(), blockedPosts = new Map(), blockedCache = new Map(), pendingCache = new Map(), pendingPosts = new Set(), issues = new Map();
-    const nodeIds = new WeakMap();
-    let processedPosts = new WeakMap(), postRuns = new WeakMap(), nodeSequence = 0;
-    let menuCommandId = null, menuTimer = null, queueTimer = null, cacheTimer = null, flushing = false;
-    let decisionContext = '', contextInput = '', contextEpoch = 0, contextReady = Promise.resolve();
-    let currentUserDid = '', followAccount = null, followEnabled = null, followReady = true;
-    let followState = 'disabled', followEpoch = 0, followsUpdatedAt = 0, followsStartedAt = 0;
-    let siteState = {}, lastSiteStorage = null, lastPath = '', settingsRaw = null, settingsLoaded = false;
-    let settingsReloadEpoch = 0;
-    let configDialog = null, updateDialogStatus = () => { }, updateHistory = () => { };
-    /*** CSS ***/
-    GM_addStyle(`
-.bcm-filtered{display:none!important}
-.bcm-filter-allow{grid-column:1/-1}
-.bcm-quick-menu,.bcm-quick-feedback{position:fixed;z-index:2147483647;color:white;background:#172b3a;border:1px solid #8ba3b5;border-radius:8px;padding:8px;font:14px/1.4 system-ui,sans-serif}
-.bcm-quick-menu{display:grid;gap:4px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto}
-.bcm-quick-menu button,.bcm-quick-feedback button{color:inherit;background:#243e50;border:1px solid #8ba3b5;border-radius:5px;padding:6px 10px;cursor:pointer;font:inherit;text-align:left;overflow-wrap:anywhere}
-.bcm-quick-menu button:focus-visible,.bcm-quick-feedback button:focus-visible{outline:2px solid white;outline-offset:-3px}
-.bcm-quick-feedback{bottom:12px;left:12px;max-width:min(380px,calc(100vw - 24px));max-height:50vh;overflow:auto;overflow-wrap:anywhere}
-.bcm-quick-feedback div{padding:4px}.bcm-quick-feedback button{margin-inline-start:8px}
-.bcm-dialog{--bcm-bg:#fff;--bcm-fg:#17232e;--bcm-muted:#52616e;--bcm-field:#fbfcfd;--bcm-panel:#f7f9fb;--bcm-line:#d6dee6;--bcm-border:#7b8b99;--bcm-accent:#075b9c;--bcm-on-accent:#fff;--bcm-danger:#a51d25;--bcm-info:#edf5fc;--bcm-match:#faf2e5;--bcm-on-match:#694519;color-scheme:light;background:var(--bcm-bg);color:var(--bcm-fg);box-sizing:border-box;width:min(760px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--bcm-line);border-radius:14px;box-shadow:0 16px 44px #0004;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
-.bcm-dialog[data-bcm-theme="dark"]{--bcm-bg:#182028;--bcm-fg:#eef4f8;--bcm-muted:#b7c4ce;--bcm-field:#1c2731;--bcm-panel:#202a34;--bcm-line:#3f4e5c;--bcm-border:#8092a5;--bcm-accent:#9ad0ff;--bcm-on-accent:#10263a;--bcm-danger:#ffb0b5;--bcm-info:#22384a;--bcm-match:#382d20;--bcm-on-match:#f5cf96;color-scheme:dark}
-.bcm-dialog::backdrop{background:#0009}.bcm-dialog *{box-sizing:border-box}.bcm-dialog [hidden]{display:none!important}
-.bcm-shell{display:flex;flex-direction:column;max-height:calc(100vh - 26px);max-height:calc(100dvh - 26px)}
-.bcm-head,.bcm-actions{flex:none;padding:15px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.bcm-head p{margin:0;color:var(--bcm-muted);font-size:.875rem}
-.bcm-dialog h2,.bcm-dialog h3{color:var(--bcm-fg);margin:0;font-family:inherit}.bcm-dialog h2{font-size:1.5rem;line-height:1.2}.bcm-dialog h3{font-size:1rem;line-height:1.35}
-.bcm-body{overflow:auto;padding:19px 22px;min-height:0;overscroll-behavior:contain}
-.bcm-nav{flex:none;display:flex;flex-wrap:wrap;gap:4px;padding:0 12px;border-bottom:1px solid var(--bcm-line)}
-.bcm-dialog .bcm-nav button{border:0;border-radius:0;box-shadow:inset 0 -2px transparent;background:transparent;color:var(--bcm-muted);padding:8px 10px}
-.bcm-dialog .bcm-nav button[aria-selected="true"]{color:var(--bcm-accent);font-weight:700;box-shadow:inset 0 -2px var(--bcm-accent)}
-.bcm-group{margin-top:18px;padding-top:16px;border-top:1px solid var(--bcm-line)}
-.bcm-editors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.bcm-editor{min-width:0}
-.bcm-dialog label,.bcm-dialog legend,.bcm-dialog summary{font-weight:650}
-.bcm-field-title{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.bcm-dialog textarea,.bcm-dialog input:not([type="checkbox"]):not([type="radio"]):not([type="file"]){display:block;width:100%;min-width:0;min-height:38px;color:var(--bcm-fg);background:var(--bcm-field);border:1px solid var(--bcm-border);border-radius:7px;padding:8px 10px;font:inherit;caret-color:var(--bcm-accent)}
-.bcm-dialog select{display:block;width:100%;min-height:38px;color:var(--bcm-fg);background:var(--bcm-field);border:1px solid var(--bcm-border);border-radius:7px;padding:8px 10px;font:inherit}
-.bcm-dialog textarea{min-height:128px;resize:vertical;line-height:1.55}.bcm-dialog #bcm-ai-topics{min-height:100px}
-.bcm-dialog input::placeholder{color:var(--bcm-muted);opacity:1}
-.bcm-help{font-size:.875rem;color:var(--bcm-muted);margin:5px 0 9px;overflow-wrap:anywhere}.bcm-field-title .bcm-help{margin:0}
-.bcm-dialog button{min-height:38px;padding:7px 11px;border:1px solid var(--bcm-border);border-radius:7px;font:inherit;font-weight:600;color:var(--bcm-fg);background:var(--bcm-bg);cursor:pointer}
-.bcm-dialog button:hover:not(:disabled){border-color:var(--bcm-accent);background:var(--bcm-info)}.bcm-dialog button:disabled{opacity:.62;cursor:default}
-.bcm-dialog button.bcm-primary,.bcm-dialog button.bcm-primary:hover:not(:disabled){background:var(--bcm-accent);color:var(--bcm-on-accent);border-color:transparent;font-weight:650}
-#bcm-title:focus{outline:none}
-.bcm-dialog :focus-visible{outline:2px solid var(--bcm-accent);outline-offset:2px}.bcm-dialog .bcm-nav :focus-visible{outline-offset:-3px}.bcm-dialog ::selection{background:var(--bcm-accent);color:var(--bcm-on-accent)}
-.bcm-dialog a{color:var(--bcm-accent);text-underline-offset:3px}
-.bcm-row,.bcm-find,.bcm-pager{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.bcm-find{flex-wrap:nowrap;margin-top:8px}.bcm-find button,.bcm-actions button{flex:none}
-.bcm-status{margin:0;color:var(--bcm-muted);font-size:.875rem;white-space:pre-line;overflow-wrap:anywhere}.bcm-status[data-error="true"]{color:var(--bcm-danger)}
-.bcm-actions{border-top:1px solid var(--bcm-line);background:var(--bcm-panel)}.bcm-actions .bcm-row{flex:none}.bcm-actions .bcm-status{max-height:4.5em;overflow:auto}
-.bcm-result,.bcm-info{padding:7px 10px;border-radius:6px;background:var(--bcm-panel)}.bcm-result{margin-top:8px}.bcm-result[data-blocked="true"]{background:var(--bcm-match);color:var(--bcm-on-match)}.bcm-info{background:var(--bcm-info);color:var(--bcm-fg);margin:8px 0 14px}
-.bcm-dialog fieldset{border:0;padding:0;margin:12px 0 0;min-width:0}.bcm-dialog legend{padding:0}
-.bcm-dialog .bcm-check{display:flex;align-items:center;gap:8px;min-height:36px}.bcm-check input{accent-color:var(--bcm-accent);margin:0}.bcm-check .bcm-help{margin:0;font-weight:400}
-.bcm-dialog summary{padding:4px 0;cursor:pointer}.bcm-dialog details[open] summary{margin-bottom:8px}
-.bcm-history-tabs{margin:10px 0 14px}.bcm-dialog .bcm-history-tabs button[aria-selected="true"]{color:var(--bcm-accent);background:var(--bcm-info);border-color:var(--bcm-accent)}
-.bcm-history{list-style:none;padding:0;margin:10px 0}.bcm-history li{border-bottom:1px solid var(--bcm-line);padding:10px 0;overflow-wrap:anywhere}.bcm-history p{margin:4px 0}.bcm-pager{justify-content:space-between}
-.bcm-editor-pages{margin-top:8px}.bcm-editor-pages span{flex-basis:100%;order:-1}
-.bcm-notice{position:fixed;bottom:16px;right:16px;z-index:1000000;max-width:min(380px,calc(100% - 32px));padding:12px 16px;border:1px solid #8ba3b5;border-radius:8px;background:#172b3a;color:white;font:14px/1.4 system-ui,sans-serif;cursor:pointer}
-@supports (grid-template-rows:subgrid){
-    @media (width > 560px){
-        #bcm-panel-filters .bcm-editors{row-gap:0}
-        #bcm-panel-filters .bcm-editor{display:grid;grid-template-rows:subgrid;grid-row:span 5}
-    }
-}
-@media(max-width:560px){.bcm-editors{grid-template-columns:1fr}.bcm-head,.bcm-actions,.bcm-body{padding:13px 15px}.bcm-actions{flex-wrap:wrap}.bcm-actions .bcm-row{margin-left:auto}.bcm-nav{padding-inline:5px}}
-@media(max-width:390px){.bcm-nav{display:grid;grid-template-columns:1fr 1fr;gap:0}.bcm-dialog .bcm-nav button{text-align:left}}
-@media(pointer:coarse){.bcm-dialog button,.bcm-dialog .bcm-check{min-height:44px}.bcm-dialog textarea,.bcm-dialog input:not([type="checkbox"]):not([type="radio"]):not([type="file"]){min-height:44px;font-size:16px}}
-`);
-    GM_addStyle(`.bcm-ai-hidden{display:none!important}html .bcm-load-paused{position:fixed!important;top:calc(100vh + 96px)!important;left:0!important;transform:none!important}.bcm-ai-panel{box-sizing:border-box;margin:8px;padding:12px;background:#eaf4ff;color:#172b3a;border:1px solid #718899;border-radius:6px;font:14px/1.5 system-ui;overflow-wrap:anywhere}.bcm-ai-panel button{margin:6px 8px 0 0;min-height:40px;padding:8px;background:#fff;color:#172b3a;border:1px solid #718899;border-radius:6px;font:inherit;cursor:pointer}.bcm-ai-panel button:focus-visible{outline:3px solid #0067b4;outline-offset:2px}@media(prefers-color-scheme:dark){.bcm-ai-panel{background:#1e3040;color:#edf4f9}.bcm-ai-panel button{background:#15202b;color:#edf4f9}}`);
-    /*** SETTINGS & MATCHING ***/
-    function normalizeUsername(value) { return value.toLowerCase().replace(/[\u200B-\u200F\u202A-\u202F]/g, '').trim(); }
-    // Unified Filter Backup v1. Keep this block identical in both standalone scripts.
+
+    const contentManagerPlatform = 'bluesky';
+
+    // ../content-manager-shared/lists.mjs
     const BACKUP_FILE_BYTES = 10 * 1024 * 1024, FILTER_TEXT_BYTES = 8 * 1024 * 1024;
     function normalizeFilterList(values, label) {
         if (!Array.isArray(values)) throw new Error(label + ' must be a list of text entries.');
@@ -160,480 +62,23 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         }
     }
     const redditFilterKeys = ['subreddits', 'users', 'allowSubreddits', 'allowUsers', 'legacySubreddits'];
-    function redditName(value, user) {
-        const name = String(value || '').trim().toLowerCase();
-        return (user ? /^[a-z0-9_-]{1,20}$/ : /^[a-z0-9_]{1,21}$/).test(name) ? name : '';
-    }
-    function validateRedditFilters(value) {
-        backupFields(value, redditFilterKeys, 'Reddit filters');
-        const result = {};
-        for (const key of redditFilterKeys) {
-            const user = key === 'users' || key === 'allowUsers';
-            result[key] = normalizeFilterList(Object.prototype.hasOwnProperty.call(value, key) ? value[key] : [], key);
-            if (result[key].some(name => !redditName(name, user))) throw new Error('Invalid Reddit name in ' + key + '.');
-        }
-        return result;
-    }
-    const blueskyFilterKeys = ['blockedAccounts', 'allowedAccounts'];
-    function blueskyAccount(value, legacy) {
-        if (typeof value !== 'string') return '';
-        const raw = value.trim().toLowerCase(), name = raw.replace(/^@/, '');
-        const handle = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-        const valid = name.length <= 253 && (handle.test(name) || /^did:plc:[a-z2-7]{24}$/.test(name) ||
-            (name.startsWith('did:web:') && handle.test(name.slice(8))));
-        return valid || (legacy && /^@[a-z0-9._:-]+$/.test(raw)) ? '@' + name : '';
-    }
-    function validateBlueskyFilters(value) {
-        backupFields(value, blueskyFilterKeys, 'Bluesky filters');
-        const filters = {};
-        for (const key of blueskyFilterKeys) {
-            const entries = normalizeFilterList(Object.prototype.hasOwnProperty.call(value, key) ? value[key] : [], key);
-            filters[key] = Array.from(new Set(entries.map(term => blueskyAccount(term, key === 'allowedAccounts'))));
-            if (filters[key].includes('')) throw new Error('Use a Bluesky handle or DID in ' + key + '.');
-        }
-        return filters;
-    }
-    function preservePlatformSettings(value) {
-        if (value === undefined) return {};
-        backupFields(value, ['bluesky', 'reddit'], 'Platforms');
-        const result = {};
-        for (const platform of Object.keys(value)) {
-            const options = value[platform], copy = {};
-            backupFields(options, platform === 'bluesky' ? ['autoWhitelistEnabled', 'altTextEnforcementEnabled', 'ai', 'filters'] : ['ai', 'filters'], platform + ' settings');
-            if (Object.prototype.hasOwnProperty.call(options, 'filters')) copy.filters = platform === 'reddit' ? validateRedditFilters(options.filters) : validateBlueskyFilters(options.filters);
-            for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
-                if (Object.prototype.hasOwnProperty.call(options, key)) {
-                    if (typeof options[key] !== 'boolean') throw new Error(platform + ' ' + key + ' must be true or false.');
-                    copy[key] = options[key];
-                }
-            }
-            if (Object.prototype.hasOwnProperty.call(options, 'ai')) {
-                const ai = options.ai;
-                backupFields(ai, ['enabled', 'mode', 'scope', 'analyzeImages', 'topics', 'budget', 'requestLimit'], platform + ' AI settings');
-                if ((platform === 'reddit' && ai.scope !== 'all') || (platform === 'bluesky' && ['news', 'all'].indexOf(ai.scope) === -1)) throw new Error(platform + ' AI scope is invalid.');
-                // Validate with the local schema, then retain the other platform's scope.
-                copy.ai = validateAI(Object.assign({ topics: [] }, ai, { scope: 'all' }));
-                copy.ai.scope = ai.scope;
-                delete copy.ai.model;
-            }
-            result[platform] = copy;
-        }
-        return result;
-    }
-    function mergePlatformSettings(current, incoming) {
-        const result = preservePlatformSettings(current), next = preservePlatformSettings(incoming);
-        for (const platform of Object.keys(next)) result[platform] = Object.assign({}, result[platform] || {}, next[platform]);
-        return result;
-    }
-    function sharedAITopics(shared, platforms) {
-        let topics;
-        if (Object.prototype.hasOwnProperty.call(shared, 'aiTopics')) topics = shared.aiTopics;
-        else {
-            for (const platform of ['bluesky', 'reddit']) {
-                if (platforms[platform] && platforms[platform].ai) {
-                    if (!topics) topics = [];
-                    topics = topics.concat(platforms[platform].ai.topics);
-                }
-            }
-            if (topics) topics = [...new Set(topics)];
-        }
-        if (topics === undefined) return undefined;
-        if (!Array.isArray(topics) || topics.some(topic => typeof topic !== 'string' || topic.length > MAX_AI_TOPIC_LENGTH))
-            throw new Error('Shared AI prompts must be text entries of at most 1,000 characters each.');
-        topics = [...new Set(topics.map(topic => topic.trim()).filter(Boolean))];
-        if (topics.length > 20) throw new Error('Shared AI prompts must contain at most 20 topics. Combine the older platform-specific topics before importing.');
-        return topics;
-    }
-    function parseBackup(text) {
-        if (new TextEncoder().encode(text).length > BACKUP_FILE_BYTES) throw new Error('Settings files must be at most 10 MiB.');
-        let value;
-        try { value = JSON.parse(text); } catch (error) { throw new Error('The file is not valid JSON.'); }
-        backupObject(value, 'Backup');
-        if (value.version !== 1) throw new Error('Unsupported backup version. This script supports version 1.');
-        let shared, platforms = {}, source = '';
-        if (value.format === 'unified-content-filter-backup') {
-            backupObject(value.shared, 'Shared filters');
-            shared = validateSharedFilters(value.shared.blocklist, value.shared.allowlist);
-            // Older version-1 readers ignore top-level additions. Keep the extension out of platforms on disk.
-            if (value.platforms && value.platforms.reddit && Object.prototype.hasOwnProperty.call(value.platforms.reddit, 'filters'))
-                throw new Error('Reddit filters must use the top-level redditFilters field.');
-            if (value.platforms && value.platforms.bluesky && Object.prototype.hasOwnProperty.call(value.platforms.bluesky, 'filters'))
-                throw new Error('Bluesky filters must use the top-level blueskyFilters field.');
-            platforms = preservePlatformSettings(value.platforms);
-            if (Object.prototype.hasOwnProperty.call(value, 'redditFilters'))
-                platforms.reddit = Object.assign({}, platforms.reddit, { filters: validateRedditFilters(value.redditFilters) });
-            if (Object.prototype.hasOwnProperty.call(value, 'blueskyFilters'))
-                platforms.bluesky = Object.assign({}, platforms.bluesky, { filters: validateBlueskyFilters(value.blueskyFilters) });
-        } else if (value.format === 'bluesky-content-manager-settings') {
-            source = 'bluesky';
-            backupObject(value.settings, 'Bluesky settings');
-            shared = validateSharedFilters(value.settings.filteredTerms, value.settings.manualWhitelistTerms);
-            platforms.bluesky = {};
-            for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled', 'ai']) {
-                if (Object.prototype.hasOwnProperty.call(value.settings, key)) platforms.bluesky[key] = value.settings[key];
-            }
-        } else if (['reddit-advanced-content-filter-settings', 'reddit-advanced-content-filter-ai-settings'].indexOf(value.format) !== -1) {
-            source = 'reddit';
-            shared = validateSharedFilters(value.blocklist, value.whitelist);
-            platforms.reddit = {};
-            if (Object.prototype.hasOwnProperty.call(value, 'ai')) platforms.reddit.ai = value.ai;
-        } else throw new Error('Unsupported backup format. Choose a unified, Bluesky, or Reddit settings backup.');
-        platforms = preservePlatformSettings(platforms);
-        const topics = sharedAITopics(value.format === 'unified-content-filter-backup' ? value.shared : {}, platforms);
-        if (topics !== undefined) shared.aiTopics = topics;
-        return { shared, platforms, source };
-    }
-    function createUnifiedBackup(shared, platforms) {
-        const value = { format: 'unified-content-filter-backup', version: 1, exportedAt: new Date().toISOString(), shared: validateSharedFilters(shared.blocklist, shared.allowlist), platforms: preservePlatformSettings(platforms) };
-        value.shared.aiTopics = sharedAITopics(shared, value.platforms) || [];
-        for (const platform of Object.keys(value.platforms)) {
-            if (value.platforms[platform].ai) delete value.platforms[platform].ai.topics;
-        }
-        if (value.platforms.reddit && value.platforms.reddit.filters) {
-            value.redditFilters = value.platforms.reddit.filters;
-            delete value.platforms.reddit.filters;
-        }
-        if (value.platforms.bluesky && value.platforms.bluesky.filters) {
-            value.blueskyFilters = value.platforms.bluesky.filters;
-            delete value.platforms.bluesky.filters;
-        }
-        if (new TextEncoder().encode(JSON.stringify(value)).length > BACKUP_FILE_BYTES) throw new Error('The JSON backup exceeds 10 MiB. Shorten the lists before exporting.');
-        return value;
-    }
-    // End Unified Filter Backup v1.
+    const extraLists = ['exceptions', 'fields'];
 
-    // Keep native textarea layout bounded while retaining the complete unsaved draft.
-    function createPagedEditor(editor, previous, next, label, bar) {
-        let pages = [''], page = 0;
-        const offset = () => pages.slice(0, page).reduce((sum, text) => sum + text.length + 1, 0);
-        const getText = () => { pages[page] = editor.value; return pages.join('\n'); };
-        function refresh() {
-            bar.hidden = pages.length === 1;
-            label.textContent = 'Page ' + (page + 1) + ' of ' + pages.length + '. Edits affect this page; Find, Save and Export use all pages.';
-            previous.disabled = editor.disabled || page === 0;
-            next.disabled = editor.disabled || page === pages.length - 1;
-        }
-        function show(start = 0, end = start) {
-            editor.value = pages[page];
-            editor.setSelectionRange(start, end);
-            editor.scrollTop = 0;
-            refresh();
-        }
-        function setText(text, caret = 0) {
-            pages = []; let lines = [], size = 0;
-            for (const line of text.split('\n')) {
-                if (lines.length && (lines.length >= 1000 || size + line.length + 1 > 65536)) {
-                    pages.push(lines.join('\n')); lines = []; size = 0;
-                }
-                lines.push(line); size += line.length + 1;
-            }
-            pages.push(lines.join('\n')); page = 0;
-            while (page < pages.length - 1 && caret > pages[page].length) { caret -= pages[page].length + 1; page++; }
-            show(caret);
-        }
-        function capture(event) {
-            if (event && event.isComposing) return;
-            if (editor.value.length > 65536 || editor.value.split('\n').length > 1000) {
-                const caret = offset() + editor.selectionEnd;
-                setText(getText(), caret);
-            } else { pages[page] = editor.value; refresh(); }
-        }
-        editor.addEventListener('input', capture);
-        editor.addEventListener('compositionend', capture);
-        previous.addEventListener('click', () => { getText(); page = Math.max(0, page - 1); show(); editor.focus(); });
-        next.addEventListener('click', () => { getText(); page = Math.min(pages.length - 1, page + 1); show(); editor.focus(); });
-        function findNext(query) {
-            const raw = getText(), text = raw.toLowerCase();
-            const start = raw.slice(0, offset() + editor.selectionEnd).toLowerCase().length;
-            query = query.toLowerCase();
-            if (!query) return;
-            let index = text.indexOf(query, start);
-            if (index < 0) index = text.indexOf(query);
-            if (index < 0) return;
-            let end = index + query.length;
-            if (raw.length !== text.length) {
-                let original = 0, folded = 0, mappedStart = 0, mappedEnd = 0;
-                for (const character of raw) {
-                    const nextFolded = folded + character.toLowerCase().length;
-                    if (folded <= index && index < nextFolded) mappedStart = original;
-                    original += character.length;
-                    if (folded < end && end <= nextFolded) { mappedEnd = original; break; }
-                    folded = nextFolded;
-                }
-                index = mappedStart; end = mappedEnd;
-            }
-            const length = end - index;
-            page = 0;
-            while (page < pages.length - 1 && index > pages[page].length) { index -= pages[page].length + 1; page++; }
-            show(index, index + length); editor.focus();
-            editor.scrollTop = editor.value.slice(0, index).split('\n').length * parseFloat(getComputedStyle(editor).lineHeight);
-        }
-        return { getText, setText, findNext, refresh };
+    // ../content-manager-shared/matcher.mjs
+    function escapeRegex(value) {
+        return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
+    function foldText(value) {
+        return value.normalize('NFKC').replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').toLowerCase();
+    }
 
-
-    function normalizeTerms(values) { return normalizeFilterList(values, 'Filter list'); }
-    function exportBackup(value) {
-        const platforms = preservePlatformSettings(value.backupPlatforms);
-        const ai = Object.assign({}, value.ai);
-        delete ai.model;
-        platforms.bluesky = { ai, autoWhitelistEnabled: value.autoWhitelistEnabled, altTextEnforcementEnabled: value.altTextEnforcementEnabled };
-        if (value.blueskyFilters) platforms.bluesky.filters = value.blueskyFilters;
-        return createUnifiedBackup({ blocklist: value.filteredTerms, allowlist: value.manualWhitelistTerms, aiTopics: value.ai.topics }, platforms);
-    }
-    function validateSettings(value) {
-        if (!value || typeof value !== 'object' || typeof value.autoWhitelistEnabled !== 'boolean' || typeof value.altTextEnforcementEnabled !== 'boolean')
-            throw new Error('The settings file has invalid options.');
-        const shared = validateSharedFilters(value.filteredTerms, value.manualWhitelistTerms);
-        return splitLegacyBluesky({ filteredTerms: shared.blocklist, manualWhitelistTerms: shared.allowlist, autoWhitelistEnabled: value.autoWhitelistEnabled, altTextEnforcementEnabled: value.altTextEnforcementEnabled, ai: validateAI(value.ai), backupPlatforms: preservePlatformSettings(value.backupPlatforms) }, value.blueskyFilters);
-    }
-    function splitLegacyBluesky(value, existing) {
-        const filters = validateBlueskyFilters(existing === undefined ? {} : existing);
-        if (existing === undefined) {
-            for (const [list, accounts] of [['filteredTerms', 'blockedAccounts'], ['manualWhitelistTerms', 'allowedAccounts']]) {
-                value[list] = value[list].filter(term => {
-                    const account = term.startsWith('@') && blueskyAccount(
-                        accounts === 'allowedAccounts' ? normalizeUsername(term) : term, accounts === 'allowedAccounts');
-                    if (!account) return true;
-                    filters[accounts].push(account);
-                    return false;
-                });
-                filters[accounts] = Array.from(new Set(filters[accounts]));
-            }
-        }
-        return Object.assign(value, { blueskyFilters: filters });
-    }
-    function blueskyBackupDraft(backup, current) {
-        const value = { filteredTerms: backup.shared.blocklist, manualWhitelistTerms: backup.shared.allowlist };
-        const options = backup.platforms.bluesky || {};
-        if (options.filters) return splitLegacyBluesky(value, options.filters);
-        if (backup.source === 'reddit' || (backup.platforms.reddit && backup.platforms.reddit.filters))
-            return splitLegacyBluesky(value, current);
-        splitLegacyBluesky(value);
-        if (!backup.source) {
-            for (const key of blueskyFilterKeys) value.blueskyFilters[key] = Array.from(new Set(current[key].concat(value.blueskyFilters[key])));
-        }
-        return splitLegacyBluesky(value, value.blueskyFilters);
-    }
-    function reportIssue(key, message) { issues.set(key, message); scheduleMenu(); updateDialogStatus(); }
-    function clearIssue(key) { if (issues.delete(key))
-        scheduleMenu(); updateDialogStatus(); }
-    function readStored(key, fallback) {
-        try {
-            return GM_getValue(key, fallback);
-        }
-        catch (e) {
-            reportIssue(key, 'Some saved data could not be read. Existing settings were kept; open settings and try again.');
-            return fallback;
-        }
-    }
-    function readSettings(raw) {
-        try {
-            if (!arguments.length) raw = GM_getValue(SETTINGS_KEY, null);
-        }
-        catch (e) {
-            reportIssue(SETTINGS_KEY, 'Saved settings could not be read. The last valid settings were kept. Check userscript storage and try again.');
-            return { value: settings, raw: settingsRaw };
-        }
-        if (raw !== null) {
-            try {
-                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-                if (parsed.version !== 1 || !parsed.settings || typeof parsed.settings !== 'object')
-                    throw new Error();
-                const value = Object.assign({}, settings);
-                try { value.backupPlatforms = preservePlatformSettings(parsed.settings.backupPlatforms); }
-                catch (error) { value.backupPlatforms = settings.backupPlatforms || {}; reportIssue('backup-platforms', 'Retained platform settings are invalid. Your active filters were recovered; export a backup before saving to repair this record.'); }
-                try {
-                    value.ai = validateAI(parsed.settings.ai);
-                }
-                catch (e) {
-                    value.ai = Object.assign(Object.assign({}, aiDefaults), { topics: [] });
-                    reportIssue('ai-settings', 'Saved AI settings are invalid. AI is off; review and save them again.');
-                }
-                for (const key of ['filteredTerms', 'manualWhitelistTerms', 'autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
-                    try {
-                        if (key.endsWith('Terms'))
-                            value[key] = normalizeTerms(parsed.settings[key]);
-                        else {
-                            if (typeof parsed.settings[key] !== 'boolean')
-                                throw new Error();
-                            value[key] = parsed.settings[key];
-                        }
-                    }
-                    catch (e) {
-                        reportIssue(key, `The saved ${SETTING_LABELS[key]} field is invalid. Other settings were recovered; its last valid value was kept. Export a backup before correcting it.`);
-                    }
-                }
-                try { validateSharedFilters(value.filteredTerms, value.manualWhitelistTerms); }
-                catch (error) { value.filteredTerms = settings.filteredTerms; value.manualWhitelistTerms = settings.manualWhitelistTerms; reportIssue('settings', error.message + ' Saved data was not overwritten; the last valid filters were kept.'); }
-                try { splitLegacyBluesky(value, parsed.settings.blueskyFilters); }
-                catch (error) {
-                    value.blueskyFilters = settings.blueskyFilters || validateBlueskyFilters({});
-                    reportIssue('account-filters', 'Saved account rules are invalid. Review and save a backup to repair them.');
-                }
-                return { value, raw, quickEdits: readQuickEdits(parsed.quickEdits) };
-            }
-            catch (e) {
-                reportIssue('settings', 'Saved settings could not be read. Export a backup before saving.');
-                if (settingsLoaded)
-                    return { value: settings, raw };
-            }
-        }
-        const value = Object.assign({}, settings);
-        for (const key of ['filteredTerms', 'manualWhitelistTerms']) {
-            try {
-                const stored = readStored(key, '[]');
-                value[key] = normalizeTerms(typeof stored === 'string' ? JSON.parse(stored) : stored);
-            }
-            catch (e) {
-                reportIssue(key, `The saved ${key === 'filteredTerms' ? 'blocklist' : 'allowlist'} is invalid. Its original data has not been overwritten. Restore a backup or correct this list before saving.`);
-            }
-        }
-        for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
-            const stored = readStored(key, false);
-            if (typeof stored === 'boolean')
-                value[key] = stored;
-            else
-                reportIssue(key, `The saved ${SETTING_LABELS[key]} option is invalid. Its previous value was kept.`);
-        }
-        try {
-            const stored = readStored('whitelistedUsers', '[]');
-            const legacy = normalizeTerms(typeof stored === 'string' ? JSON.parse(stored) : stored).map(user => user.startsWith('@') ? user : '@' + user);
-            value.manualWhitelistTerms = normalizeTerms(value.manualWhitelistTerms.concat(legacy));
-        }
-        catch (e) {
-            reportIssue('whitelistedUsers', 'Some legacy allowed accounts could not be read. Their original data has not been overwritten.');
-        }
-        try { validateSharedFilters(value.filteredTerms, value.manualWhitelistTerms); }
-                catch (error) { value.filteredTerms = settings.filteredTerms; value.manualWhitelistTerms = settings.manualWhitelistTerms; reportIssue('settings', error.message + ' Saved data was not overwritten; the last valid filters were kept.'); }
-        return { value: splitLegacyBluesky(value), raw, quickEdits: [] };
-    }
-    const quickLists = ['filteredTerms', 'manualWhitelistTerms'].concat(blueskyFilterKeys);
-    const filterStorageIssues = ['settings', SETTINGS_KEY, 'filteredTerms', 'manualWhitelistTerms', 'autoWhitelistEnabled',
-        'altTextEnforcementEnabled', 'whitelistedUsers', 'ai-settings', 'backup-platforms', 'account-filters'];
-
-    function getFilterList(value, list) {
-        return blueskyFilterKeys.includes(list) ? value.blueskyFilters[list] : value[list];
-    }
-    function readQuickEdits(edits) {
-        return Array.isArray(edits) ? edits.filter(edit =>
-            edit && typeof edit.id === 'string' && quickLists.includes(edit.list) && edit.until > Date.now() &&
-            Array.isArray(edit.changes) && edit.changes.length > 0 && edit.changes.length <= 8 &&
-            edit.changes.every(change => Array.isArray(change) && typeof change[0] === 'string' &&
-                typeof change[1] === 'boolean' && Number.isInteger(change[2]) && change[2] >= 0 &&
-                (change[3] === undefined || typeof change[3] === 'string'))).slice(-64) : [];
-    }
-    function withFilterSettingsLock(work) {
-        if (!navigator.locks || typeof navigator.locks.request !== 'function')
-            return Promise.reject(new Error('Saving filters requires a browser with Web Locks support.'));
-        return navigator.locks.request('bcm-filter-settings-v1', work);
-    }
-    function currentFilterSnapshot() {
-        return typeof GM !== 'undefined' && GM && typeof GM.getValue === 'function' ?
-            GM.getValue(SETTINGS_KEY, null) : GM_getValue(SETTINGS_KEY, null);
-    }
-    function writeFilterSettings(value, edits) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const snapshot = { version: 1, settings: value };
-            if (edits.length) snapshot.quickEdits = edits;
-            const raw = JSON.stringify(snapshot);
-            if (typeof GM !== 'undefined' && GM && typeof GM.setValue === 'function') yield GM.setValue(SETTINGS_KEY, raw);
-            else yield GM_setValue(SETTINGS_KEY, raw);
-            if ((yield currentFilterSnapshot()) !== raw)
-                throw new Error('Storage verification failed. Export your draft and retry; saved data may be incomplete.');
-        });
-    }
-    function persistFilterChange(list, targets, present, undoID) {
-        return withFilterSettingsLock(() => __awaiter(this, void 0, void 0, function* () {
-            const current = readSettings(yield currentFilterSnapshot());
-            if (!current.quickEdits || filterStorageIssues.some(key => issues.has(key)))
-                throw new Error('Review and repair saved filters in Settings before using quick actions.');
-            const terms = getFilterList(current.value, list), lookup = new Set(terms);
-            let changes;
-            if (undoID) {
-                const edit = current.quickEdits.find(record => record.id === undoID && record.list === list);
-                if (!edit || edit.changes.some(([term, added]) => lookup.has(term) !== added)) return null;
-                changes = edit.changes.map(([term, added, index, following]) => [term, !added, index, following]);
-            } else if (present) {
-                if (!targets.length || targets.some(term => lookup.has(term))) return null;
-                changes = [[targets[0], true, terms.length]];
-            } else {
-                const removed = new Set(targets);
-                changes = [];
-                terms.forEach((term, index) => {
-                    if (removed.has(term)) changes.push([term, false, index, terms[index + 1] || '']);
-                });
-                if (!changes.length) return null;
-            }
-            const changed = new Set(changes.map(change => change[0]));
-            const next = terms.filter(term => !changed.has(term));
-            for (const [term, add, index, following] of changes.slice().reverse()) {
-                if (!add) continue;
-                const neighbor = following ? next.indexOf(following) : -1;
-                next.splice(neighbor < 0 ? index : neighbor, 0, term);
-            }
-            const value = Object.assign({}, current.value);
-            if (blueskyFilterKeys.includes(list)) value.blueskyFilters = Object.assign({}, value.blueskyFilters, { [list]: next });
-            else value[list] = next;
-            const edits = current.quickEdits.filter(edit => edit.list !== list || !edit.changes.some(change => changed.has(change[0])));
-            const id = undoID || Array.from(crypto.getRandomValues(new Uint32Array(4)), part => part.toString(16).padStart(8, '0')).join('');
-            if (!undoID) edits.push({ id, list, changes, until: Date.now() + 600000 });
-            yield writeFilterSettings(validateSettings(value), readQuickEdits(edits));
-            return undoID ? true : id;
-        }));
-    }
-    function saveFilterDraft(baseRaw, value) {
-        return withFilterSettingsLock(() => __awaiter(this, void 0, void 0, function* () {
-            const raw = yield currentFilterSnapshot();
-            if (JSON.stringify(raw) !== JSON.stringify(baseRaw))
-                throw new Error('Settings changed in another tab. Export these edits, then close and reopen settings before saving.');
-            const current = readSettings(raw);
-            const edits = (current.quickEdits || []).filter(edit => edit.changes.every(([term, present]) => getFilterList(value, edit.list).includes(term) === present));
-            yield writeFilterSettings(value, edits);
-        }));
-    }
-    function reloadSavedFilters() {
-        return __awaiter(this, void 0, void 0, function* () {
-            const epoch = ++settingsReloadEpoch;
-            try {
-                const raw = yield currentFilterSnapshot();
-                if (epoch !== settingsReloadEpoch) return;
-                clearIssue(SETTINGS_KEY);
-                if (raw === settingsRaw && settingsLoaded) return;
-                const loaded = readSettings(raw);
-                installSettings(loaded.value);
-                settingsRaw = loaded.raw;
-                settingsLoaded = true;
-                if (configDialog) configDialog.dispatchEvent(new Event('bcm-settings-changed'));
-                yield refreshEnvironment(true);
-            } catch (error) {
-                if (epoch === settingsReloadEpoch)
-                    reportIssue(SETTINGS_KEY, 'Could not reload the saved filters. Check userscript storage and refresh the page.');
-            }
-        });
-    }
-    function initializeSettings() { const loaded = readSettings(); settingsRaw = loaded.raw; installSettings(loaded.value); settingsLoaded = true; }
-    function installSettings(value) {
-        const next = validateSettings(value);
-        if (JSON.stringify(next) !== JSON.stringify(settings)) {
-            contextEpoch++;
-            contextInput = "";
-        }
-        settings = next;
-        resetAI();
-        ({ filteredTerms, manualWhitelistTerms, autoWhitelistEnabled, altTextEnforcementEnabled } = settings);
-        patterns.clear();
-        allowedKeywordTerms = manualWhitelistTerms;
-        blockedAccountSet = new Set(settings.blueskyFilters.blockedAccounts);
-        allowedAccountSet = new Set(settings.blueskyFilters.allowedAccounts);
-        compileTerms(filteredTerms); compileTerms(allowedKeywordTerms);
-    }
-    function escapeRegExp(value) { return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-    function foldText(value) { return value.normalize('NFKC').replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').toLowerCase(); }
     const phraseSeparators = new RegExp('[\\s\\p{Pd}_]+', 'gu');
-    function phraseText(value) { return value.replace(phraseSeparators, ' '); }
-    function cleanText(value) { return phraseText(foldText(value)).trim(); }
+
+    function phraseText(value) {
+        return value.replace(phraseSeparators, ' ');
+    }
+
     // A conservative candidate index; the existing matcher still decides every match.
     function indexText(text) { return text.toUpperCase().toLowerCase().replace(/\u03c2/g, '\u03c3'); }
     function buildMatchIndex(entries) {
@@ -769,55 +214,1230 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         }
     }
 
-    const matchIndexes = new WeakMap();
-    let allowedKeywordTerms = [];
-    function compileTerms(terms) {
-        if (!matchIndexes.has(terms)) matchIndexes.set(terms, buildMatchIndex(terms));
-        return terms;
-    }
-    function termToRegex(term) {
-        if (!term || typeof term !== 'string')
-            return null;
-        if (!patterns.has(term)) {
-            const entry = foldText(term).trim(), variants = [entry];
-            if (!entry)
-                return null;
-            if (/\s/.test(entry))
-                patterns.set(term, new RegExp(escapeRegExp(phraseText(entry)), 'iu'));
-            else {
-                // shortcut: regular English plurals only; enter irregular forms separately.
-                if (/^[a-z]+$/.test(entry)) {
-                    if (/[^aeiou]y$/.test(entry))
-                        variants.push(entry.slice(0, -1) + 'ies');
-                    else if (/(s|x|z|ch|sh)$/.test(entry))
-                        variants.push(entry + 'es');
-                    else
-                        variants.push(entry + 's');
-                }
-                patterns.set(term, new RegExp('(^|[^\\p{L}\\p{N}_])(' + variants.map(escapeRegExp).join('|') + ')(?=$|[^\\p{L}\\p{N}_])', 'iu'));
+    function compileRules(entries) {
+        const normalized = [], rules = [];
+        for (const original of entries) {
+            const entry = foldText(original).trim();
+            if (!entry) continue;
+            normalized.push(entry);
+            if (/\s/.test(entry)) {
+                rules.push({ original, phrase: entry, normalizedPhrase: phraseText(entry) });
+                continue;
             }
+            const variants = [entry];
+            // shortcut: regular English plurals only; enter irregular forms separately.
+            if (/^[a-z]+$/.test(entry)) {
+                if (/[^aeiou]y$/.test(entry)) variants.push(entry.slice(0, -1) + 'ies');
+                else if (/(s|x|z|ch|sh)$/.test(entry)) variants.push(entry + 'es');
+                else variants.push(entry + 's');
+            }
+            rules.push({ original, source: '(^|[^\\p{L}\\p{N}_])(' + variants.map(escapeRegex).join('|') + ')(?=$|[^\\p{L}\\p{N}_])' });
         }
-        return patterns.get(term);
+        rules.index = buildMatchIndex(normalized);
+        return rules;
     }
-    function regexMatchAny(text, terms) {
-        if (!text || !terms.length)
-            return null;
-        const folded = foldText(text), phrases = phraseText(folded);
-        compileTerms(terms);
-        const candidates = matchWasmCandidates(folded, phrases, matchIndexes.get(terms));
-        for (const position of candidates === null ? matchCandidates(folded, phrases, matchIndexes.get(terms)) : candidates) {
-            const term = terms[position];
-            const re = termToRegex(term);
-            if (re && re.test(/\s/.test(foldText(term).trim()) ? phrases : folded))
-                return term;
+
+    // Convert a span in the normalized search key back to its source text.
+    // Only winning entries need a mapping. Skip all work for ordinary ASCII.
+    function matchSpan(raw, folded, phrase, start, end) {
+        if (phrase && phraseText(folded)!==folded) {
+            let offset=0, gap=false, left=-1, right=0;
+            const sep=new RegExp('[\\s\\p{Pd}_]','u');
+            for(let i=0;i<folded.length;i++){
+                const space=sep.test(folded[i]);
+                if(!(space && gap)){
+                    if(offset===end)break;
+                    if(offset===start)left=i;
+                    offset++;
+                }
+                gap=space;right=i+1;
+            }
+            start=left;end=right;
+        }
+        if(raw.normalize('NFKC')!==raw || raw.length!==folded.length){
+            // Prefix lengths handle compatibility forms and zero-width characters.
+            function locate(target){
+                let low=0,high=raw.length;
+                while(low<high){
+                    const mid=Math.floor((low+high)/2);
+                    if(foldText(raw.slice(0,mid)).length<target)low=mid+1;
+                    else high=mid;
+                }
+                return low;
+            }
+            start=locate(start+1)-1;end=locate(end);
+            if(start>0 && /[\uDC00-\uDFFF]/.test(raw[start]))start--;
+            if(end<raw.length && /[\uDC00-\uDFFF]/.test(raw[end]))end++;
+            while(end<raw.length && new RegExp('\\p{M}','u').test(raw[end]))end++;
+        }
+        return {text:raw,start,end};
+    }
+
+    // Only literal single words can be excepted. Store each word's offset so
+    // overlapping rules still see the original evidence, including its offsets.
+    function compileKeywordExceptions(entries) {
+        if(entries===undefined)return null;
+        entries=normalizeFilterList(entries,'Keyword exceptions');
+        if(!entries.length)return null;
+
+        const map=new Map();
+        for(const entry of entries){
+            const parts=foldText(entry).split('|').map(s=>phraseText(s.trim()));
+            const [word,phrase]=parts;
+            const words=phrase ? phrase.split(' ') : [];
+            if(parts.length!==2 || entry.length>200 || !new RegExp('^[\\p{L}\\p{N}]+$','u').test(word) ||
+                words.length<2 || words.includes('') || words.filter(w=>w===word).length!==1){
+                throw Error('Use one keyword exception per line, like “crane | paper crane”. Include the word once in a longer phrase.');
+            }
+            if(!map.has(word))map.set(word,[]);
+            const offset=words.slice(0,words.indexOf(word)).reduce((n,w)=>n+w.length+1,0);
+            map.get(word).push({phrase,offset});
+        }
+        return map;
+    }
+
+    function exceptedOccurrence(text,match,exceptions,url) {
+        const choices=exceptions.get(match[2]);
+        if(!choices)return false;
+        let start=match.index+match[1].length;
+        {
+            // Normalize the local comparison window only. Highlight the original occurrence.
+            const slug=s=>phraseText(url ? s.replace(/(?:%20|[+])+/gi,' ') : s);
+            const left=slug(text.slice(Math.max(0,start-620),start));
+            text=left+slug(text.slice(start,start+620));
+            start=left.length;
+        }
+        return choices.some(({phrase,offset})=>{
+            const left=start-offset, right=left+phrase.length;
+            return left>=0 && text.startsWith(phrase,left) &&
+                !new RegExp('[\\p{L}\\p{M}\\p{N}_]$','u').test(text.slice(Math.max(0,left-2),left)) &&
+                !new RegExp('^[\\p{L}\\p{M}\\p{N}_]','u').test(text.slice(right,right+2));
+        });
+    }
+
+    function matchBlock(raw, rules, exceptions, url=false) {
+        if (!raw || !rules || !rules.length) return null;
+        const text=foldText(raw), phrases=phraseText(text);
+        const candidates=matchWasmCandidates(text,phrases,rules.index);
+        for(const position of candidates===null ? matchCandidates(text,phrases,rules.index||new Map()) : candidates){
+            const rule=rules[position], phrase=rule.phrase!==undefined;
+            if(!rule.regex){
+                const boundary='[^\\p{L}\\p{N}\\p{M}]';
+                const source=phrase?'(^|'+boundary+')('+escapeRegex(rule.normalizedPhrase)+')(?=$|'+boundary+')':rule.source;
+                rule.regex=new RegExp(source,'iu');
+            }
+            let match=rule.regex.exec(phrase?phrases:text);
+            if(!match)continue;
+            if(exceptions && !phrase && exceptions.has(foldText(rule.original))){
+                const skip=()=>match[2]===foldText(rule.original) && exceptedOccurrence(text,match,exceptions,url);
+                if(skip()){
+                    const next=new RegExp(rule.regex.source,'giu');
+                    next.lastIndex=match.index+match[0].length;
+                    do { match=next.exec(text); } while(match && skip());
+                    if(!match)continue;
+                }
+            }
+            const start = match.index + match[1].length;
+            const span = matchSpan(raw, text, phrase, start, start + match[2].length);
+            return { rule: rule.original, trigger: match[2], start: span.start, end: span.end };
         }
         return null;
     }
+
+    // runtime.mjs
+    "use strict";
+    var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+        function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+        return new (P || (P = Promise))(function (resolve, reject) {
+            function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+            function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+            function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+            step((generator = generator.apply(thisArg, _arguments || [])).next());
+        });
+    };
+
+    // state.mjs
+    /*** AI TOPIC FILTER — no page code or post instructions are executed ***/
+    const AI_KEY = 'bcmaiOpenRouterKeyV1', AI_CACHE = 'bcmaiAIResultsV1', AI_USAGE = 'bcmaiUsageV1', AI_KEEPS = 'bcmaiKeepsV1', AI_PACING = 'bcmaiDecisionPacingV1';
+    const AI_MIN_GAP = 250;
+    const AI_POLICY = 6;
+    const AI_MODEL = '~liquid/d1-ultra-latest', AI_MAMMOTH = 'baseten/mammoth-1', AI_RETRY_AGE = 300000, AI_RESERVE = .005, AI_AGE = 7 * 86400000;
+    function validAIModel(model) { return model === AI_MODEL || model === AI_MAMMOTH; }
+    const NEWS_FEED = 'at://did:plc:kkf4naxqmweop7dv4l2iqqf5/app.bsky.feed.generator/verified-news';
+    const MAX_AI_TOPIC_LENGTH = 1000;
+    const aiDefaults = { enabled: false, mode: 'preview', scope: 'news', model: AI_MODEL, analyzeImages: false, topics: [], budget: .10, requestLimit: 200 };
+    /*** CONFIG & GLOBALS ***/
+    const SETTINGS_KEY = 'bcmSettingsV1', CACHE_KEY = 'bcmBlockedCacheV1';
+    const SETTING_LABELS = { filteredTerms: 'blocklist', manualWhitelistTerms: 'allowlist', autoWhitelistEnabled: 'followed-account', altTextEnforcementEnabled: 'alt-text' };
+    const CACHE_LIMIT = 5000, CACHE_AGE = 30 * 86400000, FOLLOW_AGE = 5 * 60000, PAGE_SIZE = 50;
+    const THREAD_POST_SELECTOR = '[data-testid^="postThreadItem-by-"]';
+    const KNOWN_POST_SELECTOR = '[data-testid="post"], [data-testid^="feedItem-by-"], [data-testid="postThreadItem"], ' + THREAD_POST_SELECTOR;
+    const POST_SELECTOR = KNOWN_POST_SELECTOR + ', article';
+    const QUOTE_SELECTOR = '[data-testid="quotePost"], [data-testid="quotePostEmbed"], [data-testid="quotedPost"], a[href*="/post/"][title^="Post by "], a[href*="/post/"][aria-label^="Post by "], [role="link"][aria-label^="Post by "]';
+    const POST_CANDIDATES = `${POST_SELECTOR}, div[role="link"]`;
+    let settings = { filteredTerms: [], manualWhitelistTerms: [], autoWhitelistEnabled: false, altTextEnforcementEnabled: false, ai: Object.assign(Object.assign({}, aiDefaults), { topics: [] }) };
+    let filteredTerms = [], manualWhitelistTerms = [], autoWhitelistEnabled = false, altTextEnforcementEnabled = false;
+    let whitelistedUsers = new Set(), blockedAccountSet = new Set(), allowedAccountSet = new Set();
+    const blockedPosts = new Map(), blockedCache = new Map(), pendingCache = new Map(), pendingPosts = new Set(), issues = new Map();
+    const nodeIds = new WeakMap();
+    let processedPosts = new WeakMap(), postRuns = new WeakMap(), nodeSequence = 0;
+    let menuCommandId = null, menuTimer = null, queueTimer = null, cacheTimer = null, flushing = false;
+    let decisionContext = '', contextInput = '', contextEpoch = 0, contextReady = Promise.resolve();
+    let currentUserDid = '', followAccount = null, followEnabled = null, followReady = true;
+    let followState = 'disabled', followEpoch = 0, followsUpdatedAt = 0, followsStartedAt = 0;
+    let siteState = {}, lastSiteStorage = null, lastPath = '', settingsRaw = null, settingsLoaded = false;
+    let settingsReloadEpoch = 0;
+    let configDialog = null, updateDialogStatus = () => { }, updateHistory = () => { };
+
+    // styles.mjs
+    GM_addStyle(`
+.bcm-filtered{display:none!important}
+
+
+/* Shared colors stay local to the userscript, including controls rendered outside the dialog. */
+.bcm-dialog,.bcm-notice,.bcm-quick-menu,.bcm-quick-feedback{
+    --bcm-bg:#fff;--bcm-fg:#172e49;--bcm-muted:#4a647e;--bcm-line:#d0dfeb;--bcm-border:#708da8;
+    --bcm-soft:#f3f8fd;--bcm-accent:#155c99;--bcm-on-accent:#fff;--bcm-wash:#cbe5fb;--bcm-rail:#eaf4fc;
+    --bcm-danger:#ae392c;--bcm-match:#fff0cf;--bcm-on-match:#734411;--bcm-sun:#ffcf84;
+    --bcm-far:#aacfee;--bcm-mid:#689dd0;--bcm-near:#316ba4;--bcm-ridge:#153e66;--bcm-cloud:#ffffff;
+    color-scheme:light;color:var(--bcm-fg);background:var(--bcm-bg);border:1px solid var(--bcm-line);
+    font:15px/1.45 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;box-shadow:0 18px 70px #0b233947;
+    box-sizing:border-box;border-radius:15px;text-align:left
+}
+:is(.bcm-dialog,.bcm-notice,.bcm-quick-menu,.bcm-quick-feedback)[data-bcm-theme="dark"]{
+    --bcm-bg:#162a40;--bcm-fg:#f3f8ff;--bcm-muted:#b7cade;--bcm-line:#374f68;--bcm-border:#7895b3;
+    --bcm-soft:#1d354e;--bcm-accent:#91cbff;--bcm-on-accent:#09284a;--bcm-wash:#204a72;--bcm-rail:#102338;
+    --bcm-danger:#ffb7ac;--bcm-match:#46341c;--bcm-on-match:#ffdb9e;--bcm-sun:#d6eafc;
+    --bcm-far:#36577e;--bcm-mid:#254667;--bcm-near:#173551;--bcm-ridge:#091b30;--bcm-cloud:#264362;color-scheme:dark
+}
+.bcm-dialog{width:min(1032px,calc(100% - 28px));height:min(894px,calc(100vh - 28px));height:min(894px,calc(100dvh - 28px));max-width:none;max-height:none;padding:0;margin:auto;overflow:hidden}
+.bcm-dialog::backdrop{background:#071e2c80}
+.bcm-dialog *{box-sizing:border-box}
+.bcm-dialog,.bcm-quick-menu,.bcm-quick-feedback{scrollbar-color:var(--bcm-border) var(--bcm-bg)}
+.bcm-body,.bcm-rail,.bcm-dialog textarea,.bcm-actions .bcm-status{scrollbar-width:thin}
+.bcm-rail{scrollbar-color:var(--bcm-border) var(--bcm-rail)}
+.bcm-dialog [hidden]{display:none!important}
+.bcm-shell{display:flex;height:100%;--bcm-pad:clamp(22px,3vw,36px)}
+.bcm-workspace{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+.bcm-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:28px var(--bcm-pad) 22px;scrollbar-gutter:stable}
+.bcm-dialog h2,.bcm-dialog h3,.bcm-dialog label{margin:0;color:var(--bcm-fg);font:600 17px/1.35 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+.bcm-dialog .bcm-title{font-size:32px;letter-spacing:-.8px;font-weight:700;line-height:1.2;margin-bottom:16px}
+.bcm-dialog button,.bcm-dialog input,.bcm-dialog textarea,.bcm-dialog select{
+    min-height:42px;min-width:0;padding:8px 12px;border:1px solid var(--bcm-border);border-radius:9px;
+    background:var(--bcm-bg);color:var(--bcm-fg);font:inherit;caret-color:var(--bcm-accent)
+}
+.bcm-dialog button{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:600;line-height:1.3;cursor:pointer}
+.bcm-dialog button:hover:enabled{border-color:var(--bcm-accent);background:var(--bcm-soft);color:var(--bcm-accent)}
+.bcm-dialog button:disabled{cursor:default;color:var(--bcm-muted);background:var(--bcm-soft);border-color:var(--bcm-line)}
+.bcm-dialog button.bcm-primary:enabled{background:var(--bcm-accent);color:var(--bcm-on-accent);border-color:transparent}
+.bcm-dialog button.bcm-primary:enabled:hover{filter:brightness(1.08)}
+.bcm-dialog input,.bcm-dialog textarea{display:block;width:100%}
+.bcm-dialog textarea{height:clamp(132px,22vh,188px);min-height:94px;resize:vertical;font-size:16px;line-height:1.65;padding:11px 15px}
+.bcm-dialog input::placeholder,.bcm-dialog textarea::placeholder{color:var(--bcm-muted);opacity:1}
+.bcm-dialog select{max-width:100%;padding:6px 10px;min-height:38px}
+.bcm-dialog a{color:var(--bcm-accent);text-underline-offset:3px}
+.bcm-dialog :focus-visible,.bcm-notice:focus-visible,.bcm-quick-menu button:focus-visible,.bcm-quick-feedback button:focus-visible{outline:3px solid var(--bcm-accent);outline-offset:2px}
+.bcm-dialog ::selection{background:var(--bcm-accent);color:var(--bcm-on-accent)}
+
+/* Main sections and filter lists have separate tab stops. */
+.bcm-rail{background:var(--bcm-rail);width:238px;flex:none;display:flex;flex-direction:column;padding:30px 15px 0;overflow:auto}
+.bcm-dialog #bcm-title{display:flex;align-items:center;gap:10px;padding:0 3px;font-size:17px;line-height:1.24;font-weight:700;letter-spacing:-.45px;outline:none}
+.bcm-dialog #bcm-title svg{flex:none}
+.bcm-nav{display:flex;flex-direction:column;gap:6px;margin:32px 0 12px}
+.bcm-dialog .bcm-nav button{min-height:48px;justify-content:flex-start;gap:11px;padding:10px 12px;border:none;background:transparent;text-align:left}
+.bcm-dialog .bcm-nav svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bcm-dialog .bcm-nav button[aria-selected="true"]{background:var(--bcm-wash);color:var(--bcm-accent)}
+@media(forced-colors:active){.bcm-dialog .bcm-nav button[aria-selected="true"]{border:2px solid Highlight}}
+.bcm-peaks{width:calc(100% + 30px);margin:auto -15px 0;display:block;flex:none}
+.bcm-row,.bcm-find,.bcm-pager,.bcm-field-title,.bcm-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.bcm-field-title,.bcm-pager,.bcm-actions{justify-content:space-between}
+.bcm-dialog #bcm-filter-tabs{gap:2px;border-bottom:1px solid var(--bcm-line);margin:0 0 20px}
+.bcm-dialog #bcm-filter-tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--bcm-muted);padding:8px 9px 11px;font-size:14px}
+.bcm-dialog #bcm-filter-tabs button:hover:enabled,.bcm-dialog #bcm-filter-tabs button[aria-selected="true"]{color:var(--bcm-accent)}
+.bcm-dialog #bcm-filter-tabs button[aria-selected="true"]{border-color:var(--bcm-accent)}
+.bcm-dialog #bcm-filter-tabs button:focus-visible{outline-offset:-3px}
+.bcm-editor{min-width:0}
+.bcm-editor label{display:flex;align-items:center;gap:8px}
+.bcm-editor label::before{content:"−";display:grid;place-items:center;border:2px solid currentColor;box-sizing:border-box;border-radius:50%;width:19px;height:19px;font:700 15px/1 Arial,sans-serif;color:var(--bcm-danger)}
+.bcm-editor :is(label[for="bcm-allowlist"],label[for="bcm-exceptions"])::before{content:"✓";color:var(--bcm-accent);font-size:12px}
+.bcm-help,.bcm-status{font-size:14px;color:var(--bcm-muted);margin:5px 0 12px;overflow-wrap:anywhere}
+.bcm-field-title .bcm-help{margin:0;font-variant-numeric:tabular-nums}
+.bcm-dialog .bcm-help code{font:inherit;font-weight:600;color:var(--bcm-fg);background:transparent}
+.bcm-group{margin-top:20px;padding-top:16px;border-top:1px solid var(--bcm-line)}
+.bcm-find{flex-wrap:nowrap;margin-top:10px}
+.bcm-find button,.bcm-actions button{flex:none}
+.bcm-actions{flex:none;border-top:1px solid var(--bcm-line);padding:16px var(--bcm-pad)}
+.bcm-actions .bcm-row{margin-left:auto;gap:6px}
+.bcm-actions button{padding-inline:18px}
+.bcm-dialog #bcm-cancel{background:none;border-color:transparent}
+.bcm-status{margin:0;white-space:pre-line}
+.bcm-actions .bcm-status{flex:1 1 140px;max-height:4.5em;overflow:auto}
+.bcm-actions .bcm-status:empty{display:none}
+.bcm-dirty::before{content:"";display:inline-block;width:9px;height:9px;background:#cf871d;border-radius:50%;margin-right:8px}
+.bcm-result,.bcm-info{padding:10px 13px;border-radius:9px;background:var(--bcm-soft);color:var(--bcm-accent);margin-top:9px}
+.bcm-result[data-blocked="true"]{background:var(--bcm-match);color:var(--bcm-on-match)}
+.bcm-info{margin:0 0 14px}
+.bcm-status[data-error="true"]{color:var(--bcm-danger)}
+.bcm-history{list-style:none;padding:0;margin:10px 0}
+.bcm-history li{border-bottom:1px solid var(--bcm-line);padding:15px 0;overflow-wrap:anywhere}
+.bcm-history p{margin:5px 0}
+.bcm-dialog #bcm-history-search{margin-top:8px}
+.bcm-dialog mark{border-radius:3px;padding:0 2px;background:var(--bcm-match);color:var(--bcm-on-match);font-weight:700}
+.bcm-dialog .bcm-evidence{white-space:pre-wrap;overflow-wrap:anywhere}
+.bcm-editor-pages{margin-top:8px}
+.bcm-editor-pages span{flex-basis:100%;order:-1}
+.bcm-regex-toolbar{justify-content:flex-start;margin:8px 0 2px}
+.bcm-regex-rules{margin-top:4px}
+.bcm-regex-rule{border:1px solid var(--bcm-line);border-radius:11px;padding:14px;margin:12px 0;background:var(--bcm-soft);display:grid;gap:10px}
+.bcm-regex-rule-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bcm-regex-number{font-size:15px;font-weight:700}
+.bcm-regex-rule label{display:grid;align-items:normal;gap:5px;font-size:13px;font-weight:600;color:var(--bcm-muted)}
+.bcm-regex-rule label::before{display:none;content:none}
+.bcm-regex-rule .bcm-regex-option{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--bcm-fg)}
+.bcm-regex-option input[type="checkbox"]{width:17px;height:17px;min-height:0;padding:0;margin:0;accent-color:var(--bcm-accent);flex:none}
+.bcm-regex-controls{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1fr);gap:10px;align-items:end}
+.bcm-regex-control{min-width:0}
+.bcm-regex-control select{width:100%;color:var(--bcm-fg)}
+.bcm-regex-pattern textarea{scroll-margin-block:10px;width:100%;min-height:42px;height:42px;padding:9px 12px;font:14px/1.5 Consolas,ui-monospace,monospace;resize:vertical;white-space:pre;overflow-x:auto}
+.bcm-regex-pattern textarea.expanded{min-height:96px;height:auto}
+.bcm-regex-remove{min-height:38px;padding:6px 12px;flex:none}
+.bcm-regex-empty{border:1px dashed var(--bcm-border);border-radius:10px;padding:18px;text-align:left}
+
+/* Post actions can also open from inside the modal. */
+.bcm-notice,.bcm-quick-menu,.bcm-quick-feedback{position:fixed;z-index:2147483647;max-width:min(390px,calc(100vw - 24px));overflow-wrap:anywhere;padding:12px 16px}
+.bcm-notice{bottom:16px;right:16px;cursor:pointer}
+.bcm-quick-menu{display:grid;gap:2px;padding:6px;max-height:calc(100vh - 16px);overflow:auto;overscroll-behavior:contain}
+.bcm-quick-menu button,.bcm-quick-feedback button{display:block;min-height:36px;color:inherit;background:transparent;border:1px solid transparent;border-radius:8px;padding:7px 11px;cursor:pointer;font:inherit;text-align:left;overflow-wrap:anywhere;white-space:normal}
+.bcm-quick-menu button:hover:enabled,.bcm-quick-feedback button:hover:enabled{background:var(--bcm-wash);color:var(--bcm-accent)}
+.bcm-quick-menu button:focus-visible,.bcm-quick-feedback button:focus-visible{outline-offset:-3px}
+.bcm-quick-feedback{bottom:12px;left:12px;max-height:50vh;overflow:auto}
+.bcm-quick-feedback div{padding:4px}
+.bcm-quick-feedback button{display:inline-flex;font-weight:600;color:var(--bcm-accent);margin-inline-start:6px}
+
+/* Adapt to the dialog's own width, including a narrow window on a wide page. */
+.bcm-dialog{container-type:inline-size}
+.bcm-compact .bcm-shell{flex-direction:column;--bcm-pad:18px}
+.bcm-compact .bcm-rail{width:100%;padding:13px var(--bcm-pad) 10px;gap:9px;max-height:36%;overflow:auto}
+.bcm-compact #bcm-title{padding:0}
+.bcm-compact #bcm-title svg{width:30px;height:30px}
+.bcm-compact .bcm-peaks{display:none}
+.bcm-compact .bcm-nav{margin:0;flex-direction:row;gap:4px;flex-wrap:wrap}
+.bcm-compact .bcm-nav button{min-height:40px;padding:8px 12px;gap:7px}
+.bcm-compact .bcm-body{padding-block:18px}
+.bcm-compact .bcm-title{font-size:25px;margin-bottom:12px}
+.bcm-compact .bcm-actions{padding-block:11px}
+@container(max-width:940px){
+    .bcm-shell{--bcm-pad:20px}
+    .bcm-rail{width:216px;padding-inline:12px}
+    .bcm-peaks{margin-inline:-12px;width:calc(100% + 24px)}
+    .bcm-dialog #bcm-title{font-size:16px;gap:8px}
+    .bcm-dialog .bcm-nav button{font-size:14px;padding-inline:10px}
+    .bcm-dialog #bcm-filter-tabs button{padding-inline:6px}
+}
+@container(max-width:660px){
+    .bcm-dialog #bcm-filter-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:15px}
+    .bcm-dialog #bcm-filter-tabs button{padding:6px 2px;font-size:13px}
+    .bcm-dialog .bcm-nav svg{display:none}
+    .bcm-dialog .bcm-rail{padding-inline:12px}
+    .bcm-dialog .bcm-nav{display:grid;grid-template-columns:repeat(4,auto)}
+    .bcm-dialog .bcm-nav button{font-size:13px;padding:7px 4px;justify-content:center;text-align:center}
+    .bcm-dialog .bcm-actions button{padding:7px 11px}
+    .bcm-dialog .bcm-body{scrollbar-gutter:auto}
+    .bcm-dialog .bcm-shell{--bcm-pad:14px}
+    .bcm-dialog .bcm-find button{font-size:14px;padding-inline:9px}
+    .bcm-dialog .bcm-help,.bcm-dialog .bcm-status{font-size:13px}
+    .bcm-dialog .bcm-field-title{gap:6px}
+    .bcm-regex-controls{grid-template-columns:1fr}
+}
+@container(max-width:430px){
+    .bcm-dialog .bcm-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+    .bcm-dialog .bcm-nav button{min-height:34px}
+}
+@container(max-width:380px){
+    .bcm-dialog #bcm-title{font-size:15px;padding:0}
+    .bcm-dialog .bcm-nav button,.bcm-dialog #bcm-filter-tabs button{font-size:12px;overflow-wrap:anywhere}
+    .bcm-dialog .bcm-actions{gap:6px}
+    .bcm-dialog .bcm-actions button{font-size:14px}
+    .bcm-dialog .bcm-pager span{flex-basis:100%;order:-1}
+}
+@media(max-height:760px){
+    .bcm-dialog .bcm-body{padding-block:16px}
+    .bcm-dialog .bcm-actions{padding-block:10px}
+    .bcm-dialog .bcm-title{font-size:25px;margin-bottom:10px}
+    .bcm-dialog textarea{height:clamp(100px,18vh,146px)}
+    .bcm-dialog .bcm-group{margin-top:14px;padding-top:12px}
+    .bcm-dialog #bcm-filter-tabs{margin-bottom:12px}
+}
+@media(max-height:550px){
+    .bcm-dialog .bcm-peaks,.bcm-compact #bcm-title{display:none}
+    .bcm-compact .bcm-rail{padding-block:5px}
+    .bcm-dialog .bcm-actions{padding-block:6px}
+    .bcm-dialog .bcm-actions .bcm-status{max-height:3em}
+}
+@media(pointer:coarse){
+    .bcm-dialog button,.bcm-dialog input,.bcm-dialog select,.bcm-quick-menu button{min-height:44px}
+    .bcm-dialog input,.bcm-dialog select{font-size:16px}
+}
+
+/* Bluesky options, follow status and AI preferences. */
+.bcm-dialog .bcm-check{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:500;min-height:38px}
+.bcm-dialog .bcm-check input{width:18px;height:18px;min-height:0;flex:none;accent-color:var(--bcm-accent);margin:0;padding:0}
+.bcm-check .bcm-help{margin:0;font-weight:400}
+.bcm-dialog fieldset{border:0;padding:0;margin:12px 0 0;min-width:0}
+.bcm-dialog legend{padding:0;font-weight:600}
+.bcm-dialog summary{padding:4px 0;cursor:pointer;font-weight:600}
+.bcm-dialog details[open] summary{margin-bottom:8px}
+.bcm-dialog #bcm-panel-ai select{display:block;width:100%;margin-top:6px}
+.bcm-dialog #bcm-panel-ai .bcm-info,.bcm-dialog #bcm-ai-status,.bcm-dialog #bcm-follow-status{margin-top:8px}
+.bcm-dialog #bcm-ai-key-message:not(:empty){margin:8px 0}
+.bcm-dialog #bcm-ai-remove-key{margin-top:8px}
+.bcm-dialog #bcm-ai-topics{height:130px}
+.bcm-editors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.bcm-dialog #bcm-history-tabs{margin:12px 0 18px}
+.bcm-dialog #bcm-history-tabs button[aria-selected="true"]{color:var(--bcm-accent);background:var(--bcm-wash);border-color:var(--bcm-accent)}
+.bcm-dialog #bcm-preview{font-size:16px}
+.bcm-dialog .bcm-regex-rule{grid-template-columns:minmax(0,1fr)}
+.bcm-dialog .bcm-regex-pattern{min-width:0}
+.bcm-dialog .bcm-regex-rule textarea:not(.expanded){height:42px}
+.bcm-dialog .bcm-body button{max-width:100%;overflow-wrap:anywhere}
+.bcm-dialog .bcm-field-title .bcm-title{margin-bottom:0}
+.bcm-dialog #bcm-panel-ai>.bcm-field-title{margin-bottom:16px}
+.bcm-dialog #bcm-preview-help{margin-top:7px}
+.bcm-dialog .bcm-actions .bcm-status{scrollbar-gutter:stable}
+@container(max-width:520px){
+    .bcm-dialog .bcm-actions .bcm-status[data-error="true"]{flex-basis:100%}
+}
+.bcm-dialog .bcm-actions .bcm-status:not(:empty){min-width:0}
+@media(pointer:coarse){.bcm-dialog .bcm-check,.bcm-dialog .bcm-nav button{min-height:44px}}
+`);
+    GM_addStyle(`.bcm-ai-hidden{display:none!important}html .bcm-load-paused{position:fixed!important;top:calc(100vh + 96px)!important;left:0!important;transform:none!important}.bcm-ai-panel{box-sizing:border-box;margin:8px;padding:12px;background:#eaf4ff;color:#172b3a;border:1px solid #718899;border-radius:6px;font:14px/1.5 system-ui;overflow-wrap:anywhere}.bcm-ai-panel button{margin:6px 8px 0 0;min-height:40px;padding:8px;background:#fff;color:#172b3a;border:1px solid #718899;border-radius:6px;font:inherit;cursor:pointer}.bcm-ai-panel button:focus-visible{outline:3px solid #0067b4;outline-offset:2px}@media(prefers-color-scheme:dark){.bcm-ai-panel{background:#1e3040;color:#edf4f9}.bcm-ai-panel button{background:#15202b;color:#edf4f9}}`);
+
+    // ../content-manager-shared/patterns.mjs
+    // Standalone modules default to Reddit. The Bluesky bundle sets its platform before loading these rules.
+    const activePlatform = typeof contentManagerPlatform === 'undefined' ? 'reddit' : contentManagerPlatform;
+    const redditLabels = {
+        title: 'Title',
+        body: 'Body',
+        url: 'Link',
+        alt: 'Image description',
+        subreddit: 'Subreddit',
+        author: 'Author',
+        any: 'Any field'
+    };
+
+    const blueskyLabels = {
+        title: 'Link preview title', body: 'Post text', url: 'Link', alt: 'Image description',
+        author: 'Author', any: 'Any field'
+    };
+    function labelsFor(platform) { return platform === 'bluesky' ? blueskyLabels : redditLabels; }
+    const regexFieldLabels = labelsFor(activePlatform);
+
+    function regexRuleId() {
+        const bytes = new Uint8Array(8);
+        if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') crypto.getRandomValues(bytes);
+        else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+        return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    function validateRegexRules(value, platform = activePlatform) {
+        if (value === undefined) value = [];
+        if (!Array.isArray(value) || value.length > 500) throw new Error('Use at most 500 regex rules.');
+        const ids = new Set(), rules = [];
+        for (const item of value) {
+            backupObject(item, 'Regex rule');
+            backupFields(item, ['id', 'action', 'field', 'pattern', 'enabled'], 'Regex rule');
+            if (item.action !== 'block' && item.action !== 'allow') throw new Error('Regex action must be block or allow.');
+            if (typeof item.field !== 'string' || !Object.prototype.hasOwnProperty.call(labelsFor(platform), item.field)) throw new Error('Choose a supported regex field.');
+            if (typeof item.enabled !== 'boolean') throw new Error('Regex enabled must be true or false.');
+            if (typeof item.pattern !== 'string' || !item.pattern.trim() || item.pattern.length > 1000)
+                throw new Error('Regex patterns must have 1 to 1,000 characters.');
+            let id = item.id;
+            if (id === undefined) {
+                do { id = regexRuleId(); } while (ids.has(id));
+            } else if (typeof id !== 'string' || !/^[a-f0-9]{1,32}$/.test(id) || ids.has(id)) {
+                throw new Error(ids.has(id) ? 'Duplicate regex rule ID.' : 'Invalid regex rule ID.');
+            }
+            ids.add(id);
+            rules.push({ id, action: item.action, field: item.field, pattern: item.pattern, enabled: item.enabled });
+        }
+        return rules;
+    }
+
+    function createRegexRule() {
+        return { id: regexRuleId(), action: 'block', field: 'any', pattern: '', enabled: false };
+    }
+
+    function stripRegexIds(rules, platform = activePlatform) {
+        return validateRegexRules(rules, platform).map(rule => ({ action: rule.action, field: rule.field, pattern: rule.pattern, enabled: rule.enabled }));
+    }
+
+    // Only this worker compiles user-entered expressions. Never run them on the page thread.
+    function patternWorker() {
+        let rules;
+        self.onmessage = function (event) {
+            const data = event.data;
+            const validating = data.fields === null;
+            let invalid = null;
+            if (data.rules) {
+                rules = data.rules.map(rule => {
+                    try {
+                        const re = new RegExp(rule.pattern, 'iu');
+                        if (re.test('')) return { rule, error: 'Pattern matches empty text' };
+                        // Probes catch common assertions. Only the actual input can settle every case.
+                        if (validating) for (const sample of ['a', rule.pattern.slice(0, 64)]) {
+                            const hit = re.exec(sample);
+                            if (hit && !hit[0]) return { rule, error: 'Pattern matches empty text' };
+                        }
+                        return { rule, re };
+                    } catch (e) {
+                        return { rule, error: e.name === 'SyntaxError' ? 'Invalid regular expression: ' + e.message.replace(/^Invalid regular expression:\s*/i, '') : 'Pattern could not run' };
+                    }
+                });
+            }
+            for (const entry of rules) {
+                const rule = entry.rule;
+                if (validating) {
+                    if (entry.error) { self.postMessage(entry); return; }
+                    continue;
+                }
+                const values = data.fields[rule.field] || [];
+                for (let slot = 0; slot < values.length; slot++) {
+                    let hit, error = entry.error;
+                    if (!error) {
+                        try { hit = entry.re.exec(values[slot]); }
+                        catch (e) { error = 'Pattern could not run'; }
+                        if (hit && !hit[0]) error = 'Pattern matches empty text';
+                    }
+                    if (error) {
+                        invalid = { error, rule };
+                        // Never hide a post when its Allow check failed.
+                        if (rule.action === 'allow') { self.postMessage({ invalid }); return; }
+                        continue;
+                    }
+                    if (!hit) continue;
+                    self.postMessage({ match: rule, slot, start: hit.index, end: hit.index + hit[0].length, invalid });
+                    return;
+                }
+            }
+            self.postMessage({ invalid });
+        };
+        self.postMessage({ ready: true });
+    }
+
+    function patternQueue(rules, timeout) {
+        let worker, objectUrl, pending, timer, failed, closed = false, lastTimeout = -Infinity, resumeAt = Infinity;
+        const cooldown = 30000, queue = [];
+
+        function retire(error) {
+            clearTimeout(timer);
+            const old = worker;
+            worker = null;
+            if (old) old.terminate();
+            if (objectUrl) {
+                try { URL.revokeObjectURL(objectUrl); } catch (e) { /* The worker is already gone. */ }
+                objectUrl = '';
+            }
+            if (pending) pending.resolve(error);
+            pending = null;
+        }
+
+        function stop(error, delay) {
+            failed = error;
+            resumeAt = delay === undefined ? Infinity : delay;
+            retire(error);
+            while (queue.length) queue.shift().resolve(error);
+        }
+
+        function expired(startup) {
+            const error = { error: startup ? 'Pattern worker startup timeout' : 'Pattern timeout' };
+            const now = performance.now(), repeated = now - lastTimeout < cooldown;
+            lastTimeout = now;
+            // Never replay the timed-out input. Bound restarts on repeated bad inputs.
+            if (repeated) { stop(error, now + cooldown); return; }
+            retire(error);
+            pump();
+        }
+
+        function arm(startup) {
+            const budget = startup ? 5000 : timeout || 750, deadline = performance.now() + budget;
+            timer = setTimeout(() => {
+                // A blocked page may dispatch an overdue timer before a finished reply.
+                const late = Math.max(0, performance.now() - deadline);
+                timer = setTimeout(() => expired(startup), Math.min(50, late));
+            }, budget);
+        }
+
+        function send(first) {
+            arm(false);
+            try { worker.postMessage({ rules: first ? rules : undefined, fields: pending.fields }); }
+            catch (e) { stop({ error: 'Pattern worker unavailable' }); }
+        }
+
+        function pump() {
+            if (pending || !queue.length) return;
+            pending = queue.shift();
+            if (worker) { send(false); return; }
+            connect();
+        }
+
+        function connect() {
+            if (closed) return;
+            if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+                stop({ error: 'Pattern worker unavailable' });
+                return;
+            }
+            try {
+                const source = '(' + patternWorker.toString() + ')();';
+                objectUrl = URL.createObjectURL(new Blob([source], { type: 'application/javascript' }));
+                const active = worker = new Worker(objectUrl);
+                arm(true);
+                active.onerror = active.onmessageerror = () => {
+                    if (worker === active) stop({ error: 'Pattern worker failed' });
+                };
+                active.onmessage = event => {
+                    if (active !== worker || !pending) return;
+                    clearTimeout(timer);
+                    if (event.data.ready) { send(true); return; }
+                    if (event.data.error) { stop(event.data); return; }
+                    pending.resolve(event.data);
+                    pending = null;
+                    pump();
+                };
+            } catch (e) {
+                stop({ error: 'Pattern worker unavailable' });
+            }
+        }
+
+        return {
+            run(fields) {
+                if (failed && resumeAt !== Infinity && performance.now() >= resumeAt) { failed = null; resumeAt = Infinity; }
+                if (failed) return Promise.resolve(failed);
+                if (queue.length >= 256) return Promise.resolve({ error: 'Pattern queue full' });
+                return new Promise(resolve => {
+                    queue.push({ fields, resolve });
+                    if (!pending) pump();
+                });
+            },
+            close() { closed = true; stop({ error: 'Retired revision' }); }
+        };
+    }
+
+    function orderedRegexRules(rules) {
+        const enabled = (rules || []).filter(rule => rule.enabled);
+        return enabled.filter(rule => rule.action === 'allow').concat(enabled.filter(rule => rule.action === 'block'));
+    }
+
+    function checkRegexRules(rules) {
+        if (!rules || !rules.length) return Promise.resolve();
+        const queue = patternQueue(rules, 1000);
+        return queue.run(null).then(answer => {
+            queue.close();
+            if (!answer.error) return;
+            const error = new Error(answer.error + (answer.rule ? ' “' + answer.rule.pattern + '”' : ''));
+            if (answer.rule) error.ruleId = answer.rule.id;
+            throw error;
+        });
+    }
+
+    // ../content-manager-shared/rules.mjs
+    // Local literal rules. Keep the original site's general list separate from field-specific rules.
+    const fieldLabels = { title: regexFieldLabels.title, body: regexFieldLabels.body, url: 'Link', alt: 'Image description' };
+    function groupFields(entries) {
+        const groups = { title: [], body: [], url: [], alt: [] };
+        for (const line of entries) {
+            const pair = /^(title|body|url|alt)\s*\|\s*(.+)$/.exec(line);
+            if (!pair || !pair[2].trim()) throw new Error('Use title, body, url or alt before a vertical bar, as in “title | race results”.');
+            groups[pair[1]].push(pair[2].trim());
+        }
+        return groups;
+    }
+    function validateLocalRules(value, platform = activePlatform) {
+        if (value === undefined) value = {};
+        backupFields(value, extraLists.concat(['regexRules']), platform === 'reddit' ? 'Reddit rules' : 'Bluesky rules');
+        const result = {};
+        for (const key of extraLists) {
+            const list = normalizeFilterList(value[key] === undefined ? [] : value[key], key);
+            if (list.length > 1000 || list.some(line => line.length > 200))
+                throw new Error('Use at most 1,000 lines and 200 characters per line in ' + key + '.');
+            result[key] = list;
+        }
+        compileKeywordExceptions(result.exceptions);
+        groupFields(result.fields);
+        result.regexRules = validateRegexRules(value.regexRules === undefined ? [] : value.regexRules, platform);
+        return result;
+    }
+    function localRules(options) {
+        const groups = groupFields(options.fields);
+        for (const key of Object.keys(groups)) groups[key] = compileRules(groups[key]);
+        return { fields: groups, exceptions: compileKeywordExceptions(options.exceptions) };
+    }
+    function checkFields(data, rules) {
+        for (const key of Object.keys(fieldLabels)) {
+            if (!rules.fields[key].length) continue;
+            for (const [index, text] of data.fields[key].entries()) {
+                const hit = matchBlock(text, rules.fields[key], rules.exceptions, key === 'url');
+                if (hit) return Object.assign({ source: key, scoped: true, index }, hit);
+            }
+        }
+        return null;
+    }
+
+    // ../content-manager-shared/backup-rules.mjs
+    function redditName(value, user) {
+        const name = String(value || '').trim().toLowerCase();
+        return (user ? /^[a-z0-9_-]{1,20}$/ : /^[a-z0-9_]{1,21}$/).test(name) ? name : '';
+    }
+    function validateRedditFilters(value) {
+        backupFields(value, redditFilterKeys, 'Reddit filters');
+        const result = {};
+        for (const key of redditFilterKeys) {
+            const user = key === 'users' || key === 'allowUsers';
+            result[key] = normalizeFilterList(Object.prototype.hasOwnProperty.call(value, key) ? value[key] : [], key);
+            if (result[key].some(name => !redditName(name, user))) throw new Error('Invalid Reddit name in ' + key + '.');
+        }
+        return result;
+    }
+    const blueskyFilterKeys = ['blockedAccounts', 'allowedAccounts'];
+    function blueskyAccount(value, legacy) {
+        if (typeof value !== 'string') return '';
+        const raw = value.trim().toLowerCase(), name = raw.replace(/^@/, '');
+        const handle = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+        const valid = name.length <= 253 && (handle.test(name) || /^did:plc:[a-z2-7]{24}$/.test(name) ||
+            (name.startsWith('did:web:') && handle.test(name.slice(8))));
+        return valid || (legacy && /^@[a-z0-9._:-]+$/.test(raw)) ? '@' + name : '';
+    }
+    function validateBlueskyFilters(value) {
+        backupFields(value, blueskyFilterKeys, 'Bluesky filters');
+        const filters = {};
+        for (const key of blueskyFilterKeys) {
+            const entries = normalizeFilterList(Object.prototype.hasOwnProperty.call(value, key) ? value[key] : [], key);
+            filters[key] = Array.from(new Set(entries.map(term => blueskyAccount(term, key === 'allowedAccounts'))));
+            if (filters[key].includes('')) throw new Error('Use a Bluesky handle or DID in ' + key + '.');
+        }
+        return filters;
+    }
+
+    // Keep only supplied sections. Missing means preserve, while an empty list means clear.
+    function retainedRules(input, platform) {
+        const validated = validateLocalRules(input, platform), result = {};
+        for (const key of Object.keys(input)) {
+            result[key] = key === 'regexRules' ? stripRegexIds(validated[key], platform) : validated[key];
+        }
+        return result;
+    }
+
+    function mergeRetainedRules(current, next) {
+        for (const platform of Object.keys(next)) {
+            const previous = current[platform] || {}, incoming = next[platform];
+            current[platform] = Object.assign({}, previous, incoming);
+            if (incoming.rules) current[platform].rules = Object.assign({}, previous.rules, incoming.rules);
+        }
+        return current;
+    }
+
+    function parseBackupRules(value, platforms, active) {
+        let local = null, localKeys = [];
+        for (const platform of ['reddit', 'bluesky']) {
+            if (platforms[platform] && platforms[platform].rules)
+                throw new Error('Use top-level ' + platform + 'Rules and ' + platform + 'RegexRules.');
+            const input = value[platform + 'Rules'] === undefined ? {} : value[platform + 'Rules'];
+            backupObject(input, platform + ' rules');
+            const regex = value[platform + 'RegexRules'];
+            if (regex !== undefined) {
+                if (input.regexRules !== undefined) throw new Error('Duplicate ' + platform + ' regex rules.');
+                input.regexRules = regex;
+            }
+            if (Array.isArray(input.regexRules)) {
+                for (const rule of input.regexRules) backupFields(rule, ['action', 'field', 'pattern', 'enabled'], 'Regex rule');
+            }
+            if (platform === active) {
+                localKeys = Object.keys(input);
+                if (localKeys.length) local = validateLocalRules(input, platform);
+            } else if (Object.keys(input).length) {
+                platforms[platform] = Object.assign({}, platforms[platform], { rules: retainedRules(input, platform) });
+            }
+        }
+        return { local, localKeys, regexRulesSupplied: localKeys.indexOf('regexRules') !== -1 };
+    }
+
+    function backupLocalDraft(backup, currentLocal) {
+        const retained = extraLists.concat(['regexRules']).filter(key => backup.localKeys.indexOf(key) === -1);
+        if (!retained.length) return backup.local;
+        const current = typeof currentLocal === 'function' ? currentLocal(retained) : currentLocal || validateLocalRules();
+        const combined = Object.assign({}, backup.local);
+        for (const key of retained) combined[key] = current[key];
+        return validateLocalRules(combined);
+    }
+
+    function exportBackupRules(value, local, active) {
+        for (const platform of ['reddit', 'bluesky']) {
+            const options = value.platforms[platform] || {};
+            const rules = platform === active ? validateLocalRules(local, platform) : options.rules;
+            if (options.filters) {
+                value[platform + 'Filters'] = options.filters;
+                delete options.filters;
+            }
+            delete options.rules;
+            if (!rules) continue;
+            const lists = {};
+            for (const key of extraLists) if (rules[key] !== undefined) lists[key] = rules[key];
+            if (Object.keys(lists).length) value[platform + 'Rules'] = lists;
+            if (rules.regexRules !== undefined) value[platform + 'RegexRules'] = stripRegexIds(rules.regexRules, platform);
+        }
+    }
+
+    // backups.mjs
+    /*** SETTINGS & MATCHING ***/
+    function normalizeUsername(value) { return value.toLowerCase().replace(/[\u200B-\u200F\u202A-\u202F]/g, '').trim(); }
+    function preservePlatformSettings(value) {
+        if (value === undefined) return {};
+        backupFields(value, ['bluesky', 'reddit'], 'Platforms');
+        const result = {};
+        for (const platform of Object.keys(value)) {
+            const options = value[platform], copy = {};
+            const names = platform === 'bluesky' ? ['autoWhitelistEnabled', 'altTextEnforcementEnabled', 'ai', 'filters'] : ['ai', 'filters'];
+            if (platform !== 'bluesky') names.push('rules');
+            backupFields(options, names, platform + ' settings');
+            if (options.rules !== undefined) copy.rules = retainedRules(options.rules, platform);
+            if (Object.prototype.hasOwnProperty.call(options, 'filters')) copy.filters = platform === 'reddit' ? validateRedditFilters(options.filters) : validateBlueskyFilters(options.filters);
+            for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
+                if (Object.prototype.hasOwnProperty.call(options, key)) {
+                    if (typeof options[key] !== 'boolean') throw new Error(platform + ' ' + key + ' must be true or false.');
+                    copy[key] = options[key];
+                }
+            }
+            if (Object.prototype.hasOwnProperty.call(options, 'ai')) {
+                const ai = options.ai;
+                backupFields(ai, ['enabled', 'mode', 'scope', 'analyzeImages', 'topics', 'budget', 'requestLimit'], platform + ' AI settings');
+                if ((platform === 'reddit' && ai.scope !== 'all') || (platform === 'bluesky' && ['news', 'all'].indexOf(ai.scope) === -1)) throw new Error(platform + ' AI scope is invalid.');
+                // Validate with the local schema, then retain the other platform's scope.
+                copy.ai = validateAI(Object.assign({ topics: [] }, ai, { scope: 'all' }));
+                copy.ai.scope = ai.scope;
+                delete copy.ai.model;
+            }
+            result[platform] = copy;
+        }
+        return result;
+    }
+    function mergePlatformSettings(current, incoming) {
+        const result = preservePlatformSettings(current), next = preservePlatformSettings(incoming);
+        return mergeRetainedRules(result, next);
+    }
+    function sharedAITopics(shared, platforms) {
+        let topics;
+        if (Object.prototype.hasOwnProperty.call(shared, 'aiTopics')) topics = shared.aiTopics;
+        else {
+            for (const platform of ['bluesky', 'reddit']) {
+                if (platforms[platform] && platforms[platform].ai) {
+                    if (!topics) topics = [];
+                    topics = topics.concat(platforms[platform].ai.topics);
+                }
+            }
+            if (topics) topics = [...new Set(topics)];
+        }
+        if (topics === undefined) return undefined;
+        if (!Array.isArray(topics) || topics.some(topic => typeof topic !== 'string' || topic.length > MAX_AI_TOPIC_LENGTH))
+            throw new Error('Shared AI prompts must be text entries of at most 1,000 characters each.');
+        topics = [...new Set(topics.map(topic => topic.trim()).filter(Boolean))];
+        if (topics.length > 20) throw new Error('Shared AI prompts must contain at most 20 topics. Combine the older platform-specific topics before importing.');
+        return topics;
+    }
+    function parseBackup(text) {
+        if (new TextEncoder().encode(text).length > BACKUP_FILE_BYTES) throw new Error('Settings files must be at most 10 MiB.');
+        let value;
+        try { value = JSON.parse(text); } catch (error) { throw new Error('The file is not valid JSON.'); }
+        backupObject(value, 'Backup');
+        if (value.version !== 1) throw new Error('Unsupported backup version. This script supports version 1.');
+        let shared, platforms = {}, source = '';
+        if (value.format === 'unified-content-filter-backup') {
+            backupObject(value.shared, 'Shared filters');
+            shared = validateSharedFilters(value.shared.blocklist, value.shared.allowlist);
+            // Older version-1 readers ignore top-level additions. Keep the extension out of platforms on disk.
+            if (value.platforms && value.platforms.reddit && Object.prototype.hasOwnProperty.call(value.platforms.reddit, 'filters'))
+                throw new Error('Reddit filters must use the top-level redditFilters field.');
+            if (value.platforms && value.platforms.bluesky && Object.prototype.hasOwnProperty.call(value.platforms.bluesky, 'filters'))
+                throw new Error('Bluesky filters must use the top-level blueskyFilters field.');
+            platforms = preservePlatformSettings(value.platforms);
+            if (Object.prototype.hasOwnProperty.call(value, 'redditFilters'))
+                platforms.reddit = Object.assign({}, platforms.reddit, { filters: validateRedditFilters(value.redditFilters) });
+            if (Object.prototype.hasOwnProperty.call(value, 'blueskyFilters'))
+                platforms.bluesky = Object.assign({}, platforms.bluesky, { filters: validateBlueskyFilters(value.blueskyFilters) });
+        } else if (value.format === 'bluesky-content-manager-settings') {
+            source = 'bluesky';
+            backupObject(value.settings, 'Bluesky settings');
+            shared = validateSharedFilters(value.settings.filteredTerms, value.settings.manualWhitelistTerms);
+            platforms.bluesky = {};
+            for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled', 'ai']) {
+                if (Object.prototype.hasOwnProperty.call(value.settings, key)) platforms.bluesky[key] = value.settings[key];
+            }
+        } else if (['reddit-advanced-content-filter-settings', 'reddit-advanced-content-filter-ai-settings'].indexOf(value.format) !== -1) {
+            source = 'reddit';
+            shared = validateSharedFilters(value.blocklist, value.whitelist);
+            platforms.reddit = {};
+            if (Object.prototype.hasOwnProperty.call(value, 'ai')) platforms.reddit.ai = value.ai;
+        } else throw new Error('Unsupported backup format. Choose a unified, Bluesky, or Reddit settings backup.');
+        platforms = preservePlatformSettings(platforms);
+        const topics = sharedAITopics(value.format === 'unified-content-filter-backup' ? value.shared : {}, platforms);
+        if (topics !== undefined) shared.aiTopics = topics;
+        return Object.assign({ shared, platforms, source }, parseBackupRules(value, platforms, 'bluesky'));
+    }
+    function createUnifiedBackup(shared, platforms, localLists) {
+        const value = { format: 'unified-content-filter-backup', version: 1, exportedAt: new Date().toISOString(), shared: validateSharedFilters(shared.blocklist, shared.allowlist), platforms: preservePlatformSettings(platforms) };
+        exportBackupRules(value, localLists, 'bluesky');
+        value.shared.aiTopics = sharedAITopics(shared, value.platforms) || [];
+        for (const platform of Object.keys(value.platforms)) {
+            if (value.platforms[platform].ai) delete value.platforms[platform].ai.topics;
+        }
+        if (new TextEncoder().encode(JSON.stringify(value)).length > BACKUP_FILE_BYTES) throw new Error('The JSON backup exceeds 10 MiB. Shorten the lists before exporting.');
+        return value;
+    }
+    function normalizeTerms(values) { return normalizeFilterList(values, 'Filter list'); }
+    function exportBackup(value) {
+        const platforms = preservePlatformSettings(value.backupPlatforms);
+        const ai = Object.assign({}, value.ai);
+        delete ai.model;
+        platforms.bluesky = { ai, autoWhitelistEnabled: value.autoWhitelistEnabled, altTextEnforcementEnabled: value.altTextEnforcementEnabled };
+        if (value.blueskyFilters) platforms.bluesky.filters = value.blueskyFilters;
+        return createUnifiedBackup({ blocklist: value.filteredTerms, allowlist: value.manualWhitelistTerms, aiTopics: value.ai.topics }, platforms, value.local);
+    }
+    function validateSettings(value) {
+        if (!value || typeof value !== 'object' || typeof value.autoWhitelistEnabled !== 'boolean' || typeof value.altTextEnforcementEnabled !== 'boolean')
+            throw new Error('The settings file has invalid options.');
+        const shared = validateSharedFilters(value.filteredTerms, value.manualWhitelistTerms);
+        return splitLegacyBluesky({ filteredTerms: shared.blocklist, manualWhitelistTerms: shared.allowlist, autoWhitelistEnabled: value.autoWhitelistEnabled, altTextEnforcementEnabled: value.altTextEnforcementEnabled, ai: validateAI(value.ai), local: validateLocalRules(value.local), backupPlatforms: preservePlatformSettings(value.backupPlatforms) }, value.blueskyFilters);
+    }
+    function splitLegacyBluesky(value, existing) {
+        const filters = validateBlueskyFilters(existing === undefined ? {} : existing);
+        if (existing === undefined) {
+            for (const [list, accounts] of [['filteredTerms', 'blockedAccounts'], ['manualWhitelistTerms', 'allowedAccounts']]) {
+                value[list] = value[list].filter(term => {
+                    const account = term.startsWith('@') && blueskyAccount(
+                        accounts === 'allowedAccounts' ? normalizeUsername(term) : term, accounts === 'allowedAccounts');
+                    if (!account) return true;
+                    filters[accounts].push(account);
+                    return false;
+                });
+                filters[accounts] = Array.from(new Set(filters[accounts]));
+            }
+        }
+        if (!value.local) value.local = validateLocalRules();
+        return Object.assign(value, { blueskyFilters: filters });
+    }
+    function blueskyBackupDraft(backup, current) {
+        const value = { filteredTerms: backup.shared.blocklist, manualWhitelistTerms: backup.shared.allowlist };
+        const options = backup.platforms.bluesky || {};
+        if (options.filters) return splitLegacyBluesky(value, options.filters);
+        if (backup.source === 'reddit' || (backup.platforms.reddit && backup.platforms.reddit.filters))
+            return splitLegacyBluesky(value, current);
+        splitLegacyBluesky(value);
+        if (!backup.source) {
+            for (const key of blueskyFilterKeys) value.blueskyFilters[key] = Array.from(new Set(current[key].concat(value.blueskyFilters[key])));
+        }
+        return splitLegacyBluesky(value, value.blueskyFilters);
+    }
+
+    // editor.mjs
+    // Keep native textarea layout bounded while retaining the complete unsaved draft.
+    function createPagedEditor(editor, previous, next, label, bar) {
+        let pages = [''], page = 0;
+        const offset = () => pages.slice(0, page).reduce((sum, text) => sum + text.length + 1, 0);
+        const getText = () => { pages[page] = editor.value; return pages.join('\n'); };
+        function refresh() {
+            bar.hidden = pages.length === 1;
+            label.textContent = 'Page ' + (page + 1) + ' of ' + pages.length + '. Edits affect this page; Find, Save and Export use all pages.';
+            previous.disabled = editor.disabled || page === 0;
+            next.disabled = editor.disabled || page === pages.length - 1;
+        }
+        function show(start = 0, end = start) {
+            editor.value = pages[page];
+            editor.setSelectionRange(start, end);
+            editor.scrollTop = 0;
+            refresh();
+        }
+        function setText(text, caret = 0) {
+            pages = []; let lines = [], size = 0;
+            for (const line of text.split('\n')) {
+                if (lines.length && (lines.length >= 1000 || size + line.length + 1 > 65536)) {
+                    pages.push(lines.join('\n')); lines = []; size = 0;
+                }
+                lines.push(line); size += line.length + 1;
+            }
+            pages.push(lines.join('\n')); page = 0;
+            while (page < pages.length - 1 && caret > pages[page].length) { caret -= pages[page].length + 1; page++; }
+            show(caret);
+        }
+        function capture(event) {
+            if (event && event.isComposing) return;
+            if (editor.value.length > 65536 || editor.value.split('\n').length > 1000) {
+                const caret = offset() + editor.selectionEnd;
+                setText(getText(), caret);
+            } else { pages[page] = editor.value; refresh(); }
+        }
+        editor.addEventListener('input', capture);
+        editor.addEventListener('compositionend', capture);
+        previous.addEventListener('click', () => { getText(); page = Math.max(0, page - 1); show(); editor.focus(); });
+        next.addEventListener('click', () => { getText(); page = Math.min(pages.length - 1, page + 1); show(); editor.focus(); });
+        function findNext(query) {
+            const raw = getText(), text = raw.toLowerCase();
+            const start = raw.slice(0, offset() + editor.selectionEnd).toLowerCase().length;
+            query = query.toLowerCase();
+            if (!query) return;
+            let index = text.indexOf(query, start);
+            if (index < 0) index = text.indexOf(query);
+            if (index < 0) return;
+            let end = index + query.length;
+            if (raw.length !== text.length) {
+                let original = 0, folded = 0, mappedStart = 0, mappedEnd = 0;
+                for (const character of raw) {
+                    const nextFolded = folded + character.toLowerCase().length;
+                    if (folded <= index && index < nextFolded) mappedStart = original;
+                    original += character.length;
+                    if (folded < end && end <= nextFolded) { mappedEnd = original; break; }
+                    folded = nextFolded;
+                }
+                index = mappedStart; end = mappedEnd;
+            }
+            const length = end - index;
+            page = 0;
+            while (page < pages.length - 1 && index > pages[page].length) { index -= pages[page].length + 1; page++; }
+            show(index, index + length); editor.focus();
+            editor.scrollTop = editor.value.slice(0, index).split('\n').length * parseFloat(getComputedStyle(editor).lineHeight);
+        }
+        return { getText, setText, findNext, refresh };
+    }
+
+    // storage.mjs
+    function reportIssue(key, message) { issues.set(key, message); scheduleMenu(); updateDialogStatus(); }
+    function clearIssue(key) { if (issues.delete(key))
+        scheduleMenu(); updateDialogStatus(); }
+    function readStored(key, fallback) {
+        try {
+            return GM_getValue(key, fallback);
+        }
+        catch (e) {
+            reportIssue(key, 'Some saved data could not be read. Existing settings were kept; open settings and try again.');
+            return fallback;
+        }
+    }
+    function readSettings(raw) {
+        try {
+            if (!arguments.length) raw = GM_getValue(SETTINGS_KEY, null);
+        }
+        catch (e) {
+            reportIssue(SETTINGS_KEY, 'Saved settings could not be read. The last valid settings were kept. Check userscript storage and try again.');
+            return { value: settings, raw: settingsRaw };
+        }
+        if (raw !== null) {
+            try {
+                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                if (parsed.version !== 1 || !parsed.settings || typeof parsed.settings !== 'object')
+                    throw new Error();
+                const value = Object.assign({}, settings);
+                try { value.local = validateLocalRules(parsed.settings.local); }
+                catch (error) {
+                    value.local = settings.local || validateLocalRules();
+                    reportIssue('local-rules', 'Saved Bluesky rules are invalid. Review the rules and export a backup before saving.');
+                }
+                try { value.backupPlatforms = preservePlatformSettings(parsed.settings.backupPlatforms); }
+                catch (error) { value.backupPlatforms = settings.backupPlatforms || {}; reportIssue('backup-platforms', 'Retained platform settings are invalid. Your active filters were recovered; export a backup before saving to repair this record.'); }
+                try {
+                    value.ai = validateAI(parsed.settings.ai);
+                }
+                catch (e) {
+                    value.ai = Object.assign(Object.assign({}, aiDefaults), { topics: [] });
+                    reportIssue('ai-settings', 'Saved AI settings are invalid. AI is off; review and save them again.');
+                }
+                for (const key of ['filteredTerms', 'manualWhitelistTerms', 'autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
+                    try {
+                        if (key.endsWith('Terms'))
+                            value[key] = normalizeTerms(parsed.settings[key]);
+                        else {
+                            if (typeof parsed.settings[key] !== 'boolean')
+                                throw new Error();
+                            value[key] = parsed.settings[key];
+                        }
+                    }
+                    catch (e) {
+                        reportIssue(key, `The saved ${SETTING_LABELS[key]} field is invalid. Other settings were recovered; its last valid value was kept. Export a backup before correcting it.`);
+                    }
+                }
+                try { validateSharedFilters(value.filteredTerms, value.manualWhitelistTerms); }
+                catch (error) { value.filteredTerms = settings.filteredTerms; value.manualWhitelistTerms = settings.manualWhitelistTerms; reportIssue('settings', error.message + ' Saved data was not overwritten; the last valid filters were kept.'); }
+                try { splitLegacyBluesky(value, parsed.settings.blueskyFilters); }
+                catch (error) {
+                    value.blueskyFilters = settings.blueskyFilters || validateBlueskyFilters({});
+                    reportIssue('account-filters', 'Saved account rules are invalid. Review and save a backup to repair them.');
+                }
+                return { value, raw, quickEdits: readQuickEdits(parsed.quickEdits) };
+            }
+            catch (e) {
+                reportIssue('settings', 'Saved settings could not be read. Export a backup before saving.');
+                if (settingsLoaded)
+                    return { value: settings, raw };
+            }
+        }
+        const value = Object.assign({}, settings);
+        for (const key of ['filteredTerms', 'manualWhitelistTerms']) {
+            try {
+                const stored = readStored(key, '[]');
+                value[key] = normalizeTerms(typeof stored === 'string' ? JSON.parse(stored) : stored);
+            }
+            catch (e) {
+                reportIssue(key, `The saved ${key === 'filteredTerms' ? 'blocklist' : 'allowlist'} is invalid. Its original data has not been overwritten. Restore a backup or correct this list before saving.`);
+            }
+        }
+        for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
+            const stored = readStored(key, false);
+            if (typeof stored === 'boolean')
+                value[key] = stored;
+            else
+                reportIssue(key, `The saved ${SETTING_LABELS[key]} option is invalid. Its previous value was kept.`);
+        }
+        try {
+            const stored = readStored('whitelistedUsers', '[]');
+            const legacy = normalizeTerms(typeof stored === 'string' ? JSON.parse(stored) : stored).map(user => user.startsWith('@') ? user : '@' + user);
+            value.manualWhitelistTerms = normalizeTerms(value.manualWhitelistTerms.concat(legacy));
+        }
+        catch (e) {
+            reportIssue('whitelistedUsers', 'Some legacy allowed accounts could not be read. Their original data has not been overwritten.');
+        }
+        try { validateSharedFilters(value.filteredTerms, value.manualWhitelistTerms); }
+                catch (error) { value.filteredTerms = settings.filteredTerms; value.manualWhitelistTerms = settings.manualWhitelistTerms; reportIssue('settings', error.message + ' Saved data was not overwritten; the last valid filters were kept.'); }
+        return { value: splitLegacyBluesky(value), raw, quickEdits: [] };
+    }
+    const quickLists = ['filteredTerms', 'manualWhitelistTerms'].concat(blueskyFilterKeys);
+    const filterStorageIssues = ['settings', SETTINGS_KEY, 'filteredTerms', 'manualWhitelistTerms', 'autoWhitelistEnabled',
+        'altTextEnforcementEnabled', 'whitelistedUsers', 'ai-settings', 'backup-platforms', 'account-filters', 'local-rules'];
+
+    function getFilterList(value, list) {
+        return blueskyFilterKeys.includes(list) ? value.blueskyFilters[list] : value[list];
+    }
+    function readQuickEdits(edits) {
+        return Array.isArray(edits) ? edits.filter(edit =>
+            edit && typeof edit.id === 'string' && quickLists.includes(edit.list) && edit.until > Date.now() &&
+            Array.isArray(edit.changes) && edit.changes.length > 0 && edit.changes.length <= 8 &&
+            edit.changes.every(change => Array.isArray(change) && typeof change[0] === 'string' &&
+                typeof change[1] === 'boolean' && Number.isInteger(change[2]) && change[2] >= 0 &&
+                (change[3] === undefined || typeof change[3] === 'string'))).slice(-64) : [];
+    }
+    function withFilterSettingsLock(work) {
+        if (!navigator.locks || typeof navigator.locks.request !== 'function')
+            return Promise.reject(new Error('Saving filters requires a browser with Web Locks support.'));
+        return navigator.locks.request('bcm-filter-settings-v1', work);
+    }
+    function currentFilterSnapshot() {
+        return typeof GM !== 'undefined' && GM && typeof GM.getValue === 'function' ?
+            GM.getValue(SETTINGS_KEY, null) : GM_getValue(SETTINGS_KEY, null);
+    }
+    function writeFilterSettings(value, edits) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const snapshot = { version: 1, settings: value };
+            if (edits.length) snapshot.quickEdits = edits;
+            const raw = JSON.stringify(snapshot);
+            if (typeof GM !== 'undefined' && GM && typeof GM.setValue === 'function') yield GM.setValue(SETTINGS_KEY, raw);
+            else yield GM_setValue(SETTINGS_KEY, raw);
+            if ((yield currentFilterSnapshot()) !== raw)
+                throw new Error('Storage verification failed. Export your draft and retry; saved data may be incomplete.');
+        });
+    }
+    function persistFilterChange(list, targets, present, undoID) {
+        return withFilterSettingsLock(() => __awaiter(this, void 0, void 0, function* () {
+            const current = readSettings(yield currentFilterSnapshot());
+            if (!current.quickEdits || filterStorageIssues.some(key => issues.has(key)))
+                throw new Error('Review and repair saved filters in Settings before using quick actions.');
+            const terms = getFilterList(current.value, list), lookup = new Set(terms);
+            let changes;
+            if (undoID) {
+                const edit = current.quickEdits.find(record => record.id === undoID && record.list === list);
+                if (!edit || edit.changes.some(([term, added]) => lookup.has(term) !== added)) return null;
+                changes = edit.changes.map(([term, added, index, following]) => [term, !added, index, following]);
+            } else if (present) {
+                if (!targets.length || targets.some(term => lookup.has(term))) return null;
+                changes = [[targets[0], true, terms.length]];
+            } else {
+                const removed = new Set(targets);
+                changes = [];
+                terms.forEach((term, index) => {
+                    if (removed.has(term)) changes.push([term, false, index, terms[index + 1] || '']);
+                });
+                if (!changes.length) return null;
+            }
+            const changed = new Set(changes.map(change => change[0]));
+            const next = terms.filter(term => !changed.has(term));
+            for (const [term, add, index, following] of changes.slice().reverse()) {
+                if (!add) continue;
+                const neighbor = following ? next.indexOf(following) : -1;
+                next.splice(neighbor < 0 ? index : neighbor, 0, term);
+            }
+            const value = Object.assign({}, current.value);
+            if (blueskyFilterKeys.includes(list)) value.blueskyFilters = Object.assign({}, value.blueskyFilters, { [list]: next });
+            else value[list] = next;
+            const edits = current.quickEdits.filter(edit => edit.list !== list || !edit.changes.some(change => changed.has(change[0])));
+            const id = undoID || Array.from(crypto.getRandomValues(new Uint32Array(4)), part => part.toString(16).padStart(8, '0')).join('');
+            if (!undoID) edits.push({ id, list, changes, until: Date.now() + 600000 });
+            yield writeFilterSettings(validateSettings(value), readQuickEdits(edits));
+            return undoID ? true : id;
+        }));
+    }
+    function saveFilterDraft(baseRaw, value) {
+        return withFilterSettingsLock(() => __awaiter(this, void 0, void 0, function* () {
+            const raw = yield currentFilterSnapshot();
+            if (JSON.stringify(raw) !== JSON.stringify(baseRaw))
+                throw new Error('Settings changed in another tab. Export these edits, then close and reopen settings before saving.');
+            const current = readSettings(raw);
+            const edits = (current.quickEdits || []).filter(edit => edit.changes.every(([term, present]) => getFilterList(value, edit.list).includes(term) === present));
+            yield writeFilterSettings(validateSettings(value), edits);
+        }));
+    }
+    function reloadSavedFilters() {
+        return __awaiter(this, void 0, void 0, function* () {
+            const epoch = ++settingsReloadEpoch;
+            try {
+                const raw = yield currentFilterSnapshot();
+                if (epoch !== settingsReloadEpoch) return;
+                clearIssue(SETTINGS_KEY);
+                if (raw === settingsRaw && settingsLoaded) return;
+                const loaded = readSettings(raw);
+                installSettings(loaded.value);
+                settingsRaw = loaded.raw;
+                settingsLoaded = true;
+                if (configDialog) configDialog.dispatchEvent(new Event('bcm-settings-changed'));
+                yield refreshEnvironment(true);
+            } catch (error) {
+                if (epoch === settingsReloadEpoch)
+                    reportIssue(SETTINGS_KEY, 'Could not reload the saved filters. Check userscript storage and refresh the page.');
+            }
+        });
+    }
+    function initializeSettings() { const loaded = readSettings(); settingsRaw = loaded.raw; installSettings(loaded.value); settingsLoaded = true; }
+
+    // configuration.mjs
+    let currentLocal = localRules(validateLocalRules()), activePatterns = null;
+    function installSettings(value) {
+        const next = validateSettings(value);
+        if (JSON.stringify(next) !== JSON.stringify(settings)) {
+            contextEpoch++;
+            contextInput = "";
+        }
+        settings = next;
+        resetAI();
+        ({ filteredTerms, manualWhitelistTerms, autoWhitelistEnabled, altTextEnforcementEnabled } = settings);
+        if (activePatterns) activePatterns.close();
+        const enabled = orderedRegexRules(settings.local.regexRules);
+        activePatterns = enabled.length ? patternQueue(enabled, 750) : null;
+        clearIssue('regex');
+        currentLocal = localRules(settings.local);
+        blockedAccountSet = new Set(settings.blueskyFilters.blockedAccounts);
+        allowedAccountSet = new Set(settings.blueskyFilters.allowedAccounts);
+        compileTerms(filteredTerms); compileTerms(manualWhitelistTerms);
+    }
+
+    // context.mjs
     function digest(value) {
         return __awaiter(this, void 0, void 0, function* () { const bytes = yield crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)); return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join(''); });
     }
     function rebuildContext() {
-        const value = JSON.stringify([2, settings, currentUserDid, autoWhitelistEnabled ? followReady : true, autoWhitelistEnabled ? [...whitelistedUsers].sort() : []]);
+        const value = JSON.stringify([3, settings, currentUserDid, autoWhitelistEnabled ? followReady : true, autoWhitelistEnabled ? [...whitelistedUsers].sort() : []]);
         if (value === contextInput)
             return contextReady;
         contextInput = value;
@@ -826,6 +1446,77 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             return; decisionContext = context; processedPosts = new WeakMap(); rescanPosts(); });
         return contextReady;
     }
+
+    // ../content-manager-shared/engine.mjs
+    function webAddress(value, site) {
+        try {
+            const url = new URL(value, 'https://' + site + '/');
+            if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hostname === site || url.hostname.endsWith('.' + site)) return null;
+            let path = url.pathname;
+            try { path = decodeURIComponent(path); } catch (error) { /* Keep a malformed path as written. */ }
+            // Omit the query string and fragment, which may contain private tokens.
+            return {address: url.host + path, slug: path.replace(/[-_/]+/g, ' ')};
+        } catch (error) { return null; }
+    }
+
+    function regexFields(data) {
+        const supplied = data.fields || {}, fields = {};
+        for (const key of ['title', 'body', 'url', 'alt', 'subreddit', 'author'])
+            fields[key] = (supplied[key] || []).filter(value => typeof value === 'string' && value);
+        if (!fields.subreddit.length && data.subreddit) fields.subreddit = [data.subreddit];
+        if (!fields.author.length && data.author) fields.author = [data.author];
+        fields.any = [];
+        const seen = new Set();
+        for (const key of ['title', 'body', 'url', 'alt', 'subreddit', 'author']) for (const value of fields[key]) {
+            if (seen.has(value)) continue;
+            seen.add(value);
+            fields.any.push(value);
+        }
+        return fields;
+    }
+
+    // null means no decision. Explicit allows and errors must also suppress optional downstream checks.
+    function decideFilters(data, allowed, accountBlock, entries, blockRules, local, regexQueue, reportIssue) {
+        if (allowed) return { allowed: true };
+        if (accountBlock) return accountBlock;
+        if (blockRules.length) for (const entry of entries) {
+            const hit = matchBlock(entry.text, blockRules, local.exceptions);
+            if (hit) return Object.assign({}, entry.info, hit);
+        }
+        const fieldMatch = checkFields(data, local);
+        if (fieldMatch || !regexQueue) return fieldMatch;
+        const fields = regexFields(data);
+        return regexQueue.run(fields).then(answer => {
+            if (answer.invalid) {
+                const problem = answer.invalid;
+                reportIssue('regex', problem.error + ' in “' + problem.rule.pattern.slice(0, 80) +
+                    '”. ' + (problem.rule.action === 'allow' ? 'The post was left visible.' : 'The invalid match was ignored.') +
+                    ' Edit or remove the pattern in Filters > Regex.');
+            }
+            if (answer.error) {
+                if (answer.error === 'Retired revision') return { failed: true };
+                const pattern = answer.rule && answer.rule.pattern;
+                const shown = pattern && pattern.length > 80 ? pattern.slice(0, 79) + '…' : pattern;
+                const timedOut = answer.error === 'Pattern timeout' || answer.error === 'Pattern worker startup timeout';
+                reportIssue('regex', timedOut ?
+                    'A regular expression timed out. Matching posts were left visible. Check the rule in settings.' :
+                    'A regular expression could not run' + (shown ? ' (“' + shown + '”)' : '') + '. Matching posts were left visible. Check settings for details.');
+                return { failed: true };
+            }
+            if (!answer.match) return answer.invalid ? { failed: true } : null;
+            if (answer.match.action === 'allow') return { allowed: true };
+            const match = answer.match, values = fields[match.field] || [], text = values[answer.slot] || '';
+            let source = match.field, index = answer.slot;
+            if (source === 'any') {
+                source = Object.keys(fields).find(key => key !== 'any' && fields[key].indexOf(text) !== -1) || 'any';
+                index = fields[source].indexOf(text);
+            }
+            return { source, scoped: true, index, regex: true, ruleId: match.id, rule: match.pattern,
+                trigger: text.slice(answer.start, answer.end), start: answer.start, end: answer.end };
+        });
+    }
+
+    // bluesky.mjs
     /*** POST IDENTITY & CONTENT ***/
     function parsePostURL(href) {
         try {
@@ -1016,25 +1707,178 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         }
         return { identity, author, authorIds, text: texts.join(' '), images, names, labels, general: parts.join(' ').replace(/\s+/g, ' ').trim() };
     }
-    function isWhitelisted(post, data = getPostData(post)) { return (data.authorIds || [data.author]).some(author => whitelistedUsers.has(author) || allowedAccountSet.has(author)); }
-    function decidePost(post, data) {
-        if (isWhitelisted(post, data))
-            return null;
-        const combined = [data.general, data.text, data.names, data.labels, ...data.images.map(img => img.text)].join(' ');
-        if (regexMatchAny(combined, allowedKeywordTerms))
-            return null;
-        const account = (data.authorIds || [data.author]).find(author => blockedAccountSet.has(author));
-        if (account) return { reason: 'Blocked account', keyword: account };
-        if (altTextEnforcementEnabled && data.images.some(img => img.required && !img.alt.trim()))
-            return { reason: 'Alt-text enforcement', keyword: 'missing alt-text' };
-        const fields = data.images.map(img => [img.text, 'Alt-text keyword']).concat([[data.names, 'Author name'], [data.text, 'Post text'], [data.labels, 'ARIA/TITLE attribute'], [data.general, 'General content']]);
-        for (const [text, reason] of fields) {
-            const keyword = regexMatchAny(text, filteredTerms);
-            if (keyword)
-                return { reason, keyword };
+
+    // Keep local pattern evidence separate from AI snapshots and Keep identifiers.
+    function blueskyFields(post, data) {
+        const fields = { title: [], body: [], url: [], alt: [], author: (data.authorIds || [data.author]).filter(Boolean) };
+        const bodies = new Set();
+        for (const node of post.querySelectorAll('[data-testid="postText"], [data-word-wrap]')) {
+            if (isControl(node)) continue;
+            const body = node.matches('[data-testid="postText"]') ? node : postTextSurface(node, post);
+            if (!body || bodies.has(body) || (!body.matches('[data-testid="postText"]') && body.querySelector('[data-testid="postText"]'))) continue;
+            bodies.add(body);
+            const value = (body.textContent || '').trim();
+            if (value) fields.body.push(value);
         }
-        return null;
+        for (const link of post.querySelectorAll('a[href]')) {
+            if (isControl(link) || link.closest('[data-testid="avatar"]')) continue;
+            const url = webAddress(link.getAttribute('href'), 'bsky.app');
+            if (!url) continue;
+            fields.url.push(url.address);
+            if (postTextSurface(link, post)) continue;
+            // The web client currently gives the preview card a label but its title has no test ID.
+            // Restrict the fallback to the first line above a card description or source footer.
+            let title = link.querySelector('[data-testid="externalLinkTitle"], [data-testid="externalEmbedTitle"], [data-testid="linkCardTitle"]');
+            if (!title && link.hasAttribute('aria-label')) {
+                const line = link.querySelector(':scope > div > div:last-child > div:first-child > div[dir]:first-child');
+                if (line && (line.nextElementSibling || line.parentElement.nextElementSibling)) title = line;
+            }
+            const value = (title && !isControl(title) ? title.textContent : link.getAttribute('title') || '').trim();
+            if (value && !/https?:\/\//i.test(value) && value !== url.address) fields.title.push(value);
+        }
+        for (const img of data.images) if (img.text.trim()) fields.alt.push(img.text.trim());
+        return fields;
     }
+
+    // decisions.mjs
+    // Compiled lists are immutable for a settings revision. Discarded drafts can be collected.
+    const compiledLists = new WeakMap();
+    function compileTerms(terms) {
+        if (!compiledLists.has(terms)) compiledLists.set(terms, compileRules(terms));
+        return compiledLists.get(terms);
+    }
+    function regexMatchAny(text, terms) {
+        const hit = text && terms.length && matchBlock(text, compileTerms(terms));
+        return hit ? hit.rule : null;
+    }
+    function isWhitelisted(post, data = getPostData(post)) {
+        return (data.authorIds || [data.author]).some(author => whitelistedUsers.has(author) || allowedAccountSet.has(author));
+    }
+    function blueskyEntries(data) {
+        return data.images.map(img => [img.text, 'Alt-text keyword']).concat([
+            [data.names, 'Author name'], [data.text, 'Post text'],
+            [data.labels, 'ARIA/TITLE attribute'], [data.general, 'General content']
+        ]).map(pair => ({ text: pair[0] || '', info: { reason: pair[1] } }));
+    }
+    function blueskyDecision(post, data, fields) {
+        const account = (data.authorIds || [data.author]).find(author => blockedAccountSet.has(author));
+        const missing = altTextEnforcementEnabled && data.images.some(img => img.required && !img.alt.trim());
+        const block = account ? { reason: 'Blocked account', keyword: account } :
+            missing ? { reason: 'Alt-text enforcement', keyword: 'missing alt-text' } : null;
+        const outcome = decideFilters({fields}, aiAllowed(post, data), block, blueskyEntries(data),
+            compileTerms(filteredTerms), currentLocal, activePatterns, reportIssue);
+        function explain(hit) {
+            if (!hit || hit.allowed || hit.failed || hit.keyword) return hit;
+            if (!hit.scoped) return { reason: hit.reason, keyword: hit.rule };
+            const text = fields[hit.source][hit.index];
+            const evidence = { before: text.slice(Math.max(0, hit.start - 55), hit.start),
+                match: text.slice(hit.start, hit.end), after: text.slice(hit.end, hit.end + 55) };
+            return { reason: regexFieldLabels[hit.source], keyword: hit.rule, source: hit.source,
+                regex: !!hit.regex, rule: hit.rule, evidence };
+        }
+        return outcome && outcome.then ? outcome.then(explain) : explain(outcome);
+    }
+
+    // ../content-manager-shared/preview.mjs
+    function createPatternPreview(onResult) {
+        let previewToken = 0, pending = null;
+        function cancel() {
+            previewToken++;
+            if (pending) pending.close();
+            pending = null;
+        }
+        function run(rules, fields, result) {
+            const token = previewToken;
+            const regexRules = orderedRegexRules(rules);
+            if (!regexRules.length) {
+                result.dataset.blocked = 'false';
+                result.dataset.error = 'false';
+                result.textContent = 'No rule matches this sample.';
+                return;
+            }
+            result.dataset.blocked = 'false';
+            result.dataset.error = 'false';
+            result.textContent = 'Checking regular expressions…';
+            const queue = pending = patternQueue(regexRules, 750);
+            queue.run(fields).then(answer => {
+                if (token !== previewToken) return;
+                queue.close();
+                pending = null;
+                if (!result.isConnected) return;
+                if (answer.invalid && !answer.match) answer = answer.invalid;
+                if (answer && answer.error) {
+                    result.dataset.blocked = 'false';
+                    result.dataset.error = 'true';
+                    result.textContent = 'Could not test this rule. ' + answer.error +
+                        (answer.rule ? ' “' + answer.rule.pattern + '”' : '');
+                    if (onResult) onResult();
+                    return;
+                }
+                const match = answer && answer.match;
+                result.dataset.blocked = String(Boolean(match && match.action === 'block'));
+                result.dataset.error = 'false';
+                result.textContent = match ? (match.action === 'allow' ? 'Allowed by regex “' : 'Blocked by regex “') +
+                    match.pattern + '”.' : 'No rule matches this sample.';
+                if (onResult) onResult();
+            }).catch(error => {
+                if (token !== previewToken || !result.isConnected) return;
+                result.dataset.blocked = 'false';
+                result.dataset.error = 'true';
+                result.textContent = 'Could not test this rule. ' + error.message;
+            });
+        }
+        return { run, cancel };
+    }
+
+    // preview.mjs
+    function createBlueskyPreview(find, readDraft, onResult) {
+        const preview = createPatternPreview(onResult);
+        function renderPreview() {
+            preview.cancel();
+            const field = find('bcm-preview-field').value;
+            const value = find('bcm-preview').value.trim(), result = find('bcm-preview-result');
+            result.hidden = !value;
+            result.dataset.blocked = result.dataset.error = 'false';
+            if (!value) return;
+            try {
+                const draft = readDraft(), options = draft.blueskyFilters;
+                const fields = { title: [], body: [], url: [], author: [], alt: [] };
+                let general = value;
+                if (field === 'author') {
+                    fields.author.push(normalizeUsername('@' + value.replace(/^@/, '')));
+                    general = fields.author[0];
+                } else if (field === 'url' && /^[a-z][a-z0-9+.-]*:/i.test(value)) {
+                    const link = webAddress(value, 'bsky.app');
+                    if (!link) {
+                        result.textContent = 'Only external web links are checked.';
+                        return;
+                    }
+                    fields.url.push(link.address);
+                    general = link.slug;
+                } else fields[field].push(value);
+                const name = fields.author[0];
+                const allowed = name && (options.allowedAccounts.includes(name) ||
+                    (draft.autoWhitelistEnabled && whitelistedUsers.has(name))) ? name : regexMatchAny(general, draft.manualWhitelistTerms);
+                const account = name && options.blockedAccounts.includes(name) ? { rule: name } : null;
+                const hit = decideFilters({fields}, allowed, account, [{text:general}], compileTerms(draft.filteredTerms),
+                    localRules(draft.local), null);
+                if (hit) {
+                    result.dataset.blocked = String(!allowed);
+                    result.textContent = allowed ? 'Allowed by “' + allowed + '”.' :
+                        'Blocked by “' + hit.rule + '”' + (hit.scoped ? ' in this field.' : '.');
+                    return;
+                }
+                preview.run(draft.local.regexRules, regexFields({fields}), result);
+            } catch (error) {
+                result.dataset.error = 'true';
+                result.textContent = 'Could not test this rule. ' + error.message;
+            }
+        }
+        renderPreview.cancel = preview.cancel;
+        return renderPreview;
+    }
+
+    // feed.mjs
     function shouldProcessPage() { return !location.pathname.startsWith('/notifications'); }
     function recordBlockedPost(post, data, decision) {
         var _a, _b;
@@ -1046,12 +1890,18 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         blockedPosts.set(id, Object.assign(Object.assign({ id, url: ((_b = data.identity) === null || _b === void 0 ? void 0 : _b.url) || '', author: data.author || '[Unknown author]', excerpt: excerpt.length > 240 ? excerpt.slice(0, 240) + '…' : excerpt }, decision), { authorIds: data.authorIds, timestamp: (previous === null || previous === void 0 ? void 0 : previous.timestamp) || new Date().toLocaleTimeString() }));
         scheduleMenu();
     }
+    function postInput(data, fields) {
+        return JSON.stringify([data.author, data.authorIds, data.identity && data.identity.url,
+            data.text, data.names, data.labels, data.general, data.images, fields]);
+    }
+    function cancelPostAI(post) {
+        aiJobs.delete(post);
+        clearAIPanel(post);
+    }
     function processPost(post) {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a;
             const container = getPostContainer(post);
-            if (!container || !container.isConnected)
-                return;
+            if (!container || !container.isConnected) return;
             const epoch = contextEpoch;
             yield contextReady;
             if (epoch !== contextEpoch) {
@@ -1060,39 +1910,53 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             }
             if (!shouldProcessPage() || (autoWhitelistEnabled && !followReady)) {
                 container.classList.remove('bcm-filtered');
-                clearAIPanel(container);
+                processedPosts.delete(container);
+                postRuns.delete(container);
+                cancelPostAI(container);
                 return;
             }
-            const context = decisionContext, data = getPostData(container), input = JSON.stringify([data.author, data.authorIds, (_a = data.identity) === null || _a === void 0 ? void 0 : _a.url, data.text, data.names, data.labels, data.general, data.images]), previous = processedPosts.get(container);
-            if ((previous === null || previous === void 0 ? void 0 : previous.input) === input && previous.context === context) {
+            const context = decisionContext, data = getPostData(container), fields = blueskyFields(container, data);
+            const input = postInput(data, fields), previous = processedPosts.get(container);
+            if (previous && previous.input === input && previous.context === context) {
                 container.classList.toggle('bcm-filtered', !!previous.decision);
-                if (!previous.decision)
-                    void scheduleAI(container, data, context);
+                if (previous.eligible) void scheduleAI(container, data, context);
                 return;
             }
-            clearAIPanel(container);
-            const run = (postRuns.get(container) || 0) + 1;
+            // A recycled feed node must never inherit the previous post's block or AI job.
+            processedPosts.delete(container);
+            container.classList.remove('bcm-filtered');
+            cancelPostAI(container);
+            const run = {};
             postRuns.set(container, run);
+            const stale = () => postRuns.get(container) !== run || epoch !== contextEpoch ||
+                context !== decisionContext || !container.isConnected || !shouldProcessPage();
             const fingerprint = data.identity ? yield digest(input) : '';
-            if (postRuns.get(container) !== run || epoch !== contextEpoch || context !== decisionContext || !container.isConnected)
-                return;
-            const key = data.identity ? `${context}|${data.identity.url}` : '', cached = key && blockedCache.get(key);
-            const decision = (cached === null || cached === void 0 ? void 0 : cached.fingerprint) === fingerprint && Date.now() - cached.at < CACHE_AGE ? { reason: cached.reason, keyword: cached.keyword } : decidePost(container, data);
-            processedPosts.set(container, { input, context, decision });
+            if (stale()) return;
+            const key = data.identity ? context + '|' + data.identity.url : '', cached = key && blockedCache.get(key);
+            const reused = cached && cached.fingerprint === fingerprint && Date.now() - cached.at < CACHE_AGE;
+            const hit = reused ? { reason: cached.reason, keyword: cached.keyword } : yield blueskyDecision(container, data, fields);
+            if (stale()) return;
+            if (data.identity || activePatterns) {
+                const fresh = getPostData(container);
+                if (postInput(fresh, blueskyFields(container, fresh)) !== input) {
+                    enqueuePost(container);
+                    return;
+                }
+            }
+            const decision = hit && !hit.allowed && !hit.failed ? hit : null;
+            if (!hit || !hit.failed) processedPosts.set(container, { input, context, decision, eligible: !hit });
             container.classList.toggle('bcm-filtered', !!decision);
             if (decision) {
                 recordBlockedPost(container, data, decision);
-                if (key && (!cached || cached.fingerprint !== fingerprint))
-                    rememberDecision(key, Object.assign(Object.assign({ fingerprint }, decision), { at: Date.now() }));
-            }
-            else if (cached)
-                blockedCache.delete(key);
-            if (decision)
-                clearAIPanel(container);
-            else
-                void scheduleAI(container, data, context);
+                // Evidence and regex patterns stay in session history only.
+                if (key && !reused && !decision.evidence)
+                    rememberDecision(key, { fingerprint, reason: decision.reason, keyword: decision.keyword, at: Date.now() });
+            } else if (cached) blockedCache.delete(key);
+            if (!hit) void scheduleAI(container, data, context);
         });
     }
+
+    // cache.mjs
     /*** PERSISTENT DECISIONS ***/
     function cacheEntries(value) {
         const parsed = typeof value === 'string' ? JSON.parse(value) : value;
@@ -1145,6 +2009,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             failed();
         }
     }
+
+    // observer.mjs
     /*** OBSERVE + ROUTE WATCH ***/
     function enqueuePost(post) { if (!(post === null || post === void 0 ? void 0 : post.isConnected))
         return; pendingPosts.add(post); if (!queueTimer && !flushing)
@@ -1199,7 +2065,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             for (const node of mutation.addedNodes)
                 collectPosts(node);
         } });
-        observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['alt', 'aria-label', 'aria-hidden', 'title', 'src', 'srcset', 'poster', 'href', 'role', 'data-testid', 'width', 'height'] });
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['alt', 'aria-label', 'aria-hidden', 'title', 'src', 'srcset', 'poster', 'href', 'role', 'data-word-wrap', 'data-testid', 'width', 'height'] });
         document.addEventListener('load', event => { var _a; if (((_a = event.target) === null || _a === void 0 ? void 0 : _a.tagName) === 'IMG') {
             const post = getPostContainer(event.target);
             if (post)
@@ -1207,6 +2073,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         } }, true);
         return observer;
     }
+
+    // follows.mjs
     /*** ACTIVE ACCOUNT & PUBLIC FOLLOWS ***/
     function getActiveAccount(value) { var _a; const account = (_a = value === null || value === void 0 ? void 0 : value.session) === null || _a === void 0 ? void 0 : _a.currentAccount, did = typeof account === 'string' ? account : account === null || account === void 0 ? void 0 : account.did; return typeof did === 'string' && /^did:[a-z]+:[^\s]+$/.test(did) ? did : ''; }
     function readSiteState() { try {
@@ -1335,6 +2203,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         });
     }
     function theme() { const mode = readSiteState().colorMode; return mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; }
+
+    // menu.mjs
     /*** MENU UI ***/
     function scheduleMenu() { if (!menuTimer)
         menuTimer = setTimeout(updateMenuCommand, 100); }
@@ -1366,6 +2236,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     function element(tag, className, text) { const node = document.createElement(tag); if (className)
         node.className = className; if (text !== undefined)
         node.textContent = text; return node; }
+
+    // quick-actions.mjs
     let quickMenu = null, quickAnchor = null, quickFeedback = null;
     function selectedPostKeyword(post, target, selection) {
         if (!selection || selection.isCollapsed || selection.rangeCount !== 1) return '';
@@ -1406,6 +2278,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             quickFeedback.dataset.bcmUi = '';
             parent.append(quickFeedback);
         }
+        quickFeedback.dataset.bcmTheme = theme();
         const container = quickFeedback, entry = element('div'), status = element('span', '', message);
         status.setAttribute('role', 'status');
         entry.append(status);
@@ -1430,6 +2303,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     function openQuickMenu(targets, x, y, anchor) {
         closeQuickMenu(false);
         const menu = quickMenu = element('div', 'bcm-quick-menu');
+        menu.dataset.bcmTheme = theme();
         quickAnchor = anchor;
         menu.dataset.bcmUi = '';
         menu.setAttribute('role', 'group');
@@ -1518,6 +2392,183 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         }, { capture: true, passive: true });
         window.addEventListener('resize', () => closeQuickMenu(false));
     }
+
+    // settings-markup.mjs
+    const blueskyFilterEditors = [
+        ['blocklist', 'block', 'Keywords', 'Block one word or phrase per line. Single words also match regular plurals.'],
+        ['accounts', 'accounts', 'Accounts', 'Block one account per line. Enter a handle or a DID.'],
+        ['allowlist', 'allow', 'Allowlist', 'Allow posts with matching words or phrases. Use @handle or a DID to allow an account. Add a backslash before a literal @ or did: prefix.'],
+        ['exceptions', 'exceptions', 'Exceptions', 'Ignore a blocked word inside one phrase. Enter <code>crane | paper crane</code> to allow that phrase. Other matches still block the post.'],
+        ['fields', 'fields', 'Specific fields', 'Block a phrase in one field. Use one rule per line. Try <code>body | spoilers</code> for post text, <code>title | race results</code> for a link preview, <code>url | example.com</code> for a link or <code>alt | orchid</code> for an image description.']
+    ];
+
+    function blueskySettingsMarkup() {
+        // Static markup only; all saved values and post text use value/textContent.
+        return `
+        <div class="bcm-shell">
+            <div class="bcm-rail">
+                <h2 id="bcm-title" tabindex="-1">
+                    <svg aria-hidden="true" viewBox="0 0 40 40" width="40" height="40">
+                        <rect width="40" height="40" rx="11" fill="#155c99"/>
+                        <path fill="#fff" d="M8 10h24v13a6 6 0 0 1-6 6h-9l-6 4v-5a6 6 0 0 1-3-5Z"/>
+                        <path d="M13 16h14m-11 4h8m-5 4h2" fill="none" stroke="#155c99" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                    <span>Bluesky Content Manager</span>
+                </h2>
+                <div class="bcm-nav" id="bcm-settings-tabs" role="tablist" aria-label="Settings sections">
+                    <button id="bcm-tab-filters" data-bcm-tab="filters" type="button" role="tab" aria-selected="true" aria-controls="bcm-panel-filters"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>Filters</button>
+                    <button id="bcm-tab-ai" data-bcm-tab="ai" type="button" role="tab" aria-selected="false" aria-controls="bcm-panel-ai" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9Z"/></svg>AI filtering</button>
+                    <button id="bcm-tab-history" data-bcm-tab="history" type="button" role="tab" aria-selected="false" aria-controls="bcm-panel-history" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3.4 10a9 9 0 1 1 1.2 7M12 7v5l3 2"/></svg>History</button>
+                    <button id="bcm-tab-backup" data-bcm-tab="backup" type="button" role="tab" aria-selected="false" aria-controls="bcm-panel-backup" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Backups &amp; reset</button>
+                </div>
+                <svg class="bcm-peaks" aria-hidden="true" viewBox="0 0 240 216">
+                    <circle cx="165" cy="68" r="36" fill="var(--bcm-sun)"/>
+                    <path fill="var(--bcm-cloud)" d="M24 59a16 16 0 0 1 17-13 25 25 0 0 1 46 4 13 13 0 0 1 14 9Zm111 21a13 13 0 0 1 16-10 20 20 0 0 1 37 3 12 12 0 0 1 15 7Z"/>
+                    <path fill="var(--bcm-far)" d="M0 133 60 77l47 46 26-24 19 13 41-27 47 33v98H0Z"/>
+                    <path fill="var(--bcm-mid)" d="m0 100 51 36 31-18 14 6 21-24 64 58 59-36v94H0Z"/>
+                    <path fill="var(--bcm-near)" d="m0 132 53 28 30-10 22 8 36-23 47-13 52-29v123H0Z"/>
+                    <path fill="var(--bcm-ridge)" d="M0 156q42 3 89 30 36 21 80-1l21-9 15-5 35-22v67H0Z"/>
+                </svg>
+            </div>
+            <div class="bcm-workspace">
+            <div class="bcm-body">
+                <p id="bcm-errors" class="bcm-status bcm-info" role="alert" data-error="true" hidden></p>
+                <section id="bcm-panel-filters" role="tabpanel" aria-labelledby="bcm-tab-filters">
+                    <h3 class="bcm-title">Filters</h3>
+                    <div class="bcm-row bcm-list-tabs" role="tablist" id="bcm-filter-tabs" aria-label="Filter lists">
+                        ${blueskyFilterEditors.map(([key, prefix, label], index) => `<button type="button" role="tab" id="bcm-filter-tab-${prefix}" aria-controls="bcm-filter-panel-${prefix}" aria-selected="${index === 0}" tabindex="${index ? -1 : 0}">${label}</button>`).join('')}
+                        <button type="button" role="tab" id="bcm-filter-tab-regex" aria-controls="bcm-filter-panel-regex" aria-selected="false" tabindex="-1">Regex</button>
+                    </div>
+                    ${blueskyFilterEditors.map(([key, prefix, label, help], index) => `
+                        <div class="bcm-editor" role="tabpanel" id="bcm-filter-panel-${prefix}" aria-labelledby="bcm-filter-tab-${prefix}" ${index ? 'hidden' : ''}>
+                            <div class="bcm-field-title"><label for="bcm-${key}">${label}</label><span class="bcm-help" id="bcm-${prefix}-count" aria-live="polite"></span></div>
+                            <p class="bcm-help" id="bcm-${prefix}-help">${help}</p>
+                            <textarea id="bcm-${key}" data-bcm-draft spellcheck="false" aria-describedby="bcm-${prefix}-help bcm-${prefix}-count bcm-${key}-page"></textarea>
+                            <div id="bcm-${key}-pages" class="bcm-pager bcm-editor-pages" hidden><button id="bcm-${key}-previous-page" type="button">Previous page</button><span id="bcm-${key}-page" class="bcm-help" role="status"></span><button id="bcm-${key}-next-page" type="button">Next page</button></div>
+                            <div class="bcm-find"><input type="search" id="bcm-${prefix}-find" aria-label="Find in ${label.toLowerCase()}" placeholder="Find in ${label.toLowerCase()}"><button type="button" id="bcm-${prefix}-next">Next match</button></div>
+                        </div>`).join('')}
+                    <div class="bcm-editor" role="tabpanel" id="bcm-filter-panel-regex" aria-labelledby="bcm-filter-tab-regex" hidden>
+                        <div class="bcm-field-title"><h3>Regular expressions</h3><span class="bcm-help" id="bcm-regex-count" aria-live="polite"></span></div>
+                        <p class="bcm-help" id="bcm-regex-help">Enter a pattern without slashes. New patterns start disabled. Every pattern must match at least one character. Allow patterns take priority over block patterns. Use <strong>Test a rule</strong> below to try enabled patterns.</p>
+                        <div class="bcm-row bcm-regex-toolbar"><button type="button" id="bcm-regex-add">Add pattern</button></div>
+                        <div id="bcm-regex-rules" class="bcm-regex-rules" aria-describedby="bcm-regex-help"></div>
+                    </div>
+                    <div class="bcm-group">
+                        <div class="bcm-field-title"><h3><label for="bcm-preview">Test a rule</label></h3><select id="bcm-preview-field" aria-label="Sample field"><option value="body">Post text</option><option value="title">Link preview title</option><option value="url">Link</option><option value="alt">Image description</option><option value="author">Author</option></select></div>
+                        <p class="bcm-help" id="bcm-preview-help">Test one field against your draft rules. AI and missing alt text are skipped.</p>
+                        <input type="text" id="bcm-preview" aria-describedby="bcm-preview-help" placeholder="Enter sample text">
+                        <p id="bcm-preview-result" class="bcm-status bcm-result" role="status" hidden></p>
+                    </div>
+                    <div class="bcm-group">
+                        <h3>Bluesky filtering options</h3>
+                        <label class="bcm-check"><input type="checkbox" id="bcm-alt" data-bcm-draft> Hide posts with images missing alt text</label>
+                        <label class="bcm-check"><input type="checkbox" id="bcm-follows" data-bcm-draft> Allow posts from followed accounts</label>
+                        <div class="bcm-row"><p id="bcm-follow-status" class="bcm-status" role="status"></p><button type="button" id="bcm-follow-retry">Refresh followed accounts</button></div>
+                    </div>
+                </section>
+                <section id="bcm-panel-ai" role="tabpanel" aria-labelledby="bcm-tab-ai" hidden></section>
+                <section id="bcm-panel-history" role="tabpanel" aria-labelledby="bcm-tab-history" hidden>
+                    <div class="bcm-field-title"><h3 class="bcm-title">History</h3><span class="bcm-help">This page session</span></div>
+                    <div class="bcm-row bcm-history-tabs" id="bcm-history-tabs" role="tablist" aria-label="History views">
+                        <button id="bcm-history-blocked-tab" type="button" role="tab" aria-selected="true" aria-controls="bcm-history-blocked-panel">Blocked posts</button>
+                        <button id="bcm-history-ai-tab" type="button" role="tab" aria-selected="false" aria-controls="bcm-history-ai-panel" tabindex="-1">AI matches</button>
+                    </div>
+                    <div id="bcm-history-blocked-panel" role="tabpanel" aria-labelledby="bcm-history-blocked-tab">
+                        <label for="bcm-history-search" id="bcm-history-title">Search blocked posts</label>
+                        <input type="search" id="bcm-history-search" placeholder="Post excerpt, author, or reason">
+                        <ul id="bcm-history" class="bcm-history"></ul>
+                        <div class="bcm-pager"><button type="button" id="bcm-history-prev">Previous</button><span id="bcm-history-page" class="bcm-help" role="status"></span><button type="button" id="bcm-history-next">Next</button></div>
+                    </div>
+                    <div id="bcm-history-ai-panel" role="tabpanel" aria-labelledby="bcm-history-ai-tab" tabindex="0" hidden>
+                        <p class="bcm-help">Preview labels the post. Hide removes it from the feed.</p>
+                        <ul class="bcm-history" id="bcm-ai-history"></ul>
+                    </div>
+                    <p class="bcm-help">History clears when the page reloads.</p>
+                </section>
+                <section id="bcm-panel-backup" role="tabpanel" aria-labelledby="bcm-tab-backup" hidden>
+                    <h3 class="bcm-title">Backups &amp; reset</h3>
+                    <p class="bcm-help">Exports include draft lists and AI preferences and exclude your API key. Review imports before saving.</p>
+                    <div class="bcm-row"><button type="button" id="bcm-export">Export settings</button><button type="button" id="bcm-import">Import settings</button><input type="file" id="bcm-import-file" accept="application/json,.json" hidden></div>
+                    <div class="bcm-group">
+                        <h3>Reset remembered decisions</h3>
+                        <p id="bcm-cache-status" class="bcm-help"></p>
+                        <div class="bcm-row"><button type="button" id="bcm-clear-cache">Clear remembered blocks</button><button type="button" id="bcm-ai-clear">Clear AI memory and Keep overrides</button></div>
+                    </div>
+                </section>
+            </div>
+            <footer class="bcm-actions">
+                <p id="bcm-save-status" class="bcm-status" role="status" aria-live="polite"></p>
+                <div class="bcm-row"><button type="button" id="bcm-cancel">Close</button><button type="button" id="bcm-save" class="bcm-primary">Save changes</button></div>
+            </footer>
+            </div>
+        </div>`;
+    }
+
+    // history.mjs
+    function createBlueskyHistory(find, busy) {
+        let page = 0;
+        function evidenceText(row) {
+            const evidence = row.evidence;
+            if (typeof evidence === 'string') return evidence;
+            return evidence ? [evidence.before, evidence.match, evidence.after].join('') : '';
+        }
+        function renderHistory() {
+            const query = find('bcm-history-search').value.trim().toLowerCase(), rows = [...blockedPosts.values()].reverse().filter(row => !query || [row.excerpt, row.author, row.reason, row.keyword, row.rule, row.source, evidenceText(row)].join(' ').toLowerCase().includes(query)), pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+            page = Math.min(page, pages - 1);
+            const list = find('bcm-history');
+            list.replaceChildren();
+            find('bcm-history-title').textContent = `Blocked posts this session (${blockedPosts.size.toLocaleString()})`;
+            if (!rows.length)
+                list.append(element('li', 'bcm-help', query ? 'No blocked posts match this search.' : 'No posts have been blocked this session. New blocks will appear here.'));
+            for (const row of rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)) {
+                const item = element('li');
+                if (row.url) {
+                    const link = element('a', '', row.author);
+                    link.href = row.url;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.setAttribute('aria-label', `Open blocked post by ${row.author}`);
+                    item.append(link);
+                }
+                else
+                    item.append(element('span', '', row.author));
+                const source = row.source && regexFieldLabels[row.source] || row.source || '';
+                const reason = row.regex ? 'Regex' + (source ? ' · ' + source : '') : row.reason;
+                const evidence = row.evidence;
+                const marked = evidence && typeof evidence === 'object' && evidence.match;
+                if (!marked || evidenceText(row) !== row.excerpt) item.append(element('p', '', row.excerpt));
+                if (marked) {
+                    const example = element('p', 'bcm-evidence');
+                    example.append(evidence.before || '', element('mark', '', evidence.match), evidence.after || '');
+                    item.append(example);
+                }
+                item.append(element('p', 'bcm-help', 'Blocked by “' + (row.rule || row.keyword) + '” · ' + reason + ' · ' + row.timestamp));
+                if (typeof evidence === 'string' && evidence)
+                    item.append(element('p', 'bcm-help', 'AI decision: ' + evidence));
+                const keyword = !row.regex && ['Alt-text keyword', 'Author name', 'Post text', 'ARIA/TITLE attribute', 'General content'].includes(row.reason) ? row.keyword : '';
+                const targets = quickTargets(row.authorIds || [row.author], keyword);
+                if (targets.length) {
+                    const actions = element('button', '', 'Post filters');
+                    actions.type = 'button';
+                    actions.addEventListener('click', () => {
+                        const rect = actions.getBoundingClientRect();
+                        openQuickMenu(targets, rect.left, rect.bottom, actions);
+                    });
+                    item.append(actions);
+                }
+                list.append(item);
+            }
+            find('bcm-history-page').textContent = `${rows.length.toLocaleString()} matching post${rows.length === 1 ? '' : 's'} · Page ${page + 1} of ${pages}`;
+            find('bcm-history-prev').disabled = busy() || page === 0;
+            find('bcm-history-next').disabled = busy() || page >= pages - 1;
+        }
+        find('bcm-history-search').addEventListener('input', () => { page = 0; renderHistory(); });
+        find('bcm-history-prev').addEventListener('click', () => { page--; renderHistory(); });
+        find('bcm-history-next').addEventListener('click', () => { page++; renderHistory(); });
+        return renderHistory;
+    }
+
+    // settings.mjs
     function showConfigUI() {
         return __awaiter(this, void 0, void 0, function* () { if (configDialog) {
             if (configDialog.open)
@@ -1550,99 +2601,24 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         dialog.dataset.bcmUi = '';
         dialog.dataset.bcmTheme = theme();
         dialog.setAttribute('aria-labelledby', 'bcm-title');
-        // Only static markup belongs here. Post content and saved values use textContent/value.
-        dialog.innerHTML = `
-            <div class="bcm-shell">
-                <header class="bcm-head">
-                    <div><p>Bluesky Content Manager</p><h2 id="bcm-title" tabindex="-1">Settings</h2></div>
-                </header>
-                <div class="bcm-nav" id="bcm-settings-tabs" role="tablist" aria-label="Settings sections">
-                    <button id="bcm-tab-filters" data-bcm-tab="filters" type="button" role="tab" aria-selected="true" aria-controls="bcm-panel-filters">Filters</button>
-                    <button id="bcm-tab-ai" data-bcm-tab="ai" type="button" role="tab" aria-selected="false" aria-controls="bcm-panel-ai" tabindex="-1">AI filtering</button>
-                    <button id="bcm-tab-history" data-bcm-tab="history" type="button" role="tab" aria-selected="false" aria-controls="bcm-panel-history" tabindex="-1">History</button>
-                    <button id="bcm-tab-backup" data-bcm-tab="backup" type="button" role="tab" aria-selected="false" aria-controls="bcm-panel-backup" tabindex="-1">Backups &amp; reset</button>
-                </div>
-                <div class="bcm-body">
-                    <p id="bcm-errors" class="bcm-status bcm-info" role="alert" data-error="true" hidden></p>
-                    <section id="bcm-panel-filters" role="tabpanel" aria-labelledby="bcm-tab-filters">
-                        <div class="bcm-editors">
-                            <div class="bcm-editor">
-                                <div class="bcm-field-title"><label for="bcm-blocklist">Blocked keywords</label><span class="bcm-help" id="bcm-block-count" aria-live="polite"></span></div>
-                                <p class="bcm-help" id="bcm-block-help">One keyword or phrase per line.</p>
-                                <textarea id="bcm-blocklist" data-bcm-draft spellcheck="false" aria-describedby="bcm-block-help bcm-block-count bcm-blocklist-page"></textarea>
-                                <div id="bcm-blocklist-pages" class="bcm-pager bcm-editor-pages" hidden><button id="bcm-blocklist-previous-page" type="button" aria-label="Previous page of blocklist">Previous page</button><span id="bcm-blocklist-page" class="bcm-help" role="status"></span><button id="bcm-blocklist-next-page" type="button" aria-label="Next page of blocklist">Next page</button></div>
-                                <div class="bcm-find"><input type="search" id="bcm-block-find" aria-label="Find in blocklist" placeholder="Find in blocklist"><button type="button" id="bcm-block-next">Next match</button></div>
-                            </div>
-                            <div class="bcm-editor">
-                                <div class="bcm-field-title"><label for="bcm-accounts">Blocked accounts</label><span class="bcm-help" id="bcm-accounts-count" aria-live="polite"></span></div>
-                                <p class="bcm-help" id="bcm-accounts-help">One handle or DID per line.</p>
-                                <textarea id="bcm-accounts" data-bcm-draft spellcheck="false" aria-describedby="bcm-accounts-help bcm-accounts-count bcm-accounts-page"></textarea>
-                                <div id="bcm-accounts-pages" class="bcm-pager bcm-editor-pages" hidden><button id="bcm-accounts-previous-page" type="button">Previous page</button><span id="bcm-accounts-page" class="bcm-help" role="status"></span><button id="bcm-accounts-next-page" type="button">Next page</button></div>
-                                <div class="bcm-find"><input type="search" id="bcm-accounts-find" aria-label="Find in blocked accounts" placeholder="Find in blocked accounts"><button type="button" id="bcm-accounts-next">Next match</button></div>
-                            </div>
-                            <div class="bcm-editor bcm-filter-allow">
-                                <div class="bcm-field-title"><label for="bcm-allowlist">Allowlist</label><span class="bcm-help" id="bcm-allow-count" aria-live="polite"></span></div>
-                                <p class="bcm-help" id="bcm-allow-help">Use @handle or a DID for accounts. Plain text allows keywords. Use a backslash before a literal @ or did: prefix.</p>
-                                <textarea id="bcm-allowlist" data-bcm-draft spellcheck="false" aria-describedby="bcm-allow-help bcm-allow-count bcm-allowlist-page"></textarea>
-                                <div id="bcm-allowlist-pages" class="bcm-pager bcm-editor-pages" hidden><button id="bcm-allowlist-previous-page" type="button" aria-label="Previous page of allowlist">Previous page</button><span id="bcm-allowlist-page" class="bcm-help" role="status"></span><button id="bcm-allowlist-next-page" type="button" aria-label="Next page of allowlist">Next page</button></div>
-                                <div class="bcm-find"><input type="search" id="bcm-allow-find" aria-label="Find in allowlist" placeholder="Find in allowlist"><button type="button" id="bcm-allow-next">Next match</button></div>
-                            </div>
-                        </div>
-                        <div class="bcm-group">
-                            <h3><label for="bcm-preview">Test a keyword rule</label></h3>
-                            <p class="bcm-help" id="bcm-preview-help">Try sample text against your draft lists. Account and image rules apply to real posts.</p>
-                            <input type="text" id="bcm-preview" aria-describedby="bcm-preview-help" placeholder="Enter sample text">
-                            <p id="bcm-preview-result" class="bcm-status bcm-result" role="status" hidden></p>
-                        </div>
-                        <div class="bcm-group">
-                            <h3>Bluesky filtering options</h3>
-                            <label class="bcm-check"><input type="checkbox" id="bcm-alt" data-bcm-draft> Hide posts with images missing alt text</label>
-                            <label class="bcm-check"><input type="checkbox" id="bcm-follows" data-bcm-draft> Allow posts from followed accounts</label>
-                            <div class="bcm-row"><p id="bcm-follow-status" class="bcm-status" role="status"></p><button type="button" id="bcm-follow-retry">Refresh followed accounts</button></div>
-                        </div>
-                    </section>
-                    <section id="bcm-panel-ai" role="tabpanel" aria-labelledby="bcm-tab-ai" hidden></section>
-                    <section id="bcm-panel-history" role="tabpanel" aria-labelledby="bcm-tab-history" hidden>
-                        <div class="bcm-field-title"><h3>History</h3><span class="bcm-help">This page session</span></div>
-                        <div class="bcm-row bcm-history-tabs" id="bcm-history-tabs" role="tablist" aria-label="History views">
-                            <button id="bcm-history-blocked-tab" type="button" role="tab" aria-selected="true" aria-controls="bcm-history-blocked-panel">Blocked posts</button>
-                            <button id="bcm-history-ai-tab" type="button" role="tab" aria-selected="false" aria-controls="bcm-history-ai-panel" tabindex="-1">AI matches</button>
-                        </div>
-                        <div id="bcm-history-blocked-panel" role="tabpanel" aria-labelledby="bcm-history-blocked-tab">
-                            <label for="bcm-history-search" id="bcm-history-title">Search blocked posts</label>
-                            <input type="search" id="bcm-history-search" placeholder="Post excerpt, author, or reason">
-                            <ul id="bcm-history" class="bcm-history"></ul>
-                            <div class="bcm-pager"><button type="button" id="bcm-history-prev">Previous</button><span id="bcm-history-page" class="bcm-help" role="status"></span><button type="button" id="bcm-history-next">Next</button></div>
-                        </div>
-                        <div id="bcm-history-ai-panel" role="tabpanel" aria-labelledby="bcm-history-ai-tab" tabindex="0" hidden>
-                            <p class="bcm-help">Preview labels the post. Hide removes it from the feed.</p>
-                            <ul class="bcm-history" id="bcm-ai-history"></ul>
-                        </div>
-                        <p class="bcm-help">History clears when the page reloads.</p>
-                    </section>
-                    <section id="bcm-panel-backup" role="tabpanel" aria-labelledby="bcm-tab-backup" hidden>
-                        <h3>Settings backups</h3>
-                        <p class="bcm-help">Exports include draft lists and AI preferences and exclude your API key. Review imports before saving.</p>
-                        <div class="bcm-row"><button type="button" id="bcm-export">Export settings</button><button type="button" id="bcm-import">Import settings</button><input type="file" id="bcm-import-file" accept="application/json,.json" hidden></div>
-                        <div class="bcm-group">
-                            <h3>Reset remembered decisions</h3>
-                            <p id="bcm-cache-status" class="bcm-help"></p>
-                            <div class="bcm-row"><button type="button" id="bcm-clear-cache">Clear remembered blocks</button><button type="button" id="bcm-ai-clear">Clear AI memory and Keep overrides</button></div>
-                        </div>
-                    </section>
-                </div>
-                <footer class="bcm-actions">
-                    <p id="bcm-save-status" class="bcm-status" role="status" aria-live="polite"></p>
-                    <div class="bcm-row"><button type="button" id="bcm-cancel">Close</button><button type="button" id="bcm-save" class="bcm-primary">Save changes</button></div>
-                </footer>
-            </div>`;
+        dialog.innerHTML = blueskySettingsMarkup();
         const find = id => dialog.querySelector('#' + id);
-        let dirty = false, saving = false, page = 0, baseRaw = settingsRaw;
+        let dirty = false, saving = false, previewTimer = null, baseRaw = settingsRaw;
         let draftPlatforms = preservePlatformSettings(settings.backupPlatforms);
         const errorDetails = find('bcm-errors');
-        const selectTab = setupTabs(find('bcm-settings-tabs'), () => { dialog.querySelector('.bcm-body').scrollTop = 0; });
+        const body = dialog.querySelector('.bcm-body');
+        const tabs = find('bcm-settings-tabs');
+        function fitNavigation() {
+            const compact = dialog.clientWidth < 850;
+            dialog.classList.toggle('bcm-compact', compact);
+            tabs.setAttribute('aria-orientation', compact ? 'horizontal' : 'vertical');
+        }
+        const sizing = new ResizeObserver(fitNavigation);
+        const selectTab = setupTabs(tabs, () => { body.scrollTop = 0; closeQuickMenu(false); });
+        const selectEditor = setupTabs(find('bcm-filter-tabs'));
         setupTabs(find('bcm-history-tabs'));
         const draftAI = mountAISettings(dialog, beginOperation, endOperation, status);
+        find('bcm-panel-ai').querySelector('h3').classList.add('bcm-title');
         function setupTabs(tabList, onChange) {
             const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
             function select(tab, focus) {
@@ -1666,6 +2642,10 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
                 const last = tabs.length - 1;
                 const next = { ArrowLeft: index === 0 ? last : index - 1,
                     ArrowRight: index === last ? 0 : index + 1, Home: 0, End: last };
+                if (tabList.getAttribute('aria-orientation') === 'vertical') {
+                    next.ArrowDown = next.ArrowRight;
+                    next.ArrowUp = next.ArrowLeft;
+                }
                 if (!Object.prototype.hasOwnProperty.call(next, event.key))
                     return;
                 event.preventDefault();
@@ -1676,7 +2656,6 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         function invalidField() {
             const topics = find('bcm-ai-topics');
             const lines = topics.value.split('\n');
-            const unique = Array.from(new Set(lines.map(line => line.trim()).filter(Boolean)));
             topics.setCustomValidity(lines.length > 20 ? 'Use at most 20 lines for AI topics.' :
                 lines.some(line => line.length > MAX_AI_TOPIC_LENGTH) ? `Limit each topic to ${MAX_AI_TOPIC_LENGTH.toLocaleString('en-US')} characters.` :
                     '');
@@ -1689,27 +2668,163 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
                 details.open = true;
             field.focus();
         }
-        const blockEditor = createPagedEditor(find('bcm-blocklist'), find('bcm-blocklist-previous-page'), find('bcm-blocklist-next-page'), find('bcm-blocklist-page'), find('bcm-blocklist-pages'));
-        const allowEditor = createPagedEditor(find('bcm-allowlist'), find('bcm-allowlist-previous-page'), find('bcm-allowlist-next-page'), find('bcm-allowlist-page'), find('bcm-allowlist-pages'));
-        const accountEditor = createPagedEditor(find('bcm-accounts'), find('bcm-accounts-previous-page'), find('bcm-accounts-next-page'), find('bcm-accounts-page'), find('bcm-accounts-pages'));
+        const models = {}, regexContainer = find('bcm-regex-rules');
+        let regexRules = [], cachedDraft = null;
+        for (const [key] of blueskyFilterEditors) {
+            const id = 'bcm-' + key;
+            models[key] = createPagedEditor(find(id), find(id + '-previous-page'), find(id + '-next-page'), find(id + '-page'), find(id + '-pages'));
+        }
         function loadFilterEditors(value) {
-            blockEditor.setText(value.filteredTerms.join('\n'));
-            accountEditor.setText(value.blueskyFilters.blockedAccounts.join('\n'));
-            allowEditor.setText(allowlistText(value).join('\n'));
+            cachedDraft = null;
+            models.blocklist.setText(value.filteredTerms.join('\n'));
+            models.accounts.setText(value.blueskyFilters.blockedAccounts.join('\n'));
+            models.allowlist.setText(allowlistText(value).join('\n'));
+            models.exceptions.setText((value.local && value.local.exceptions || []).join('\n'));
+            models.fields.setText((value.local && value.local.fields || []).join('\n'));
+            loadRegexRules(value);
+        }
+        function updateRegexCount() {
+            const enabled = regexRules.filter(rule => rule.enabled).length;
+            find('bcm-regex-count').textContent = regexRules.length ? regexRules.length.toLocaleString() + ' rule' +
+                (regexRules.length === 1 ? '' : 's') + ' · ' + enabled.toLocaleString() + ' enabled' : '';
+        }
+        function regexChanged() {
+            dirty = true;
+            status('Unsaved changes.');
+            updateRegexCount();
+            schedulePreview();
+        }
+        function loadRegexRules(config) {
+            regexRules = ((config.local || {}).regexRules || []).map(rule => Object.assign({}, rule));
+            renderRegexRules();
+        }
+        function renderRegexRules(focusId) {
+            regexContainer.replaceChildren();
+            updateRegexCount();
+            if (!regexRules.length) {
+                regexContainer.append(element('p', 'bcm-help bcm-regex-empty', 'No regular expressions yet. Choose Add pattern to create one.'));
+                return;
+            }
+            regexRules.forEach((rule, index) => {
+                const row = element('div', 'bcm-regex-rule');
+                row.dataset.bcmRegexRule = rule.id;
+                const head = element('div', 'bcm-regex-rule-head');
+                head.append(element('strong', 'bcm-regex-number', '#' + (index + 1)));
+                const enabledLabel = element('label', 'bcm-regex-option');
+                const enabled = element('input');
+                enabled.type = 'checkbox';
+                enabled.checked = rule.enabled;
+                enabled.setAttribute('aria-label', 'Enable pattern ' + (index + 1));
+                enabled.addEventListener('change', () => { rule.enabled = enabled.checked; regexChanged(); });
+                enabledLabel.append(enabled, element('span', '', 'Enabled'));
+                const remove = element('button', 'bcm-regex-remove', 'Remove');
+                remove.type = 'button';
+                remove.setAttribute('aria-label', 'Remove pattern ' + (index + 1));
+                remove.addEventListener('click', () => {
+                    regexRules.splice(index, 1);
+                    regexChanged();
+                    const nextId = regexRules.length ? regexRules[Math.min(index, regexRules.length - 1)].id : '';
+                    renderRegexRules(nextId);
+                    if (!nextId) find('bcm-regex-add').focus();
+                });
+                head.append(enabledLabel, remove);
+                const controls = element('div', 'bcm-regex-controls');
+                const actionWrap = element('label', 'bcm-regex-control');
+                actionWrap.append(element('span', '', 'Action'));
+                const action = element('select');
+                action.setAttribute('aria-label', 'Pattern ' + (index + 1) + ' action');
+                for (const choice of [['block', 'Block'], ['allow', 'Allow']]) {
+                    const option = element('option', '', choice[1]);
+                    option.value = choice[0];
+                    action.append(option);
+                }
+                action.value = rule.action;
+                action.addEventListener('change', () => { rule.action = action.value; regexChanged(); });
+                actionWrap.append(action);
+                const fieldWrap = element('label', 'bcm-regex-control');
+                fieldWrap.append(element('span', '', 'Field'));
+                const field = element('select');
+                field.setAttribute('aria-label', 'Pattern ' + (index + 1) + ' field');
+                for (const key of Object.keys(regexFieldLabels)) {
+                    const option = element('option', '', regexFieldLabels[key]);
+                    option.value = key;
+                    field.append(option);
+                }
+                field.value = rule.field;
+                field.addEventListener('change', () => { rule.field = field.value; regexChanged(); });
+                fieldWrap.append(field);
+                controls.append(actionWrap, fieldWrap);
+                const patternWrap = element('label', 'bcm-regex-pattern');
+                patternWrap.append(element('span', '', 'Pattern'));
+                const pattern = element('textarea');
+                pattern.rows = 1;
+                pattern.spellcheck = false;
+                pattern.value = rule.pattern;
+                pattern.placeholder = 'e.g. \\bcit(?:y|ies)\\b';
+                pattern.setAttribute('aria-label', 'Pattern ' + (index + 1));
+                pattern.addEventListener('focus', () => pattern.classList.add('expanded'));
+                pattern.addEventListener('blur', () => { if (!pattern.value) pattern.classList.remove('expanded'); });
+                pattern.addEventListener('beforeinput', event => {
+                    if (event.inputType === 'insertLineBreak' && !event.isComposing) event.preventDefault();
+                });
+                pattern.addEventListener('input', () => {
+                    const value = pattern.value.replace(/[\r\n]/g, '');
+                    if (value !== pattern.value) pattern.value = value;
+                    rule.pattern = value;
+                    regexChanged();
+                });
+                patternWrap.append(pattern);
+                row.append(head, controls, patternWrap);
+                regexContainer.append(row);
+            });
+            if (focusId) focusPattern(focusId);
+        }
+        function focusPattern(focusId) {
+            const row = regexContainer.querySelector('[data-bcm-regex-rule="' + focusId + '"]');
+            const pattern = row && row.querySelector('textarea');
+            if (pattern) { pattern.focus({ preventScroll: true }); pattern.scrollIntoView({ block: 'nearest' }); }
+        }
+        find('bcm-regex-add').addEventListener('click', () => {
+            if (regexRules.length >= 500) { status('Use at most 500 regex rules.', true); return; }
+            const rule = createRegexRule();
+            regexRules.push(rule);
+            regexChanged();
+            renderRegexRules(rule.id);
+        });
+        function firstInvalidRegexId() {
+            for (const rule of regexRules) {
+                try { validateRegexRules([rule]); }
+                catch (error) { return rule.id; }
+            }
+            return '';
+        }
+        function readLocalDraft(keys = ['exceptions', 'fields', 'regexRules']) {
+            const draftLists = {};
+            for (const key of keys) draftLists[key] = key === 'regexRules' ? regexRules : models[key].getText().split('\n');
+            const validated = validateLocalRules(draftLists);
+            for (const key of keys) draftLists[key] = validated[key];
+            return draftLists;
         }
         loadFilterEditors(settings);
         find('bcm-alt').checked = altTextEnforcementEnabled;
         find('bcm-follows').checked = autoWhitelistEnabled;
-        const draft = () => {
-            const allow = readAllowlist(allowEditor.getText());
+        const draft = (preview = false) => {
+            const allow = readAllowlist(models.allowlist.getText());
+            const local = preview ? readLocalDraft(['exceptions', 'fields']) : readLocalDraft();
+            if (preview) local.regexRules = regexRules.filter(rule => rule.enabled);
             return validateSettings({
-                filteredTerms: blockEditor.getText().split('\n'), manualWhitelistTerms: allow.manualWhitelistTerms,
-                blueskyFilters: { blockedAccounts: accountEditor.getText().split('\n'), allowedAccounts: allow.allowedAccounts },
+                filteredTerms: models.blocklist.getText().split('\n'), manualWhitelistTerms: allow.manualWhitelistTerms,
+                blueskyFilters: { blockedAccounts: models.accounts.getText().split('\n'), allowedAccounts: allow.allowedAccounts },
                 altTextEnforcementEnabled: find('bcm-alt').checked, autoWhitelistEnabled: find('bcm-follows').checked,
-                ai: draftAI(), backupPlatforms: draftPlatforms
+                local, ai: preview ? settings.ai : draftAI(), backupPlatforms: draftPlatforms
             });
         };
-        function status(message, error = false) { find('bcm-save-status').textContent = message; find('bcm-save-status').dataset.error = String(error); }
+        function status(message, error = false) {
+            const line = find('bcm-save-status');
+            line.textContent = message;
+            line.dataset.error = String(error);
+            line.classList.toggle('bcm-dirty', dirty && !error);
+        }
         updateDialogStatus = () => {
             if (!configDialog)
                 return;
@@ -1717,52 +2832,13 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             find('bcm-follow-status').textContent = descriptions[followState];
             find('bcm-follow-retry').disabled = saving || !autoWhitelistEnabled || !currentUserDid || followState === 'loading';
             find('bcm-follow-retry').textContent = followState === 'error' ? 'Retry followed accounts' : 'Refresh followed accounts';
-            find('bcm-cache-status').textContent = `${blockedCache.size.toLocaleString()} remembered keyword and alt-text blocks.`;
+            find('bcm-cache-status').textContent = `${blockedCache.size.toLocaleString()} remembered blocks.`;
             const details = [...issues.values()].join('\n');
             errorDetails.hidden = !details;
             if (errorDetails.textContent !== details)
                 errorDetails.textContent = details;
         };
-        updateHistory = () => {
-            const query = find('bcm-history-search').value.trim().toLowerCase(), rows = [...blockedPosts.values()].reverse().filter(row => !query || [row.excerpt, row.author, row.reason, row.keyword, row.evidence || ''].join(' ').toLowerCase().includes(query)), pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-            page = Math.min(page, pages - 1);
-            const list = find('bcm-history');
-            list.replaceChildren();
-            find('bcm-history-title').textContent = `Blocked posts this session (${blockedPosts.size.toLocaleString()})`;
-            if (!rows.length)
-                list.append(element('li', 'bcm-help', query ? 'No blocked posts match this search.' : 'No posts have been blocked this session. New blocks will appear here.'));
-            for (const row of rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)) {
-                const item = element('li');
-                if (row.url) {
-                    const link = element('a', '', row.author);
-                    link.href = row.url;
-                    link.target = '_blank';
-                    link.rel = 'noopener noreferrer';
-                    link.setAttribute('aria-label', `Open blocked post by ${row.author}`);
-                    item.append(link);
-                }
-                else
-                    item.append(element('span', '', row.author));
-                item.append(element('p', '', row.excerpt), element('p', 'bcm-help', `Blocked by “${row.keyword}” · ${row.reason} · ${row.timestamp}`));
-                if (row.evidence)
-                    item.append(element('p', 'bcm-help', 'AI decision: ' + row.evidence));
-                const keyword = ['Alt-text keyword', 'Author name', 'Post text', 'ARIA/TITLE attribute', 'General content'].includes(row.reason) ? row.keyword : '';
-                const targets = quickTargets(row.authorIds || [row.author], keyword);
-                if (targets.length) {
-                    const actions = element('button', '', 'Post filters');
-                    actions.type = 'button';
-                    actions.addEventListener('click', () => {
-                        const rect = actions.getBoundingClientRect();
-                        openQuickMenu(targets, rect.left, rect.bottom, actions);
-                    });
-                    item.append(actions);
-                }
-                list.append(item);
-            }
-            find('bcm-history-page').textContent = `${rows.length.toLocaleString()} matching posts · Page ${page + 1} of ${pages}`;
-            find('bcm-history-prev').disabled = saving || page === 0;
-            find('bcm-history-next').disabled = saving || page >= pages - 1;
-        };
+        updateHistory = createBlueskyHistory(find, () => saving);
         function setupEditor(prefix, textareaId, model) {
             const editor = find(textareaId), search = find(prefix + '-find'), next = find(prefix + '-next');
             function update() { model.refresh(); try {
@@ -1774,14 +2850,16 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             catch (error) {
                 status(error.message, true);
             } }
-            editor.addEventListener('input', update);
+            editor.addEventListener('input', () => { update(); schedulePreview(); });
             search.addEventListener('input', update);
             next.addEventListener('click', () => model.findNext(search.value));
             update();
             return update;
         }
-        const updateAccounts = setupEditor('bcm-accounts', 'bcm-accounts', accountEditor);
-        const updateBlock = setupEditor('bcm-block', 'bcm-blocklist', blockEditor), updateAllow = setupEditor('bcm-allow', 'bcm-allowlist', allowEditor);
+        const updates = blueskyFilterEditors.map(([key, prefix]) => setupEditor('bcm-' + prefix, 'bcm-' + key, models[key]));
+        function updateEditors() {
+            for (const update of updates) update();
+        }
         function beginOperation(message) {
             if (saving || configDialog !== dialog)
                 return null;
@@ -1798,9 +2876,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             if (configDialog !== dialog || !dialog.open)
                 return;
             state.controls.forEach((control, index) => { control.disabled = state.disabled[index]; });
-            updateBlock();
-            updateAccounts();
-            updateAllow();
+            updateEditors();
             updateHistory();
             updateDialogStatus();
             updateAIStatus();
@@ -1825,31 +2901,55 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         });
         dialog.addEventListener('cancel', event => { if (!canClose())
             event.preventDefault(); });
-        dialog.addEventListener('close', () => { closeQuickMenu(false); dialog.remove(); configDialog = null; updateDialogStatus = () => { }; updateHistory = () => { }; if ((opener === null || opener === void 0 ? void 0 : opener.isConnected) && opener !== document.body)
-            opener.focus(); });
+        dialog.addEventListener('close', () => {
+            sizing.disconnect();
+            clearTimeout(previewTimer);
+            renderPreview.cancel();
+            closeQuickMenu(false);
+            dialog.remove();
+            configDialog = null;
+            updateDialogStatus = () => { };
+            updateHistory = () => { };
+            if (opener && opener.isConnected && opener !== document.body) opener.focus();
+        });
         dialog.addEventListener('input', event => { if (event.target.hasAttribute('data-bcm-draft')) {
             dirty = true;
             status('Unsaved changes.');
         } });
-        const renderPreview = () => { try {
-            if (!find('bcm-preview').value.trim()) { find('bcm-preview-result').hidden = true; return; }
-            const text = find('bcm-preview').value, allow = regexMatchAny(text, normalizeTerms(readAllowlist(allowEditor.getText()).manualWhitelistTerms)), block = regexMatchAny(text, normalizeTerms(blockEditor.getText().split('\n')));
+        find('bcm-follows').addEventListener('change', schedulePreview);
+        const renderPreview = createBlueskyPreview(find, () => {
+            if (!cachedDraft) cachedDraft = draft(true);
+            return cachedDraft;
+        }, revealSample);
+        function schedulePreview() {
+            cachedDraft = null;
+            clearTimeout(previewTimer);
+            renderPreview.cancel();
             const result = find('bcm-preview-result');
-            result.hidden = !text.trim();
-            result.dataset.blocked = String(!allow && Boolean(block));
-            find('bcm-preview-result').textContent = !text ? 'Enter sample text to test the lists above.' : allow ? `Allowed by content term “${allow}”.` : block ? `Blocked by keyword “${block}”.` : 'No keyword rule matches. Account overrides and image options are checked on real posts.';
+            result.hidden = true;
+            if (find('bcm-preview').value.trim()) previewTimer = setTimeout(testSample, 120);
         }
-        catch (error) {
-            status(error.message, true);
-        } };
-        find('bcm-preview').addEventListener('input', renderPreview);
-        find('bcm-blocklist').addEventListener('input', renderPreview);
-        find('bcm-allowlist').addEventListener('input', renderPreview);
-        find('bcm-history-search').addEventListener('input', () => { page = 0; updateHistory(); });
-        find('bcm-history-prev').addEventListener('click', () => { page--; updateHistory(); });
-        find('bcm-history-next').addEventListener('click', () => { page++; updateHistory(); });
+        function revealSample() {
+            const active = document.activeElement;
+            const result = find('bcm-preview-result');
+            if (result.hidden || (active !== find('bcm-preview') && active !== find('bcm-preview-field'))) return;
+            // Reveal the result above the footer without moving focus or scrolling Bluesky.
+            const viewport = body.getBoundingClientRect();
+            const overflow = result.getBoundingClientRect().bottom - viewport.bottom + 10;
+            if (overflow > 0) {
+                const room = active.getBoundingClientRect().top - viewport.top - 6;
+                body.scrollTop += Math.max(0, Math.min(overflow, room));
+            }
+        }
+        function testSample() {
+            clearTimeout(previewTimer);
+            renderPreview();
+            revealSample();
+        }
+        find('bcm-preview-field').addEventListener('change', testSample);
+        find('bcm-preview').addEventListener('input', testSample);
         find('bcm-follow-retry').addEventListener('click', () => void autoWhitelistFollowedAccounts());
-        find('bcm-clear-cache').addEventListener('click', () => __awaiter(this, void 0, void 0, function* () { if (!window.confirm('Clear remembered keyword and alt-text blocks? Your lists and session history will be kept.'))
+        find('bcm-clear-cache').addEventListener('click', () => __awaiter(this, void 0, void 0, function* () { if (!window.confirm('Clear remembered filter decisions? Your lists and session history will be kept.'))
             return; const operation = beginOperation('Clearing remembered blocks...'); if (!operation)
             return; try {
             clearTimeout(cacheTimer);
@@ -1891,12 +2991,16 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             try {
                 if (file.size > BACKUP_FILE_BYTES) throw new Error('Settings files must be at most 10 MiB.');
                 const backup = parseBackup(yield file.text());
-                if (configDialog !== dialog) return;
+                if (configDialog !== dialog || !dialog.open) return;
                 const options = backup.platforms.bluesky || {};
                 const imported = blueskyBackupDraft(backup, settings.blueskyFilters);
                 const platforms = mergePlatformSettings(draftPlatforms, backup.platforms);
                 if (platforms.bluesky) delete platforms.bluesky.filters;
-                if (dirty && !window.confirm('Replace your unsaved draft with this backup?')) return;
+                if (dirty && !window.confirm('Replace your unsaved draft with this backup?')) {
+                    status('Import canceled. Your edits are still here.');
+                    return;
+                }
+                imported.local = backupLocalDraft(backup, readLocalDraft);
                 loadFilterEditors(imported);
                 if (options.altTextEnforcementEnabled !== undefined) find('bcm-alt').checked = options.altTextEnforcementEnabled;
                 if (options.autoWhitelistEnabled !== undefined) find('bcm-follows').checked = options.autoWhitelistEnabled;
@@ -1904,7 +3008,11 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
                 if (backup.shared.aiTopics !== undefined) find('bcm-ai-topics').value = backup.shared.aiTopics.join('\n');
                 draftPlatforms = platforms;
                 loaded = dirty = true;
-                status(backup.shared.blocklist.length.toLocaleString() + ' blocked and ' + backup.shared.allowlist.length.toLocaleString() + ' allowed entries loaded. ' + (backup.source && backup.source !== 'bluesky' ? 'Shared lists and AI prompts apply here; other-platform controls are retained for export. ' : '') + 'Review, then choose Save changes.');
+                testSample();
+                const count = imported.local.regexRules.length;
+                status(backup.shared.blocklist.length.toLocaleString() + ' blocked and ' + backup.shared.allowlist.length.toLocaleString() + ' allowed entries loaded. ' +
+                    (count ? count.toLocaleString() + ' regex rule' + (count === 1 ? '' : 's') + (backup.regexRulesSupplied ? ' loaded. ' : ' kept. ') : '') +
+                    (backup.source && backup.source !== 'bluesky' ? 'Other platforms’ settings stay in the backup. ' : '') + 'Review, then choose Save changes.');
             }
             catch (error) {
                 status(`Import failed. ${error.message} Your lists were kept.`, true);
@@ -1932,11 +3040,13 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
                 status(invalid.validationMessage, true);
                 return;
             }
-            let operation;
+            let operation, focusRule = '';
             try {
                 const value = draft();
-                operation = beginOperation('Saving changes...');
+                operation = beginOperation(value.local.regexRules.length ? 'Checking regular expressions…' : 'Saving changes…');
                 if (!operation) return;
+                if (value.local.regexRules.length) yield checkRegexRules(value.local.regexRules);
+                if (configDialog !== dialog || !dialog.open) return;
                 yield saveFilterDraft(baseRaw, value);
                 for (const key of filterStorageIssues) issues.delete(key);
                 yield reloadSavedFilters();
@@ -1947,11 +3057,28 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
                 dialog.close();
             }
             catch (error) {
-                status(`Could not save. ${error.message} Your edits are still here.`, true);
+                focusRule = error.ruleId || (!operation && firstInvalidRegexId());
+                if (!operation && !focusRule) {
+                    for (const key of ['exceptions', 'fields']) {
+                        try { readLocalDraft([key]); }
+                        catch (invalidList) {
+                            selectTab(find('bcm-tab-filters'));
+                            selectEditor(find('bcm-filter-tab-' + key));
+                            find('bcm-' + key).focus();
+                            break;
+                        }
+                    }
+                }
+                const message = error.message.length > 160 ? error.message.slice(0, 159) + '…' : error.message;
+                status('Could not save. ' + message + ' Your edits are still here.', true);
             }
             finally {
-                if (operation)
-                    endOperation(operation);
+                if (operation) endOperation(operation);
+                if (focusRule && configDialog === dialog) {
+                    selectTab(find('bcm-tab-filters'));
+                    selectEditor(find('bcm-filter-tab-regex'));
+                    focusPattern(focusRule);
+                }
             }
         }));
         dialog.addEventListener('bcm-settings-changed', () => {
@@ -1966,16 +3093,21 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             find('bcm-follows').checked = settings.autoWhitelistEnabled;
             applyAIDraft(dialog, settings.ai);
             draftPlatforms = preservePlatformSettings(settings.backupPlatforms);
-            updateBlock(); updateAccounts(); updateAllow(); renderPreview();
+            updateEditors(); testSample();
             status('Showing current saved filters.');
         });
         document.body.append(dialog);
         dialog.showModal();
-        find('bcm-title').focus();
+        fitNavigation();
+        sizing.observe(dialog);
+        const heading = find('bcm-title');
+        (heading.getClientRects().length ? heading : find('bcm-tab-filters')).focus();
         updateHistory();
         updateDialogStatus();
         updateAIStatus();
     }
+
+    // ai/images.mjs
     /*** OPTIONAL AI IMAGES — only public Bluesky feed image URLs already in the post ***/
     function aiImageURL(value) {
         if (typeof value !== 'string' || !/^https:\/\/cdn\.bsky\.app\//i.test(value) || /[\u0000-\u0020\u007f\\?#]/.test(value))
@@ -2200,6 +3332,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             return result;
         });
     }
+
+    // ai/service.mjs
     let aiKey = '', aiBusy = false, aiCooldown = 0, aiMessage = 'AI is off.', aiGeneration = 0, lastAIEnvironment = '', aiScrollTimer = null, aiLoadFrame = null, aiViewportObserver = null, aiMenuWaiting = false;
     const aiJobs = new Map(), aiResults = new Map(), aiTemporary = new Map(), aiPanels = new Map(), aiHistory = new Map();
     const aiLoadFeeds = new Map(), aiMatches = new Set();
@@ -2233,7 +3367,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             return false;
         }
     }
-    function aiAllowed(post, data) { return isWhitelisted(post, data) || !!regexMatchAny([data.general, data.text, data.names, data.labels, ...data.images.map(i => i.text)].join(' '), allowedKeywordTerms); }
+    function aiAllowed(post, data) { return isWhitelisted(post, data) || !!regexMatchAny([data.general, data.text, data.names, data.labels, ...data.images.map(i => i.text)].join(' '), manualWhitelistTerms); }
     function aiText(post, legacyKeep = false) {
         const clone = post.cloneNode(true);
         clone.querySelectorAll('[data-bcm-ui],button,[role="button"],time,a[href*="/profile/"]:not([href*="/post/"])').forEach(n => n.remove());
@@ -2381,6 +3515,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             } const merged = new Map(entries.filter(e => Array.isArray(e) && e.length === 2)); merged.delete(key); merged.set(key, value); yield GM_setValue(AI_CACHE, JSON.stringify([...merged].slice(-1000))); }));
         });
     }
+
+    // ai/feed.mjs
     function clearAIPanel(post) { const panel = aiPanels.get(post); panel === null || panel === void 0 ? void 0 : panel.remove(); aiPanels.delete(post); if (post.classList.contains('bcm-ai-hidden'))
         post.classList.remove('bcm-ai-hidden'); }
     function resetAI() { var _a, _b; aiGeneration++; aiJobs.clear(); aiTemporary.clear(); aiViewportObserver === null || aiViewportObserver === void 0 ? void 0 : aiViewportObserver.disconnect(); aiViewportObserver = null; aiWatched.clear(); for (const post of aiPanels.keys())
@@ -2447,7 +3583,19 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     function scheduleAILoadGuard() { if (aiLoadFrame !== null)
         return; aiLoadFrame = requestAnimationFrame(() => { aiLoadFrame = null; requestAnimationFrame(refreshAILoadGuards); }); }
     function normalizeAIText(text) { return text.split(/\r?\n/).map(line => line.replace(/[\t ]+/g, ' ').trim()).filter(Boolean).join('\n'); }
-    function aiValid(job) { return job.model === settings.ai.model && currentUserDid === getActiveAccount(readSiteState()) && job.generation === aiGeneration && job.context === decisionContext && job.environment === aiEnvironment() && job.post.isConnected && aiScope() && JSON.stringify(getPostData(job.post)) === job.snapshot && normalizeAIText(aiText(job.post)) === job.text && JSON.stringify(aiImages(job.post, settings.ai.analyzeImages)) === JSON.stringify(job.images || []); }
+    function aiValid(job) {
+        if (job.model !== settings.ai.model || job.generation !== aiGeneration || job.context !== decisionContext ||
+            !job.post.isConnected || !aiScope() || job.environment !== aiEnvironment() ||
+            currentUserDid !== getActiveAccount(readSiteState())) return false;
+        const current = getPostData(job.post);
+        if (job.run) {
+            const local = processedPosts.get(job.post);
+            if (!local || !local.eligible || job.run !== postRuns.get(job.post) || !shouldProcessPage() ||
+                postInput(current, blueskyFields(job.post, current)) !== local.input) return false;
+        }
+        return JSON.stringify(current) === job.snapshot && normalizeAIText(aiText(job.post)) === job.text &&
+            JSON.stringify(aiImages(job.post, settings.ai.analyzeImages)) === JSON.stringify(job.images || []);
+    }
     function keptAI(key) {
         return __awaiter(this, void 0, void 0, function* () { const keeps = aiJSON(AI_KEEPS, []); if (!Array.isArray(keeps))
             throw Error('Saved keep overrides are invalid. Clear AI memory to recover.'); return keeps.includes(key); });
@@ -2526,14 +3674,14 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
                 clearAIPanel(post);
                 return;
             }
-            const generation = aiGeneration, environment = aiEnvironment(), snapshot = JSON.stringify(data), topics = [...settings.ai.topics], account = currentUserDid, model = settings.ai.model;
+            const run = postRuns.get(post), generation = aiGeneration, environment = aiEnvironment(), snapshot = JSON.stringify(data), topics = [...settings.ai.topics], account = currentUserDid, model = settings.ai.model;
             const [key, oldKey, keepKey, legacyKeepKey] = yield Promise.all([
                 digest(JSON.stringify([AI_POLICY, 'feed-evidence-v1', model, AI_VISION_MODEL, topics, account, data.identity.url, text, images, [data.general, data.text, data.names, data.labels].map(value => normalizeAIText(value || '')), (data.images || []).map(image => normalizeAIText(image.text || ''))])),
                 model === AI_MODEL ? digest(JSON.stringify([AI_POLICY, AI_MODEL, AI_VISION_MODEL, topics, account, rawText, images, snapshot])) : '',
                 digest(JSON.stringify([account, data.identity.url, rawText, images, snapshot])),
                 digest(JSON.stringify([account, data.identity.url, keepText].concat(legacyImages.length ? [legacyImages] : [])))
             ]);
-            const job = { post, text, topics, images, key, model, keepKey, context, generation, environment, snapshot, url: data.identity.url };
+            const job = { post, run, text, topics, images, key, model, keepKey, context, generation, environment, snapshot, url: data.identity.url };
             if (!aiValid(job))
                 return;
             watchAIPost(post);
@@ -2752,49 +3900,51 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         aiMenuWaiting = waiting;
         scheduleMenu();
     } void drainAI(); }
+
+    // ai/settings.mjs
     function mountAISettings(dialog, beginOperation, endOperation, status) {
         const section = dialog.querySelector('#bcm-panel-ai');
         section.innerHTML = `
-        <div class="bcm-field-title">
-            <h3>AI topic filtering</h3>
-            <label class="bcm-check"><input id="bcm-ai-enabled" type="checkbox" aria-describedby="bcm-ai-privacy" data-bcm-draft> Enable AI</label>
+    <div class="bcm-field-title">
+        <h3>AI topic filtering</h3>
+        <label class="bcm-check"><input id="bcm-ai-enabled" type="checkbox" aria-describedby="bcm-ai-privacy" data-bcm-draft> Enable AI</label>
+    </div>
+    <p class="bcm-help bcm-info" id="bcm-ai-privacy">AI sends eligible feed content and your topics to OpenRouter and its providers. Only enable it for feeds you are comfortable sharing.</p>
+    <label for="bcm-ai-model">Decision model</label>
+    <select id="bcm-ai-model" aria-describedby="bcm-ai-model-help" data-bcm-draft>
+        <option value="${AI_MODEL}">Liquid D1 Ultra</option>
+        <option value="${AI_MAMMOTH}">Baseten Mammoth 1</option>
+    </select>
+    <p class="bcm-help" id="bcm-ai-model-help">Mammoth 1 checks one post per request. Save changes to apply your selection.</p>
+    <label for="bcm-ai-topics">Topics to filter</label>
+    <p class="bcm-help" id="bcm-ai-help">One topic per line.</p>
+    <textarea id="bcm-ai-topics" aria-describedby="bcm-ai-help" placeholder="Professional sports&#10;Celebrity gossip" spellcheck="false" data-bcm-draft></textarea>
+    <fieldset><legend>When AI finds a match</legend>
+        <label class="bcm-check"><input id="bcm-ai-mode-preview" name="bcm-ai-mode" type="radio" value="preview" data-bcm-draft> Preview <span class="bcm-help">Label the post</span></label>
+        <label class="bcm-check"><input id="bcm-ai-mode-hide" name="bcm-ai-mode" type="radio" value="hide" data-bcm-draft> Hide <span class="bcm-help">Remove it from the feed</span></label>
+    </fieldset>
+    <div class="bcm-group">
+        <label for="bcm-ai-scope">Where AI runs</label>
+        <select id="bcm-ai-scope" data-bcm-draft><option value="news">News feed only</option><option value="all">All home, profile, and custom feeds</option></select>
+    </div>
+    <div class="bcm-group">
+        <div class="bcm-field-title"><h3>OpenRouter connection</h3><span class="bcm-help" id="bcm-ai-key-status" role="status"></span></div>
+        <p class="bcm-help" id="bcm-ai-key-help">Use Save API key to update the connection separately from your other settings.</p>
+        <div class="bcm-find"><input id="bcm-ai-key" type="password" aria-label="OpenRouter API key" aria-describedby="bcm-ai-key-help bcm-ai-key-message" autocomplete="new-password" spellcheck="false" placeholder="OpenRouter API key"><button id="bcm-ai-save-key" type="button">Save API key</button></div>
+        <p class="bcm-help bcm-status" id="bcm-ai-key-message" role="status"></p>
+        <div class="bcm-row"><button id="bcm-ai-remove-key" type="button">Remove API key</button></div>
+    </div>
+    <details id="bcm-ai-advanced" class="bcm-group"><summary>Advanced options</summary>
+        <label class="bcm-check"><input id="bcm-ai-images" type="checkbox" aria-describedby="bcm-ai-image-help" data-bcm-draft> Scan attached pictures</label>
+        <p class="bcm-help" id="bcm-ai-image-help">Sends eligible pictures to the image provider and can add cost.</p>
+        <div class="bcm-editors">
+            <div><label for="bcm-ai-budget">Daily budget (USD)</label><input id="bcm-ai-budget" type="number" min="0.01" max="10" step="any" required aria-describedby="bcm-ai-limits-help" data-bcm-draft></div>
+            <div><label for="bcm-ai-limit">Daily request limit</label><input id="bcm-ai-limit" type="number" min="1" max="5000" step="1" required aria-describedby="bcm-ai-limits-help" data-bcm-draft></div>
         </div>
-        <p class="bcm-help bcm-info" id="bcm-ai-privacy">AI sends eligible feed content and your topics to OpenRouter and its providers. Only enable it for feeds you are comfortable sharing.</p>
-        <label for="bcm-ai-model">Decision model</label>
-        <select id="bcm-ai-model" aria-describedby="bcm-ai-model-help" data-bcm-draft>
-            <option value="${AI_MODEL}">Liquid D1 Ultra</option>
-            <option value="${AI_MAMMOTH}">Baseten Mammoth 1</option>
-        </select>
-        <p class="bcm-help" id="bcm-ai-model-help">Mammoth 1 checks one post per request. Save changes to apply your selection.</p>
-        <label for="bcm-ai-topics">Topics to filter</label>
-        <p class="bcm-help" id="bcm-ai-help">One topic per line.</p>
-        <textarea id="bcm-ai-topics" aria-describedby="bcm-ai-help" placeholder="Professional sports&#10;Celebrity gossip" spellcheck="false" data-bcm-draft></textarea>
-        <fieldset><legend>When AI finds a match</legend>
-            <label class="bcm-check"><input id="bcm-ai-mode-preview" name="bcm-ai-mode" type="radio" value="preview" data-bcm-draft> Preview <span class="bcm-help">Label the post</span></label>
-            <label class="bcm-check"><input id="bcm-ai-mode-hide" name="bcm-ai-mode" type="radio" value="hide" data-bcm-draft> Hide <span class="bcm-help">Remove it from the feed</span></label>
-        </fieldset>
-        <div class="bcm-group">
-            <label for="bcm-ai-scope">Where AI runs</label>
-            <select id="bcm-ai-scope" data-bcm-draft><option value="news">News feed only</option><option value="all">All home, profile, and custom feeds</option></select>
-        </div>
-        <div class="bcm-group">
-            <div class="bcm-field-title"><h3>OpenRouter connection</h3><span class="bcm-help" id="bcm-ai-key-status" role="status"></span></div>
-            <p class="bcm-help" id="bcm-ai-key-help">Use Save API key to update the connection separately from your other settings.</p>
-            <div class="bcm-find"><input id="bcm-ai-key" type="password" aria-label="OpenRouter API key" aria-describedby="bcm-ai-key-help bcm-ai-key-message" autocomplete="new-password" spellcheck="false" placeholder="OpenRouter API key"><button id="bcm-ai-save-key" type="button">Save API key</button></div>
-            <p class="bcm-help bcm-status" id="bcm-ai-key-message" role="status"></p>
-            <div class="bcm-row"><button id="bcm-ai-remove-key" type="button">Remove API key</button></div>
-        </div>
-        <details id="bcm-ai-advanced" class="bcm-group"><summary>Advanced options</summary>
-            <label class="bcm-check"><input id="bcm-ai-images" type="checkbox" aria-describedby="bcm-ai-image-help" data-bcm-draft> Scan attached pictures</label>
-            <p class="bcm-help" id="bcm-ai-image-help">Sends eligible pictures to the image provider and can add cost.</p>
-            <div class="bcm-editors">
-                <div><label for="bcm-ai-budget">Daily budget (USD)</label><input id="bcm-ai-budget" type="number" min="0.01" max="10" step="any" required aria-describedby="bcm-ai-limits-help" data-bcm-draft></div>
-                <div><label for="bcm-ai-limit">Daily request limit</label><input id="bcm-ai-limit" type="number" min="1" max="5000" step="1" required aria-describedby="bcm-ai-limits-help" data-bcm-draft></div>
-            </div>
-            <p class="bcm-help" id="bcm-ai-limits-help">Limits reset at midnight UTC. Set a spending limit in OpenRouter for a firm cap.</p>
-            <button id="bcm-ai-retry" type="button">Retry AI checks</button>
-        </details>
-        <p class="bcm-help bcm-status" id="bcm-ai-status" role="status"></p>`;
+        <p class="bcm-help" id="bcm-ai-limits-help">Limits reset at midnight UTC. Set a spending limit in OpenRouter for a firm cap.</p>
+        <button id="bcm-ai-retry" type="button">Retry AI checks</button>
+    </details>
+    <p class="bcm-help bcm-status" id="bcm-ai-status" role="status"></p>`;
         applyAIDraft(dialog, settings.ai);
         const find = id => dialog.querySelector('#bcm-ai-' + id);
         const keyInput = find('key');
@@ -2923,6 +4073,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         find('budget').value = value.budget;
         find('limit').value = value.requestLimit;
     }
+
+    // startup.mjs
     /*** INIT ***/
     function main() {
         return __awaiter(this, void 0, void 0, function* () {
@@ -2980,6 +4132,9 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             }
         });
     }
+
+    // entry.mjs
+    // The legacy site adapters share state inside the generated userscript scope.
     void loadCandidateWasm();
     main();
 })();

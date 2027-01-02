@@ -1,8 +1,9 @@
-import { checkFields, localRules } from './rules.mjs';
+import { decideFilters } from '../content-manager-shared/engine.mjs';
+import { localRules } from '../content-manager-shared/rules.mjs';
 import { normalizeList, splitLegacyFilters } from './backups.mjs';
-import { redditFilterKeys } from './lists.mjs';
-import { compileRules, matchBlock } from './matcher.mjs';
-import { orderedRegexRules, patternQueue } from './patterns.mjs';
+import { redditFilterKeys } from '../content-manager-shared/lists.mjs';
+import { compileRules, matchBlock } from '../content-manager-shared/matcher.mjs';
+import { orderedRegexRules, patternQueue } from '../content-manager-shared/patterns.mjs';
 import { canRemember, fingerprint } from './runtime.mjs';
 import { clearIssue, reportIssue } from './status.mjs';
 
@@ -53,54 +54,6 @@ function allowPost(title, content, subreddit, author) {
         matchBlock(title.toLowerCase() + ' ' + content + (subreddit ? ' r/' + subreddit : ''), whiteRules) !== null);
 }
 
-function regexFields(data) {
-    const supplied = data.fields || {}, fields = {};
-    for (const key of ['title', 'body', 'url', 'alt', 'subreddit', 'author'])
-        fields[key] = (supplied[key] || []).filter(value => typeof value === 'string' && value);
-    if (!fields.subreddit.length && data.subreddit) fields.subreddit = [data.subreddit];
-    if (!fields.author.length && data.author) fields.author = [data.author];
-    fields.any = [];
-    const seen = new Set();
-    for (const key of ['title', 'body', 'url', 'alt', 'subreddit', 'author']) for (const value of fields[key]) {
-        if (seen.has(value)) continue;
-        seen.add(value);
-        fields.any.push(value);
-    }
-    return fields;
-}
-
-function regexDecision(data) {
-    if (!regexQueue || !regexRules.length) return null;
-    const fields = regexFields(data);
-    return regexQueue.run(fields).then(answer => {
-        if (answer.invalid) {
-            const problem = answer.invalid;
-            reportIssue('regex', problem.error + ' in “' + problem.rule.pattern.slice(0, 80) +
-                '”. ' + (problem.rule.action === 'allow' ? 'The post was left visible.' : 'The invalid match was ignored.') +
-                ' Edit or remove the pattern in Filters > Regex.');
-        }
-        if (answer.error) {
-            if (answer.error === 'Retired revision') return null;
-            const pattern = answer.rule && answer.rule.pattern;
-            const shown = pattern && pattern.length > 80 ? pattern.slice(0, 79) + '…' : pattern;
-            const timedOut = answer.error === 'Pattern timeout' || answer.error === 'Pattern worker startup timeout';
-            reportIssue('regex', timedOut ?
-                'A regular expression timed out. Matching posts were left visible. Check the rule in settings.' :
-                'A regular expression could not run' + (shown ? ' (“' + shown + '”)' : '') + '. Matching posts were left visible. Check settings for details.');
-            return null;
-        }
-        if (!answer.match || answer.match.action === 'allow') return null;
-        const match = answer.match, values = fields[match.field] || [], text = values[answer.slot] || '';
-        let source = match.field, index = answer.slot;
-        if (source === 'any') {
-            source = Object.keys(fields).find(key => key !== 'any' && fields[key].indexOf(text) !== -1) || 'any';
-            index = fields[source].indexOf(text);
-        }
-        return { source, scoped: true, index, regex: true, ruleId: match.id, rule: match.pattern,
-            trigger: text.slice(answer.start, answer.end), start: answer.start, end: answer.end };
-    });
-}
-
 // Cache hits already passed the rule-context and post fingerprint checks.
 function restoreRegexDecision(saved, data) {
     const rule = regexRules.find(item => item.id === saved.ruleId && item.action === 'block');
@@ -115,23 +68,15 @@ function restoreRegexDecision(saved, data) {
 
 function filterDecision(data) {
     const { title, content, subreddit, author } = data;
-    if (allowPost(title, content, subreddit, author) || (whiteRules.length && data.extras.some(text => matchBlock(text, whiteRules)))) return null;
-    if (subreddit && (redditSets.subreddits.has(subreddit) || redditSets.legacySubreddits.has(subreddit))) return { source: 'subreddit', trigger: subreddit };
-    if (author && redditSets.users.has(author)) return { source: 'user', trigger: author };
-    const titleMatch = matchBlock(title, blockRules, local.exceptions);
-    if (titleMatch) return Object.assign({source:'title'}, titleMatch);
-    const contentMatch = matchBlock(content, blockRules, local.exceptions);
-    if (contentMatch) return Object.assign({source:'content'}, contentMatch);
-    if (blockRules.length) {
-        for (const [extra, text] of data.extras.entries()) {
-            const hit = matchBlock(text, blockRules, local.exceptions);
-            if (hit) return Object.assign({source:'content', extra}, hit);
-        }
-    }
-    const fieldMatch = checkFields(data, local);
-    if (fieldMatch) return fieldMatch;
-    if (regexQueue && regexRules.some(rule => rule.action === 'block')) return regexDecision(data);
-    return null;
+    const allowed = allowPost(title, content, subreddit, author) || (whiteRules.length && data.extras.some(text => matchBlock(text, whiteRules)));
+    const account = subreddit && (redditSets.subreddits.has(subreddit) || redditSets.legacySubreddits.has(subreddit)) ?
+        { source: 'subreddit', trigger: subreddit } :
+        author && redditSets.users.has(author) ? { source: 'user', trigger: author } : null;
+    const entries = [{text:title, info:{source:'title'}}, {text:content, info:{source:'content'}}];
+    if (blockRules.length) data.extras.forEach((text, extra) => entries.push({text, info:{source:'content', extra}}));
+    const result = decideFilters(data, allowed, account, entries, blockRules, local, regexQueue, reportIssue);
+    const blocked = hit => hit && (hit.allowed || hit.failed) ? null : hit;
+    return result && result.then ? result.then(blocked) : blocked(result);
 }
 
 function needsBody() {

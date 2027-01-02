@@ -15,6 +15,7 @@ test('build checks reject invalid syntax and never replace unreviewed output', t
     const entry = 'src/reddit-content-manager/build.mjs';
     const template = join(root,'src/reddit-content-manager/entry.mjs');
     fs.cpSync(join(__dirname,dir),join(root,'src/reddit-content-manager'),{recursive:true});
+    fs.cpSync(join(__dirname,dir,'../content-manager-shared'),join(root,'src/content-manager-shared'),{recursive:true});
     fs.mkdirSync(join(root,'tests'));
     fs.copyFileSync(join(__dirname,'check-es2015.cjs'),join(root,'tests/check-es2015.cjs'));
     run('git','init','--quiet');
@@ -33,7 +34,7 @@ test('build checks reject invalid syntax and never replace unreviewed output', t
     fs.appendFileSync(template,'let invalid = a?.b;\n');
     assert.throws(()=>run(process.execPath,entry,'--write'),/Unexpected token/);
     assert.equal(readFileSync(file,'utf8'),built);
-    fs.writeFileSync(template, "import { absent } from './matcher.mjs';\n");
+    fs.writeFileSync(template, "import { absent } from '../content-manager-shared/matcher.mjs';\n");
     assert.throws(()=>run(process.execPath,entry,'--write'),/Invalid import absent/);
     fs.writeFileSync(template, "import { main } from './entry.mjs';\n");
     assert.throws(()=>run(process.execPath,entry,'--write'),/Circular import/);
@@ -143,7 +144,7 @@ test('assembly is deterministic and reproduces the distribution exactly', async 
 });
 
 test('JavaScript and WebAssembly preserve rule order, exceptions and original spans', async () => {
-    const m = await import(dir + 'matcher.mjs');
+    const m = await import('../src/content-manager-shared/matcher.mjs');
     const list = m.compileRules(['crane', 'red car', 'city', 'train', 'car']);
     const exceptions = m.compileKeywordExceptions(['crane | paper crane']);
     const cases = [
@@ -175,7 +176,7 @@ test('JavaScript and WebAssembly preserve rule order, exceptions and original sp
 });
 
 test('field validation and matching work without the page or a userscript manager', async () => {
-    const {validateLocalRules,localRules,checkFields} = await import(dir + 'rules.mjs');
+    const {validateLocalRules,localRules,checkFields} = await import('../src/content-manager-shared/rules.mjs');
     const options = validateLocalRules({fields:['TITLE | Forest', 'title | forest','alt | crane'],exceptions:['crane | paper crane']});
     assert.deepEqual(options.fields,['title | forest','alt | crane']);
     const rules = localRules(options);

@@ -12,10 +12,10 @@ for(const platform of ['bluesky','reddit']) {
   const texts=['dogs cities boxes','new_yorker','NEW—YORK','a\t b','a b',"ος'a",'foo_bar','Straße','STRASSE','Σ ς σ','caféine','café','x-y','x y','c++','cater','＠alice.bsky.social','emoji 😀','a.b'];
   for(const text of texts) for(const list of [terms,...terms.map(t=>[t]),terms.slice().reverse()]) {
    let expected=oracle.match(text,oracle.compile(list));
-   if(platform==='reddit' && expected){
+   if(expected){
     // Version 6 matches complete phrases and reports normalized separators.
     if(text==='new_yorker' && expected==='new york') expected=null;
-    else expected=expected.replace(/\s+/g,' ');
+    else if(platform==='reddit') expected=expected.replace(/\s+/g,' ');
    }
    assert.equal(actual(text,api.compile(list)),expected,JSON.stringify({text,list}));
   }

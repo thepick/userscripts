@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Reddit Content Manager
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
-// @version      27.1.2.2308
+// @version      27.1.2.2328
 // @description  Filter Reddit locally by keywords, phrases, regular expressions, authors, subreddits and specific fields. Includes exceptions, searchable history and backups.
 // @author       Stuart Saddler
 // @license      MIT

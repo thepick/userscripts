@@ -106,6 +106,7 @@ const CSS = `
 .raf-regex-controls{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1fr);gap:10px;align-items:end}
 .raf-regex-control{min-width:0}
 .raf-regex-control select{width:100%;color:var(--raf-fg)}
+.raf-dialog .raf-regex-rule textarea:not(.expanded){height:42px}
 .raf-regex-pattern textarea{scroll-margin-block:10px;width:100%;min-height:42px;height:42px;padding:9px 12px;font:14px/1.5 Consolas,ui-monospace,monospace;resize:vertical;white-space:pre;overflow-x:auto}
 .raf-regex-pattern textarea.expanded{min-height:96px;height:auto}
 .raf-regex-remove{min-height:38px;padding:6px 12px;flex:none}

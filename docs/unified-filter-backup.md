@@ -1,5 +1,13 @@
 # Unified Filter Backup v1
 
+## Transfer regex rules between updated scripts
+
+Update both scripts before moving a backup between them. In **Backups & reset**, export the draft, import it in the other script, review the lists and choose **Save changes**. Earlier readers can discard rules they do not recognize when you export again. Keep the original file.
+
+Version 1 now supports `redditRegexRules` and `blueskyRegexRules`. Each ordered list contains `action`, `field`, `pattern` and `enabled`. Local rule IDs stay on the device. Both scripts preserve the other platform’s rules for the next export. Only the current platform’s rules run. For example, a Reddit subreddit pattern stays inactive on Bluesky.
+
+The corresponding `redditRules` and `blueskyRules` sections contain `fields` and `exceptions`. Omitting any of these lists keeps its existing entries. An explicit empty array clears just that list. Keep a separate Bluesky export for AI preferences and topics because Reddit omits them.
+
 ## Reddit Content Manager 6.0 and 6.1
 
 Share keywords, allowlists and account lists as before. Both versions save Reddit field rules and phrase exceptions in the top-level `redditRules` object. Keep the original Reddit export to retain those rules. Older readers can drop that object on export. Reddit ignores legacy model options and omits them from exports. Keep a separate Bluesky backup if you use its platform settings.
@@ -39,7 +47,7 @@ Both scripts also read version 1 `bluesky-content-manager-settings` (nested `set
 
 Blank entries are removed and duplicates retain their first position. Entries containing embedded CR/LF are rejected because the existing editor uses one entry per line. List limits apply to imports, editing, saving, and restored settings. JSON escaping can make an otherwise valid list exceed the file limit; export reports this instead of creating an unimportable file. Validation completes before changing the draft. Save verifies the stored snapshot before installing it; failures retain the draft and display an error. Corrupt retained metadata is reported without discarding recoverable active settings.
 
-Matching rules and allowlist precedence remain platform-specific. A candidate index reduces the number of existing rules evaluated; the original phrase and regular-expression checks still make the decision. Unicode case-folding, plurals, punctuation, and match order are checked against the previous implementation.
+Updated scripts share a matcher for complete words, phrases, field rules, exceptions and regex. Account rules and available fields depend on the platform. A candidate index reduces the number of existing rules evaluated; the original phrase and regular-expression checks still make the decision. Unicode case-folding, plurals, punctuation, and match order are checked against the previous implementation.
 
 ## Reddit-only lists
 

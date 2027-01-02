@@ -38,4 +38,4 @@ Your saved filters carry over automatically. This update adds no permissions.
 
 Use **History** to see which rule matched. Remembered regex decisions store a rule ID, field and offsets alongside the post ID, timestamps and fingerprints. The matched text is reconstructed from the post. You can also right-click a post to block its author or subreddit, or select text to block a phrase. Use **Undo** if you change your mind.
 
-Under **Backups & reset**, export your draft before replacing it. Importing a file lets you review the lists before saving. Keep your original Reddit export to preserve exceptions and field rules when moving between browsers.
+Under **Backups & reset**, export your draft before replacing it. Importing a file lets you review the lists before saving. Both updated scripts preserve regex rules, exceptions and specific-field lists for both platforms. Keep the original export when using an older version.

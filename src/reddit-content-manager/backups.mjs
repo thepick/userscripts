@@ -1,46 +1,17 @@
-import { BACKUP_FILE_BYTES, backupFields, backupObject, extraLists, normalizeFilterList, redditFilterKeys, validateSharedFilters } from './lists.mjs';
-import { validateLocalRules } from './rules.mjs';
-import { stripRegexIds } from './patterns.mjs';
+import { BACKUP_FILE_BYTES, backupFields, backupObject, extraLists, normalizeFilterList, redditFilterKeys, validateSharedFilters } from '../content-manager-shared/lists.mjs';
+import { validateLocalRules } from '../content-manager-shared/rules.mjs';
+import { backupLocalDraft, exportBackupRules, mergeRetainedRules, parseBackupRules, redditName, retainedRules, validateBlueskyFilters, validateRedditFilters } from '../content-manager-shared/backup-rules.mjs';
 
-function redditName(value, user) {
-    const name = String(value || '').trim().toLowerCase();
-    return (user ? /^[a-z0-9_-]{1,20}$/ : /^[a-z0-9_]{1,21}$/).test(name) ? name : '';
-}
-function validateRedditFilters(value) {
-    backupFields(value, redditFilterKeys, 'Reddit filters');
-    const result = {};
-    for (const key of redditFilterKeys) {
-        const user = key === 'users' || key === 'allowUsers';
-        result[key] = normalizeFilterList(Object.prototype.hasOwnProperty.call(value, key) ? value[key] : [], key);
-        if (result[key].some(name => !redditName(name, user))) throw new Error('Invalid Reddit name in ' + key + '.');
-    }
-    return result;
-}
-const blueskyFilterKeys = ['blockedAccounts', 'allowedAccounts'];
-function blueskyAccount(value, legacy) {
-    const raw = value.trim().toLowerCase(), name = raw.replace(/^@/, '');
-    const handle = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-    const valid = name.length <= 253 && (handle.test(name) || /^did:plc:[a-z2-7]{24}$/.test(name) ||
-        (name.startsWith('did:web:') && handle.test(name.slice(8))));
-    return valid || (legacy && /^@[a-z0-9._:-]+$/.test(raw)) ? '@' + name : '';
-}
-function validateBlueskyFilters(value) {
-    backupFields(value, blueskyFilterKeys, 'Bluesky filters');
-    const filters = {};
-    for (const key of blueskyFilterKeys) {
-        const entries = normalizeFilterList(Object.prototype.hasOwnProperty.call(value, key) ? value[key] : [], key);
-        filters[key] = Array.from(new Set(entries.map(term => blueskyAccount(term, key === 'allowedAccounts'))));
-        if (filters[key].includes('')) throw new Error('Use a Bluesky handle or DID in ' + key + '.');
-    }
-    return filters;
-}
 function preservePlatformSettings(value) {
     if (value === undefined) return {};
     backupFields(value, ['bluesky', 'reddit'], 'Platforms');
     const result = {};
     for (const platform of Object.keys(value)) {
         const options = value[platform], copy = {};
-        backupFields(options, platform === 'bluesky' ? ['autoWhitelistEnabled', 'altTextEnforcementEnabled', 'ai', 'filters'] : ['ai', 'filters'], platform + ' settings');
+        const names = platform === 'bluesky' ? ['autoWhitelistEnabled', 'altTextEnforcementEnabled', 'ai', 'filters'] : ['ai', 'filters'];
+        if (platform !== 'reddit') names.push('rules');
+        backupFields(options, names, platform + ' settings');
+        if (options.rules !== undefined) copy.rules = retainedRules(options.rules, platform);
         if (Object.prototype.hasOwnProperty.call(options, 'filters')) copy.filters = platform === 'reddit' ? validateRedditFilters(options.filters) : validateBlueskyFilters(options.filters);
         for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
             if (Object.prototype.hasOwnProperty.call(options, key)) {
@@ -54,8 +25,7 @@ function preservePlatformSettings(value) {
 }
 function mergePlatformSettings(current, incoming) {
     const result = preservePlatformSettings(current), next = preservePlatformSettings(incoming);
-    for (const platform of Object.keys(next)) result[platform] = Object.assign({}, result[platform] || {}, next[platform]);
-    return result;
+    return mergeRetainedRules(result, next);
 }
 function parseBackup(text) {
     if (new TextEncoder().encode(text).length > BACKUP_FILE_BYTES) throw new Error('Settings files must be at most 10 MiB.');
@@ -91,32 +61,11 @@ function parseBackup(text) {
         platforms.reddit = {};
     } else throw new Error('Unsupported backup format. Choose a unified, Bluesky, or Reddit settings backup.');
     platforms = preservePlatformSettings(platforms);
-    const localInput = value.redditRules === undefined ? {} : value.redditRules;
-    const regexRulesSupplied = value.redditRegexRules !== undefined ||
-        (value.redditRules !== undefined && value.redditRules !== null &&
-            Object.prototype.hasOwnProperty.call(value.redditRules, 'regexRules'));
-    if (value.redditRegexRules !== undefined) {
-        backupObject(localInput, 'Reddit rules');
-        localInput.regexRules = value.redditRegexRules;
-    }
-    const hasLocal = value.redditRules !== undefined || value.redditRegexRules !== undefined;
-    const local = hasLocal ? validateLocalRules(localInput) : null;
-    return { shared, platforms, source, regexRulesSupplied, local, localKeys: Object.keys(localInput) };
+    return Object.assign({ shared, platforms, source }, parseBackupRules(value, platforms, 'reddit'));
 }
 function createUnifiedBackup(shared, platforms, localLists) {
     const value = { format: 'unified-content-filter-backup', version: 1, exportedAt: new Date().toISOString(), shared: validateSharedFilters(shared.blocklist, shared.allowlist), platforms: preservePlatformSettings(platforms) };
-    const local = validateLocalRules(localLists);
-    // Keep older Reddit readers working: they reject unknown fields inside redditRules.
-    value.redditRules = { exceptions: local.exceptions, fields: local.fields };
-    value.redditRegexRules = stripRegexIds(local.regexRules);
-    if (value.platforms.reddit && value.platforms.reddit.filters) {
-        value.redditFilters = value.platforms.reddit.filters;
-        delete value.platforms.reddit.filters;
-    }
-    if (value.platforms.bluesky && value.platforms.bluesky.filters) {
-        value.blueskyFilters = value.platforms.bluesky.filters;
-        delete value.platforms.bluesky.filters;
-    }
+    exportBackupRules(value, localLists, 'reddit');
     if (new TextEncoder().encode(JSON.stringify(value)).length > BACKUP_FILE_BYTES) throw new Error('The JSON backup exceeds 10 MiB. Shorten the lists before exporting.');
     return value;
 }
@@ -195,15 +144,6 @@ function backupFilterDraft(backup, currentFilters) {
         for (const key of redditFilterKeys) value.redditFilters[key] = Array.from(new Set(currentFilters[key].concat(value.redditFilters[key])));
     }
     return splitLegacyFilters(value, value.redditFilters);
-}
-
-function backupLocalDraft(backup, currentLocal) {
-    const retained = extraLists.concat(['regexRules']).filter(key => backup.localKeys.indexOf(key) === -1);
-    if (!retained.length) return backup.local;
-    const current = typeof currentLocal === 'function' ? currentLocal(retained) : currentLocal || validateLocalRules();
-    const combined = Object.assign({}, backup.local);
-    for (const key of retained) combined[key] = current[key];
-    return validateLocalRules(combined);
 }
 
 export { allowlistText, backupFilterDraft, backupLocalDraft, configList, exportBackup, mergePlatformSettings, normalizeList, parseBackup, preservePlatformSettings, readAllowlist, readNames, redditName, splitLegacyFilters, validateConfig };

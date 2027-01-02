@@ -1,9 +1,9 @@
-import { backupFields, extraLists, normalizeFilterList } from './lists.mjs';
-import { compileKeywordExceptions, compileRules, matchBlock } from './matcher.mjs';
-import { validateRegexRules } from './patterns.mjs';
+import { backupFields, extraLists, normalizeFilterList } from '../content-manager-shared/lists.mjs';
+import { compileKeywordExceptions, compileRules, matchBlock } from '../content-manager-shared/matcher.mjs';
+import { activePlatform, regexFieldLabels, validateRegexRules } from './patterns.mjs';
 
 // Local literal rules. Keep the original site's general list separate from field-specific rules.
-const fieldLabels = { title: 'Title', body: 'Body', url: 'Link', alt: 'Image description' };
+const fieldLabels = { title: regexFieldLabels.title, body: regexFieldLabels.body, url: 'Link', alt: 'Image description' };
 function groupFields(entries) {
     const groups = { title: [], body: [], url: [], alt: [] };
     for (const line of entries) {
@@ -13,9 +13,9 @@ function groupFields(entries) {
     }
     return groups;
 }
-function validateLocalRules(value) {
+function validateLocalRules(value, platform = activePlatform) {
     if (value === undefined) value = {};
-    backupFields(value, extraLists.concat(['regexRules']), 'Reddit rules');
+    backupFields(value, extraLists.concat(['regexRules']), platform === 'reddit' ? 'Reddit rules' : 'Bluesky rules');
     const result = {};
     for (const key of extraLists) {
         const list = normalizeFilterList(value[key] === undefined ? [] : value[key], key);
@@ -25,7 +25,7 @@ function validateLocalRules(value) {
     }
     compileKeywordExceptions(result.exceptions);
     groupFields(result.fields);
-    result.regexRules = validateRegexRules(value.regexRules === undefined ? [] : value.regexRules);
+    result.regexRules = validateRegexRules(value.regexRules === undefined ? [] : value.regexRules, platform);
     return result;
 }
 function localRules(options) {

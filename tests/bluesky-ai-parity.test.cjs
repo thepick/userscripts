@@ -1,8 +1,8 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{webcrypto}=require('node:crypto');
 function load(){
  const original=fs.readFileSync(path.join(__dirname,'../bluesky-content-manager.user.js'),'utf8'),values=new Map(),events=new Map();
- const expose=String.raw`Object.assign(globalThis,{regexMatchAny,termToRegex,getPostData,aiText,aiImages,aiImageURL,aiScope,aiValid,renderAI,resetAI,scheduleAI,drainAI,isAIVisible,watchAIPost,reserveAI,AI_PACING,readAIUsage,
- settingsValue:()=>settings,enableAltRule(){altTextEnforcementEnabled=true;},decidePost,
+ const expose=String.raw`Object.assign(globalThis,{regexMatchAny,compileTerms,getPostData,aiText,aiImages,aiImageURL,aiScope,aiValid,renderAI,resetAI,scheduleAI,drainAI,isAIVisible,watchAIPost,reserveAI,AI_PACING,readAIUsage,
+ settingsValue:()=>settings,enableAltRule(){altTextEnforcementEnabled=true;},decidePost: (post,data)=>blueskyDecision(post,data,{title:[],body:[],url:[],alt:[]}),
  keys:async function(data){settings.ai={...aiDefaults,enabled:true,scope:'all',topics:['Politics']};aiKey='dummy';currentUserDid='did:plc:test';aiText=()=> 'same bounded excerpt with enough text';aiImages=()=>[];aiScope=()=>true;aiAllowed=()=>false;aiEnvironment=()=> 'feed';aiValid=()=>true;watchAIPost=()=>{};isAIVisible=()=>false;keptAI=async()=>false;const inputs=[];digest=async value=>{inputs.push(value);return 'a'.repeat(64)};await scheduleAI({},data,decisionContext);return inputs;},
  rendering(){settings.ai={...aiDefaults,enabled:true,mode:'preview'};aiValid=()=>valid;getPostData=()=>({});recordBlockedPost=()=>{};scheduleMenu=()=>{};scheduleAILoadGuard=()=>{};updateAIStatus=()=>{};element=(tag,cls,text)=>makeElement(tag,text);enqueuePost=()=>{enqueued++};},
  validity(post,data,text){currentUserDid='did:plc:test';getActiveAccount=()=>currentUserDid;readSiteState=()=>({});aiEnvironment=()=> 'feed';aiScope=()=>true;getPostData=()=>data;aiText=()=>currentText;aiImages=()=>[];return {post,text,model:settings.ai.model,images:[],snapshot:JSON.stringify(data),generation:aiGeneration,context:decisionContext,environment:'feed'};},

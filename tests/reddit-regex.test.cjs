@@ -10,43 +10,10 @@ const rule = (action, field, pattern, enabled = true, id = '') => {
     return value;
 };
 
-function installWorker(api, silent = false) {
-    const blobs = new Map();
-    let next = 0;
-    api.URL.createObjectURL = blob => {
-        const url = 'blob:test-' + (++next);
-        blobs.set(url, blob);
-        return url;
-    };
-    api.URL.revokeObjectURL = url => blobs.delete(url);
-    api.Worker = class {
-        constructor(url) {
-            this.dead = false;
-            const self = {
-                postMessage: data => queueMicrotask(() => {
-                    if (!this.dead && this.onmessage) this.onmessage({data});
-                })
-            };
-            this.self = self;
-            if (silent) {
-                queueMicrotask(() => {
-                    if (!this.dead && this.onmessage) this.onmessage({data: {ready: true}});
-                });
-                return;
-            }
-            blobs.get(url).text().then(code => {
-                if (!this.dead) new Function('self', code)(self);
-            });
-        }
-        postMessage(data) {
-            if (!this.dead && this.self.onmessage) this.self.onmessage({data: JSON.parse(JSON.stringify(data))});
-        }
-        terminate() { this.dead = true; }
-    };
-}
+const {installWorker} = require('./pattern-worker.cjs');
 
 test('regex rules validate actions, fields, patterns, IDs and limits', async () => {
-    const {validateRegexRules, regexFieldLabels} = await import(dir + 'patterns.mjs');
+    const {validateRegexRules, regexFieldLabels} = await import('../src/content-manager-shared/patterns.mjs');
     assert.deepEqual(Object.keys(regexFieldLabels), ['title', 'body', 'url', 'alt', 'subreddit', 'author', 'any']);
     const [valid] = validateRegexRules([rule('block', 'title', '\\borchid\\b')]);
     assert.match(valid.id, /^[a-f0-9]{16}$/);

@@ -1,8 +1,8 @@
 import { canRemember, fingerprint, runAsync } from './runtime.mjs';
 import { configList, mergePlatformSettings, normalizeList, preservePlatformSettings, splitLegacyFilters } from './backups.mjs';
-import { FILTER_TEXT_BYTES, extraLists, redditFilterKeys, validateSharedFilters } from './lists.mjs';
+import { FILTER_TEXT_BYTES, extraLists, redditFilterKeys, validateSharedFilters } from '../content-manager-shared/lists.mjs';
 import { blocklistArr, whitelistArr } from './decisions.mjs';
-import { validateRegexRules } from './patterns.mjs';
+import { validateRegexRules } from '../content-manager-shared/patterns.mjs';
 import { reportIssue } from './status.mjs';
 
 // Keep existing keys and edit ordering across upgrades and Reddit origins.
@@ -139,6 +139,10 @@ const readConfiguration = runAsync(function* () {
             maps.set(list, ordered);
         }
         if (value.platforms) config.backupPlatforms = mergePlatformSettings(config.backupPlatforms, value.platforms);
+        if (value.blueskyRules) {
+            try { config.backupPlatforms = mergePlatformSettings(config.backupPlatforms, { bluesky: { rules: value.blueskyRules } }); }
+            catch (error) { config.warnings.push('Retained Bluesky rules are invalid. Review the backup before saving.'); }
+        }
         if (value.repaired === baseRevision) config.warnings = [];
     }
     for (const [list, map] of maps) {
@@ -211,7 +215,7 @@ function undoFilter(editID) {
 
 function saveConfigurationDraft(base, draft) {
     return queueConfigurationWrite(runAsync(function* () {
-        const current = yield readConfiguration(), rules = [], regexChanges = [], order = {}, platforms = {};
+        const current = yield readConfiguration(), rules = [], regexChanges = [], order = {}, platforms = {}, blueskyRules = {};
         for (const list of editableLists) {
             const before = new Set(configList(base, list)), after = new Set(configList(draft, list));
             for (const term of before) if (!after.has(term)) rules.push([list, term, false]);
@@ -230,11 +234,19 @@ function saveConfigurationDraft(base, draft) {
         for (const name of Object.keys(draft.backupPlatforms)) {
             const previous = base.backupPlatforms[name] || {}, next = draft.backupPlatforms[name];
             for (const key of Object.keys(next)) if (JSON.stringify(previous[key]) !== JSON.stringify(next[key])) {
+                // Keep new data outside platforms in the edit log so older Reddit tabs can still replay it.
+                if (name === 'bluesky' && key === 'rules') {
+                    const prior = previous.rules || {};
+                    for (const section of Object.keys(next.rules)) {
+                        if (JSON.stringify(prior[section]) !== JSON.stringify(next.rules[section])) blueskyRules[section] = next.rules[section];
+                    }
+                    continue;
+                }
                 if (!platforms[name]) platforms[name] = {};
                 platforms[name][key] = next[key];
             }
         }
-        if (!rules.length && !regexChanges.length && !Object.keys(order).length && !Object.keys(platforms).length && !current.warnings.length) return null;
+        if (!rules.length && !regexChanges.length && !Object.keys(order).length && !Object.keys(platforms).length && !Object.keys(blueskyRules).length && !current.warnings.length) return null;
         const combined = { blocklist: new Set(current.blocklist), whitelist: new Set(current.whitelist) };
         for (const [list, term, present] of rules) {
             if (combined[list]) present ? combined[list].add(term) : combined[list].delete(term);
@@ -244,10 +256,12 @@ function saveConfigurationDraft(base, draft) {
         const localChanges = rules.filter(change => extraLists.indexOf(change[0]) !== -1);
         const localOrder = {};
         for (const name of extraLists) if (order[name]) { localOrder[name] = order[name]; delete order[name]; }
-        return yield writeConfigurationEdit(current, {
+        const edit = {
             rules: rules.filter(change => extraLists.indexOf(change[0]) === -1), regexChanges, order, localChanges, localOrder, platforms,
             repaired: current.warnings.length ? current.baseRevision : ''
-        });
+        };
+        if (Object.keys(blueskyRules).length) edit.blueskyRules = blueskyRules;
+        return yield writeConfigurationEdit(current, edit);
     }));
 }
 

@@ -5,13 +5,13 @@ import { activeConfiguration, refreshConfiguration } from './configuration.mjs';
 import { allowlistText, backupFilterDraft, backupLocalDraft, configList, exportBackup, mergePlatformSettings, normalizeList, parseBackup, preservePlatformSettings, readAllowlist, readNames, splitLegacyFilters, validateConfig } from './backups.mjs';
 import { createPagedEditor, setupTabs } from './editor.mjs';
 import { closeQuickMenu } from './quick-actions.mjs';
-import { validateLocalRules } from './rules.mjs';
+import { validateLocalRules } from '../content-manager-shared/rules.mjs';
 import { createHistoryView } from './history.mjs';
 import { createRulePreview } from './preview.mjs';
-import { checkRegexRules, createRegexRule, regexFieldLabels, validateRegexRules } from './patterns.mjs';
+import { checkRegexRules, createRegexRule, regexFieldLabels, validateRegexRules } from '../content-manager-shared/patterns.mjs';
 import { issues } from './status.mjs';
 import { clearMemory, rememberedCount } from './cache.mjs';
-import { BACKUP_FILE_BYTES, extraLists } from './lists.mjs';
+import { BACKUP_FILE_BYTES, extraLists } from '../content-manager-shared/lists.mjs';
 import { saveConfigurationDraft } from './storage.mjs';
 import { updateCounterSoon } from './menu.mjs';
 

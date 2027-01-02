@@ -4,7 +4,7 @@ const source = fs.readFileSync(path.join(__dirname,'../bluesky-content-manager.u
 const tests = fs.readFileSync(path.join(__dirname,'bluesky-content-manager.browser.js'),'utf8');
 const expose = `
 window.bcm = {processPost,observePosts,createConfigUI,showConfigUI,refreshEnvironment,flushPosts,flushDecisionCache,getPostData,getPostIdentity,regexMatchAny,autoWhitelistFollowedAccounts,
-stats(){return {blocks:blockedPosts.size,cache:blockedCache.size,pending:pendingPosts.size,patterns:patterns.size,issues:[...issues.values()],followReady,followState,settings,context:decisionContext}},
+stats(){return {blocks:blockedPosts.size,cache:blockedCache.size,pending:pendingPosts.size,patterns:compileTerms(filteredTerms).length,issues:[...issues.values()],followReady,followState,settings,context:decisionContext}},
 async reset(values={},keepStorage=false){
  if(configDialog){const old=configDialog;await new Promise(resolve=>{old.addEventListener('close',resolve,{once:true});old.close()});}
  window.testObserver?.disconnect();clearTimeout(queueTimer);clearTimeout(cacheTimer);clearTimeout(menuTimer);queueTimer=cacheTimer=menuTimer=null;
@@ -16,7 +16,7 @@ async reset(values={},keepStorage=false){
  initializeSettings();loadDecisionCache();await refreshEnvironment(true);window.decisions=0;
 },start:main};
 `;
-const instrumented = source.replace(/^\s*main\(\);\s*$/m,expose).replace(/function decidePost\(post,\s*data\)\s*\{/, '$& window.decisions++;');
+const instrumented = source.replace(/^\s*main\(\);\s*$/m,expose).replace(/function blueskyDecision\(post,\s*data,\s*fields\)\s*\{/, '$& window.decisions++;');
 const mocks = `
 window.testValues=new Map();window.testWrites=[];window.testRequests=[];window.testSite={colorMode:'light',session:{accounts:[]}};window.networkMode='success';window.testFollowPages=[];window.testFailKey='';window.testRemoteListeners=[];
 Object.defineProperty(window,'localStorage',{value:{getItem:()=>JSON.stringify(window.testSite)}});

@@ -1,6 +1,8 @@
-import { backupFields, backupObject } from './lists.mjs';
+import { backupFields, backupObject } from '../content-manager-shared/lists.mjs';
 
-const regexFieldLabels = {
+// Standalone modules default to Reddit. The Bluesky bundle sets its platform before loading these rules.
+const activePlatform = typeof contentManagerPlatform === 'undefined' ? 'reddit' : contentManagerPlatform;
+const redditLabels = {
     title: 'Title',
     body: 'Body',
     url: 'Link',
@@ -10,6 +12,13 @@ const regexFieldLabels = {
     any: 'Any field'
 };
 
+const blueskyLabels = {
+    title: 'Link preview title', body: 'Post text', url: 'Link', alt: 'Image description',
+    author: 'Author', any: 'Any field'
+};
+function labelsFor(platform) { return platform === 'bluesky' ? blueskyLabels : redditLabels; }
+const regexFieldLabels = labelsFor(activePlatform);
+
 function regexRuleId() {
     const bytes = new Uint8Array(8);
     if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') crypto.getRandomValues(bytes);
@@ -17,7 +26,7 @@ function regexRuleId() {
     return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function validateRegexRules(value) {
+function validateRegexRules(value, platform = activePlatform) {
     if (value === undefined) value = [];
     if (!Array.isArray(value) || value.length > 500) throw new Error('Use at most 500 regex rules.');
     const ids = new Set(), rules = [];
@@ -25,7 +34,7 @@ function validateRegexRules(value) {
         backupObject(item, 'Regex rule');
         backupFields(item, ['id', 'action', 'field', 'pattern', 'enabled'], 'Regex rule');
         if (item.action !== 'block' && item.action !== 'allow') throw new Error('Regex action must be block or allow.');
-        if (typeof item.field !== 'string' || !Object.prototype.hasOwnProperty.call(regexFieldLabels, item.field)) throw new Error('Choose a supported regex field.');
+        if (typeof item.field !== 'string' || !Object.prototype.hasOwnProperty.call(labelsFor(platform), item.field)) throw new Error('Choose a supported regex field.');
         if (typeof item.enabled !== 'boolean') throw new Error('Regex enabled must be true or false.');
         if (typeof item.pattern !== 'string' || !item.pattern.trim() || item.pattern.length > 1000)
             throw new Error('Regex patterns must have 1 to 1,000 characters.');
@@ -45,8 +54,8 @@ function createRegexRule() {
     return { id: regexRuleId(), action: 'block', field: 'any', pattern: '', enabled: false };
 }
 
-function stripRegexIds(rules) {
-    return validateRegexRules(rules).map(rule => ({ action: rule.action, field: rule.field, pattern: rule.pattern, enabled: rule.enabled }));
+function stripRegexIds(rules, platform = activePlatform) {
+    return validateRegexRules(rules, platform).map(rule => ({ action: rule.action, field: rule.field, pattern: rule.pattern, enabled: rule.enabled }));
 }
 
 // Only this worker compiles user-entered expressions. Never run them on the page thread.
@@ -68,7 +77,7 @@ function patternWorker() {
                     }
                     return { rule, re };
                 } catch (e) {
-                    return { rule, error: e.name === 'SyntaxError' ? 'Invalid regular expression: ' + e.message : 'Pattern could not run' };
+                    return { rule, error: e.name === 'SyntaxError' ? 'Invalid regular expression: ' + e.message.replace(/^Invalid regular expression:\s*/i, '') : 'Pattern could not run' };
                 }
             });
         }
@@ -217,4 +226,4 @@ function checkRegexRules(rules) {
     });
 }
 
-export { checkRegexRules, createRegexRule, orderedRegexRules, patternQueue, regexFieldLabels, stripRegexIds, validateRegexRules };
+export { activePlatform, checkRegexRules, createRegexRule, orderedRegexRules, patternQueue, regexFieldLabels, stripRegexIds, validateRegexRules };

@@ -1,18 +1,28 @@
 # Bluesky Content Manager
 
-Filter Bluesky by keyword, phrase, account, or image alt text. Version 4.0 adds the settings layout used by Reddit Advanced Content Filter and optional AI topic filtering. AI starts off on a standard upgrade or fresh install.
+Filter posts by keyword, account, image description, or regular expression. AI filtering is optional and starts off on a fresh install.
 
-![Bluesky Content Manager settings preview](https://raw.githubusercontent.com/thepick/userscripts/6a178ab0d79622e10587ad41814b4ad7001e6356/docs/bluesky-content-manager/bluesky-content-manager-settings-preview.png)
+![Bluesky Content Manager regex editor](bluesky-content-manager-regex.png)
 
 ## Quick start
 
 1. Open **Configure Filters** in your userscript manager while on Bluesky.
-2. On **Filters**, enter one item per line under **Blocked keywords**, **Blocked accounts**, or **Allowlist**. Use `@handle` or a DID for an account exception. A plain word or phrase is a keyword exception. Prefix a literal `@` or `did:` with a backslash in the Allowlist editor.
-3. Use **Test a keyword rule** to try the draft lists, then choose **Save changes**.
+2. On **Filters**, enter one item per line under **Keywords**, **Accounts**, or **Allowlist**. Use `@handle` or a DID for an account exception. A plain word or phrase is a keyword exception. Prefix a literal `@` or `did:` with a backslash in the Allowlist editor.
+3. Use **Test a rule** to try the draft lists, then choose **Save changes**.
 
-Single words match whole words and common English plurals. For example, `city` matches `cities`. Add irregular forms and verb forms separately if you want them matched. Multiword phrases match substrings and treat spaces, dashes, and underscores as equivalent separators. Matching also normalizes fullwidth letters and invisible word-splitting characters.
+Single words match whole words and common English plurals. For example, `city` matches `cities`. Add irregular forms and verb forms separately if you want them matched. Phrases match complete words. The phrase `new york` matches `new_york` and `new-york`. It skips `new_yorker`. Matching also normalizes fullwidth letters and invisible word-splitting characters.
 
 Bluesky-specific options include hiding posts with missing image alt text and allowing posts from followed accounts. Followed-account overrides use Bluesky's public follows endpoint and the active account. Filtering pauses while the first follows list loads. Avatars, banners, small icons, and decorative images are excluded from missing-alt-text enforcement.
+
+## Regex and field rules
+
+In **Filters > Regex**, choose **Add pattern**, select **Block** or **Allow**, and pick a field. Enter a pattern without slashes, such as `\bepisode\s+\d+\b`. Turn on **Enabled**, then try `Episode 18` in **Test a rule**. Choose **Save changes** to apply your draft. Saving checks disabled patterns too. If a pattern is invalid, correct the highlighted field or remove the rule.
+
+The same case-insensitive matcher runs in both scripts. **Any field** checks each value separately. Bluesky uses post text, available link preview titles, external links, image descriptions and author identifiers. Use `@handle` or `@did:…` in an anchored author pattern. Links include the host and decoded path. Query strings and fragments stay out of the Link field.
+
+Use **Specific fields** for a literal rule such as `alt | sunset`. Use **Exceptions** to ignore a keyword inside a phrase, such as `crane | paper crane`. Other occurrences still count.
+
+Allowlisted keywords and accounts, including followed accounts when enabled, take priority. Account blocks, missing-alt enforcement, keywords and specific-field blocks come next. A regex Allow overrides a regex Block. Only posts without a local decision can proceed to optional AI checks. A timed-out regex leaves the post visible. **Test a rule** skips AI and missing-alt enforcement.
 
 ## In-page actions
 
@@ -33,7 +43,7 @@ Visible posts take priority. Checks can include nearby loaded posts, so lookahea
 
 - **History** separates posts blocked in the current session from AI matches. Reloading clears session history.
 - **Backups & reset** lets you export settings or load a backup for review before saving. Backups from the original Bluesky Content Manager and the separate AI build use the same supported format. They exclude the OpenRouter key.
-- Updating the existing Greasy Fork installation retains saved filters. To move preferences from the separate AI build, export there, import the backup in v4.0, and save. Enter the OpenRouter key in the new installation if needed.
+- Updating the existing Greasy Fork installation retains saved filters. To move preferences from the separate AI build, export there, import the backup here, and save. Enter the OpenRouter key in the new installation if needed.
 - **Clear remembered blocks** resets the local keyword, account, and alt-text decisions. **Clear AI memory and Keep overrides** resets cached AI decisions and Keep overrides while retaining daily usage.
 
 ## Unified backups

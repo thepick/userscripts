@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Reddit Content Manager
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
-// @version      27.1.2.2308
+// @version      27.1.2.2328
 // @description  Filter Reddit locally by keywords, phrases, regular expressions, authors, subreddits and specific fields. Includes exceptions, searchable history and backups.
 // @author       Stuart Saddler
 // @license      MIT
@@ -239,7 +239,7 @@
         return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
     });
 
-    // lists.mjs
+    // ../content-manager-shared/lists.mjs
     const BACKUP_FILE_BYTES = 10 * 1024 * 1024, FILTER_TEXT_BYTES = 8 * 1024 * 1024;
     function normalizeFilterList(values, label) {
         if (!Array.isArray(values)) throw new Error(label + ' must be a list of text entries.');
@@ -274,7 +274,7 @@
     const redditFilterKeys = ['subreddits', 'users', 'allowSubreddits', 'allowUsers', 'legacySubreddits'];
     const extraLists = ['exceptions', 'fields'];
 
-    // matcher.mjs
+    // ../content-manager-shared/matcher.mjs
     function escapeRegex(value) {
         return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
@@ -554,8 +554,10 @@
         return null;
     }
 
-    // patterns.mjs
-    const regexFieldLabels = {
+    // ../content-manager-shared/patterns.mjs
+    // Standalone modules default to Reddit. The Bluesky bundle sets its platform before loading these rules.
+    const activePlatform = typeof contentManagerPlatform === 'undefined' ? 'reddit' : contentManagerPlatform;
+    const redditLabels = {
         title: 'Title',
         body: 'Body',
         url: 'Link',
@@ -565,6 +567,13 @@
         any: 'Any field'
     };
 
+    const blueskyLabels = {
+        title: 'Link preview title', body: 'Post text', url: 'Link', alt: 'Image description',
+        author: 'Author', any: 'Any field'
+    };
+    function labelsFor(platform) { return platform === 'bluesky' ? blueskyLabels : redditLabels; }
+    const regexFieldLabels = labelsFor(activePlatform);
+
     function regexRuleId() {
         const bytes = new Uint8Array(8);
         if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') crypto.getRandomValues(bytes);
@@ -572,7 +581,7 @@
         return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
     }
 
-    function validateRegexRules(value) {
+    function validateRegexRules(value, platform = activePlatform) {
         if (value === undefined) value = [];
         if (!Array.isArray(value) || value.length > 500) throw new Error('Use at most 500 regex rules.');
         const ids = new Set(), rules = [];
@@ -580,7 +589,7 @@
             backupObject(item, 'Regex rule');
             backupFields(item, ['id', 'action', 'field', 'pattern', 'enabled'], 'Regex rule');
             if (item.action !== 'block' && item.action !== 'allow') throw new Error('Regex action must be block or allow.');
-            if (typeof item.field !== 'string' || !Object.prototype.hasOwnProperty.call(regexFieldLabels, item.field)) throw new Error('Choose a supported regex field.');
+            if (typeof item.field !== 'string' || !Object.prototype.hasOwnProperty.call(labelsFor(platform), item.field)) throw new Error('Choose a supported regex field.');
             if (typeof item.enabled !== 'boolean') throw new Error('Regex enabled must be true or false.');
             if (typeof item.pattern !== 'string' || !item.pattern.trim() || item.pattern.length > 1000)
                 throw new Error('Regex patterns must have 1 to 1,000 characters.');
@@ -600,8 +609,8 @@
         return { id: regexRuleId(), action: 'block', field: 'any', pattern: '', enabled: false };
     }
 
-    function stripRegexIds(rules) {
-        return validateRegexRules(rules).map(rule => ({ action: rule.action, field: rule.field, pattern: rule.pattern, enabled: rule.enabled }));
+    function stripRegexIds(rules, platform = activePlatform) {
+        return validateRegexRules(rules, platform).map(rule => ({ action: rule.action, field: rule.field, pattern: rule.pattern, enabled: rule.enabled }));
     }
 
     // Only this worker compiles user-entered expressions. Never run them on the page thread.
@@ -623,7 +632,7 @@
                         }
                         return { rule, re };
                     } catch (e) {
-                        return { rule, error: e.name === 'SyntaxError' ? 'Invalid regular expression: ' + e.message : 'Pattern could not run' };
+                        return { rule, error: e.name === 'SyntaxError' ? 'Invalid regular expression: ' + e.message.replace(/^Invalid regular expression:\s*/i, '') : 'Pattern could not run' };
                     }
                 });
             }
@@ -772,9 +781,9 @@
         });
     }
 
-    // rules.mjs
+    // ../content-manager-shared/rules.mjs
     // Local literal rules. Keep the original site's general list separate from field-specific rules.
-    const fieldLabels = { title: 'Title', body: 'Body', url: 'Link', alt: 'Image description' };
+    const fieldLabels = { title: regexFieldLabels.title, body: regexFieldLabels.body, url: 'Link', alt: 'Image description' };
     function groupFields(entries) {
         const groups = { title: [], body: [], url: [], alt: [] };
         for (const line of entries) {
@@ -784,9 +793,9 @@
         }
         return groups;
     }
-    function validateLocalRules(value) {
+    function validateLocalRules(value, platform = activePlatform) {
         if (value === undefined) value = {};
-        backupFields(value, extraLists.concat(['regexRules']), 'Reddit rules');
+        backupFields(value, extraLists.concat(['regexRules']), platform === 'reddit' ? 'Reddit rules' : 'Bluesky rules');
         const result = {};
         for (const key of extraLists) {
             const list = normalizeFilterList(value[key] === undefined ? [] : value[key], key);
@@ -796,7 +805,7 @@
         }
         compileKeywordExceptions(result.exceptions);
         groupFields(result.fields);
-        result.regexRules = validateRegexRules(value.regexRules === undefined ? [] : value.regexRules);
+        result.regexRules = validateRegexRules(value.regexRules === undefined ? [] : value.regexRules, platform);
         return result;
     }
     function localRules(options) {
@@ -815,7 +824,7 @@
         return null;
     }
 
-    // backups.mjs
+    // ../content-manager-shared/backup-rules.mjs
     function redditName(value, user) {
         const name = String(value || '').trim().toLowerCase();
         return (user ? /^[a-z0-9_-]{1,20}$/ : /^[a-z0-9_]{1,21}$/).test(name) ? name : '';
@@ -832,6 +841,7 @@
     }
     const blueskyFilterKeys = ['blockedAccounts', 'allowedAccounts'];
     function blueskyAccount(value, legacy) {
+        if (typeof value !== 'string') return '';
         const raw = value.trim().toLowerCase(), name = raw.replace(/^@/, '');
         const handle = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
         const valid = name.length <= 253 && (handle.test(name) || /^did:plc:[a-z2-7]{24}$/.test(name) ||
@@ -848,13 +858,87 @@
         }
         return filters;
     }
+
+    // Keep only supplied sections. Missing means preserve, while an empty list means clear.
+    function retainedRules(input, platform) {
+        const validated = validateLocalRules(input, platform), result = {};
+        for (const key of Object.keys(input)) {
+            result[key] = key === 'regexRules' ? stripRegexIds(validated[key], platform) : validated[key];
+        }
+        return result;
+    }
+
+    function mergeRetainedRules(current, next) {
+        for (const platform of Object.keys(next)) {
+            const previous = current[platform] || {}, incoming = next[platform];
+            current[platform] = Object.assign({}, previous, incoming);
+            if (incoming.rules) current[platform].rules = Object.assign({}, previous.rules, incoming.rules);
+        }
+        return current;
+    }
+
+    function parseBackupRules(value, platforms, active) {
+        let local = null, localKeys = [];
+        for (const platform of ['reddit', 'bluesky']) {
+            if (platforms[platform] && platforms[platform].rules)
+                throw new Error('Use top-level ' + platform + 'Rules and ' + platform + 'RegexRules.');
+            const input = value[platform + 'Rules'] === undefined ? {} : value[platform + 'Rules'];
+            backupObject(input, platform + ' rules');
+            const regex = value[platform + 'RegexRules'];
+            if (regex !== undefined) {
+                if (input.regexRules !== undefined) throw new Error('Duplicate ' + platform + ' regex rules.');
+                input.regexRules = regex;
+            }
+            if (Array.isArray(input.regexRules)) {
+                for (const rule of input.regexRules) backupFields(rule, ['action', 'field', 'pattern', 'enabled'], 'Regex rule');
+            }
+            if (platform === active) {
+                localKeys = Object.keys(input);
+                if (localKeys.length) local = validateLocalRules(input, platform);
+            } else if (Object.keys(input).length) {
+                platforms[platform] = Object.assign({}, platforms[platform], { rules: retainedRules(input, platform) });
+            }
+        }
+        return { local, localKeys, regexRulesSupplied: localKeys.indexOf('regexRules') !== -1 };
+    }
+
+    function backupLocalDraft(backup, currentLocal) {
+        const retained = extraLists.concat(['regexRules']).filter(key => backup.localKeys.indexOf(key) === -1);
+        if (!retained.length) return backup.local;
+        const current = typeof currentLocal === 'function' ? currentLocal(retained) : currentLocal || validateLocalRules();
+        const combined = Object.assign({}, backup.local);
+        for (const key of retained) combined[key] = current[key];
+        return validateLocalRules(combined);
+    }
+
+    function exportBackupRules(value, local, active) {
+        for (const platform of ['reddit', 'bluesky']) {
+            const options = value.platforms[platform] || {};
+            const rules = platform === active ? validateLocalRules(local, platform) : options.rules;
+            if (options.filters) {
+                value[platform + 'Filters'] = options.filters;
+                delete options.filters;
+            }
+            delete options.rules;
+            if (!rules) continue;
+            const lists = {};
+            for (const key of extraLists) if (rules[key] !== undefined) lists[key] = rules[key];
+            if (Object.keys(lists).length) value[platform + 'Rules'] = lists;
+            if (rules.regexRules !== undefined) value[platform + 'RegexRules'] = stripRegexIds(rules.regexRules, platform);
+        }
+    }
+
+    // backups.mjs
     function preservePlatformSettings(value) {
         if (value === undefined) return {};
         backupFields(value, ['bluesky', 'reddit'], 'Platforms');
         const result = {};
         for (const platform of Object.keys(value)) {
             const options = value[platform], copy = {};
-            backupFields(options, platform === 'bluesky' ? ['autoWhitelistEnabled', 'altTextEnforcementEnabled', 'ai', 'filters'] : ['ai', 'filters'], platform + ' settings');
+            const names = platform === 'bluesky' ? ['autoWhitelistEnabled', 'altTextEnforcementEnabled', 'ai', 'filters'] : ['ai', 'filters'];
+            if (platform !== 'reddit') names.push('rules');
+            backupFields(options, names, platform + ' settings');
+            if (options.rules !== undefined) copy.rules = retainedRules(options.rules, platform);
             if (Object.prototype.hasOwnProperty.call(options, 'filters')) copy.filters = platform === 'reddit' ? validateRedditFilters(options.filters) : validateBlueskyFilters(options.filters);
             for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
                 if (Object.prototype.hasOwnProperty.call(options, key)) {
@@ -868,8 +952,7 @@
     }
     function mergePlatformSettings(current, incoming) {
         const result = preservePlatformSettings(current), next = preservePlatformSettings(incoming);
-        for (const platform of Object.keys(next)) result[platform] = Object.assign({}, result[platform] || {}, next[platform]);
-        return result;
+        return mergeRetainedRules(result, next);
     }
     function parseBackup(text) {
         if (new TextEncoder().encode(text).length > BACKUP_FILE_BYTES) throw new Error('Settings files must be at most 10 MiB.');
@@ -905,32 +988,11 @@
             platforms.reddit = {};
         } else throw new Error('Unsupported backup format. Choose a unified, Bluesky, or Reddit settings backup.');
         platforms = preservePlatformSettings(platforms);
-        const localInput = value.redditRules === undefined ? {} : value.redditRules;
-        const regexRulesSupplied = value.redditRegexRules !== undefined ||
-            (value.redditRules !== undefined && value.redditRules !== null &&
-                Object.prototype.hasOwnProperty.call(value.redditRules, 'regexRules'));
-        if (value.redditRegexRules !== undefined) {
-            backupObject(localInput, 'Reddit rules');
-            localInput.regexRules = value.redditRegexRules;
-        }
-        const hasLocal = value.redditRules !== undefined || value.redditRegexRules !== undefined;
-        const local = hasLocal ? validateLocalRules(localInput) : null;
-        return { shared, platforms, source, regexRulesSupplied, local, localKeys: Object.keys(localInput) };
+        return Object.assign({ shared, platforms, source }, parseBackupRules(value, platforms, 'reddit'));
     }
     function createUnifiedBackup(shared, platforms, localLists) {
         const value = { format: 'unified-content-filter-backup', version: 1, exportedAt: new Date().toISOString(), shared: validateSharedFilters(shared.blocklist, shared.allowlist), platforms: preservePlatformSettings(platforms) };
-        const local = validateLocalRules(localLists);
-        // Keep older Reddit readers working: they reject unknown fields inside redditRules.
-        value.redditRules = { exceptions: local.exceptions, fields: local.fields };
-        value.redditRegexRules = stripRegexIds(local.regexRules);
-        if (value.platforms.reddit && value.platforms.reddit.filters) {
-            value.redditFilters = value.platforms.reddit.filters;
-            delete value.platforms.reddit.filters;
-        }
-        if (value.platforms.bluesky && value.platforms.bluesky.filters) {
-            value.blueskyFilters = value.platforms.bluesky.filters;
-            delete value.platforms.bluesky.filters;
-        }
+        exportBackupRules(value, localLists, 'reddit');
         if (new TextEncoder().encode(JSON.stringify(value)).length > BACKUP_FILE_BYTES) throw new Error('The JSON backup exceeds 10 MiB. Shorten the lists before exporting.');
         return value;
     }
@@ -1011,13 +1073,73 @@
         return splitLegacyFilters(value, value.redditFilters);
     }
 
-    function backupLocalDraft(backup, currentLocal) {
-        const retained = extraLists.concat(['regexRules']).filter(key => backup.localKeys.indexOf(key) === -1);
-        if (!retained.length) return backup.local;
-        const current = typeof currentLocal === 'function' ? currentLocal(retained) : currentLocal || validateLocalRules();
-        const combined = Object.assign({}, backup.local);
-        for (const key of retained) combined[key] = current[key];
-        return validateLocalRules(combined);
+    // ../content-manager-shared/engine.mjs
+    function webAddress(value, site) {
+        try {
+            const url = new URL(value, 'https://' + site + '/');
+            if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hostname === site || url.hostname.endsWith('.' + site)) return null;
+            let path = url.pathname;
+            try { path = decodeURIComponent(path); } catch (error) { /* Keep a malformed path as written. */ }
+            // Omit the query string and fragment, which may contain private tokens.
+            return {address: url.host + path, slug: path.replace(/[-_/]+/g, ' ')};
+        } catch (error) { return null; }
+    }
+
+    function regexFields(data) {
+        const supplied = data.fields || {}, fields = {};
+        for (const key of ['title', 'body', 'url', 'alt', 'subreddit', 'author'])
+            fields[key] = (supplied[key] || []).filter(value => typeof value === 'string' && value);
+        if (!fields.subreddit.length && data.subreddit) fields.subreddit = [data.subreddit];
+        if (!fields.author.length && data.author) fields.author = [data.author];
+        fields.any = [];
+        const seen = new Set();
+        for (const key of ['title', 'body', 'url', 'alt', 'subreddit', 'author']) for (const value of fields[key]) {
+            if (seen.has(value)) continue;
+            seen.add(value);
+            fields.any.push(value);
+        }
+        return fields;
+    }
+
+    // null means no decision. Explicit allows and errors must also suppress optional downstream checks.
+    function decideFilters(data, allowed, accountBlock, entries, blockRules, local, regexQueue, reportIssue) {
+        if (allowed) return { allowed: true };
+        if (accountBlock) return accountBlock;
+        if (blockRules.length) for (const entry of entries) {
+            const hit = matchBlock(entry.text, blockRules, local.exceptions);
+            if (hit) return Object.assign({}, entry.info, hit);
+        }
+        const fieldMatch = checkFields(data, local);
+        if (fieldMatch || !regexQueue) return fieldMatch;
+        const fields = regexFields(data);
+        return regexQueue.run(fields).then(answer => {
+            if (answer.invalid) {
+                const problem = answer.invalid;
+                reportIssue('regex', problem.error + ' in “' + problem.rule.pattern.slice(0, 80) +
+                    '”. ' + (problem.rule.action === 'allow' ? 'The post was left visible.' : 'The invalid match was ignored.') +
+                    ' Edit or remove the pattern in Filters > Regex.');
+            }
+            if (answer.error) {
+                if (answer.error === 'Retired revision') return { failed: true };
+                const pattern = answer.rule && answer.rule.pattern;
+                const shown = pattern && pattern.length > 80 ? pattern.slice(0, 79) + '…' : pattern;
+                const timedOut = answer.error === 'Pattern timeout' || answer.error === 'Pattern worker startup timeout';
+                reportIssue('regex', timedOut ?
+                    'A regular expression timed out. Matching posts were left visible. Check the rule in settings.' :
+                    'A regular expression could not run' + (shown ? ' (“' + shown + '”)' : '') + '. Matching posts were left visible. Check settings for details.');
+                return { failed: true };
+            }
+            if (!answer.match) return answer.invalid ? { failed: true } : null;
+            if (answer.match.action === 'allow') return { allowed: true };
+            const match = answer.match, values = fields[match.field] || [], text = values[answer.slot] || '';
+            let source = match.field, index = answer.slot;
+            if (source === 'any') {
+                source = Object.keys(fields).find(key => key !== 'any' && fields[key].indexOf(text) !== -1) || 'any';
+                index = fields[source].indexOf(text);
+            }
+            return { source, scoped: true, index, regex: true, ruleId: match.id, rule: match.pattern,
+                trigger: text.slice(answer.start, answer.end), start: answer.start, end: answer.end };
+        });
     }
 
     // decisions.mjs
@@ -1068,54 +1190,6 @@
             matchBlock(title.toLowerCase() + ' ' + content + (subreddit ? ' r/' + subreddit : ''), whiteRules) !== null);
     }
 
-    function regexFields(data) {
-        const supplied = data.fields || {}, fields = {};
-        for (const key of ['title', 'body', 'url', 'alt', 'subreddit', 'author'])
-            fields[key] = (supplied[key] || []).filter(value => typeof value === 'string' && value);
-        if (!fields.subreddit.length && data.subreddit) fields.subreddit = [data.subreddit];
-        if (!fields.author.length && data.author) fields.author = [data.author];
-        fields.any = [];
-        const seen = new Set();
-        for (const key of ['title', 'body', 'url', 'alt', 'subreddit', 'author']) for (const value of fields[key]) {
-            if (seen.has(value)) continue;
-            seen.add(value);
-            fields.any.push(value);
-        }
-        return fields;
-    }
-
-    function regexDecision(data) {
-        if (!regexQueue || !regexRules.length) return null;
-        const fields = regexFields(data);
-        return regexQueue.run(fields).then(answer => {
-            if (answer.invalid) {
-                const problem = answer.invalid;
-                reportIssue('regex', problem.error + ' in “' + problem.rule.pattern.slice(0, 80) +
-                    '”. ' + (problem.rule.action === 'allow' ? 'The post was left visible.' : 'The invalid match was ignored.') +
-                    ' Edit or remove the pattern in Filters > Regex.');
-            }
-            if (answer.error) {
-                if (answer.error === 'Retired revision') return null;
-                const pattern = answer.rule && answer.rule.pattern;
-                const shown = pattern && pattern.length > 80 ? pattern.slice(0, 79) + '…' : pattern;
-                const timedOut = answer.error === 'Pattern timeout' || answer.error === 'Pattern worker startup timeout';
-                reportIssue('regex', timedOut ?
-                    'A regular expression timed out. Matching posts were left visible. Check the rule in settings.' :
-                    'A regular expression could not run' + (shown ? ' (“' + shown + '”)' : '') + '. Matching posts were left visible. Check settings for details.');
-                return null;
-            }
-            if (!answer.match || answer.match.action === 'allow') return null;
-            const match = answer.match, values = fields[match.field] || [], text = values[answer.slot] || '';
-            let source = match.field, index = answer.slot;
-            if (source === 'any') {
-                source = Object.keys(fields).find(key => key !== 'any' && fields[key].indexOf(text) !== -1) || 'any';
-                index = fields[source].indexOf(text);
-            }
-            return { source, scoped: true, index, regex: true, ruleId: match.id, rule: match.pattern,
-                trigger: text.slice(answer.start, answer.end), start: answer.start, end: answer.end };
-        });
-    }
-
     // Cache hits already passed the rule-context and post fingerprint checks.
     function restoreRegexDecision(saved, data) {
         const rule = regexRules.find(item => item.id === saved.ruleId && item.action === 'block');
@@ -1130,23 +1204,15 @@
 
     function filterDecision(data) {
         const { title, content, subreddit, author } = data;
-        if (allowPost(title, content, subreddit, author) || (whiteRules.length && data.extras.some(text => matchBlock(text, whiteRules)))) return null;
-        if (subreddit && (redditSets.subreddits.has(subreddit) || redditSets.legacySubreddits.has(subreddit))) return { source: 'subreddit', trigger: subreddit };
-        if (author && redditSets.users.has(author)) return { source: 'user', trigger: author };
-        const titleMatch = matchBlock(title, blockRules, local.exceptions);
-        if (titleMatch) return Object.assign({source:'title'}, titleMatch);
-        const contentMatch = matchBlock(content, blockRules, local.exceptions);
-        if (contentMatch) return Object.assign({source:'content'}, contentMatch);
-        if (blockRules.length) {
-            for (const [extra, text] of data.extras.entries()) {
-                const hit = matchBlock(text, blockRules, local.exceptions);
-                if (hit) return Object.assign({source:'content', extra}, hit);
-            }
-        }
-        const fieldMatch = checkFields(data, local);
-        if (fieldMatch) return fieldMatch;
-        if (regexQueue && regexRules.some(rule => rule.action === 'block')) return regexDecision(data);
-        return null;
+        const allowed = allowPost(title, content, subreddit, author) || (whiteRules.length && data.extras.some(text => matchBlock(text, whiteRules)));
+        const account = subreddit && (redditSets.subreddits.has(subreddit) || redditSets.legacySubreddits.has(subreddit)) ?
+            { source: 'subreddit', trigger: subreddit } :
+            author && redditSets.users.has(author) ? { source: 'user', trigger: author } : null;
+        const entries = [{text:title, info:{source:'title'}}, {text:content, info:{source:'content'}}];
+        if (blockRules.length) data.extras.forEach((text, extra) => entries.push({text, info:{source:'content', extra}}));
+        const result = decideFilters(data, allowed, account, entries, blockRules, local, regexQueue, reportIssue);
+        const blocked = hit => hit && (hit.allowed || hit.failed) ? null : hit;
+        return result && result.then ? result.then(blocked) : blocked(result);
     }
 
     function needsBody() {
@@ -1295,6 +1361,10 @@
                 maps.set(list, ordered);
             }
             if (value.platforms) config.backupPlatforms = mergePlatformSettings(config.backupPlatforms, value.platforms);
+            if (value.blueskyRules) {
+                try { config.backupPlatforms = mergePlatformSettings(config.backupPlatforms, { bluesky: { rules: value.blueskyRules } }); }
+                catch (error) { config.warnings.push('Retained Bluesky rules are invalid. Review the backup before saving.'); }
+            }
             if (value.repaired === baseRevision) config.warnings = [];
         }
         for (const [list, map] of maps) {
@@ -1367,7 +1437,7 @@
 
     function saveConfigurationDraft(base, draft) {
         return queueConfigurationWrite(runAsync(function* () {
-            const current = yield readConfiguration(), rules = [], regexChanges = [], order = {}, platforms = {};
+            const current = yield readConfiguration(), rules = [], regexChanges = [], order = {}, platforms = {}, blueskyRules = {};
             for (const list of editableLists) {
                 const before = new Set(configList(base, list)), after = new Set(configList(draft, list));
                 for (const term of before) if (!after.has(term)) rules.push([list, term, false]);
@@ -1386,11 +1456,19 @@
             for (const name of Object.keys(draft.backupPlatforms)) {
                 const previous = base.backupPlatforms[name] || {}, next = draft.backupPlatforms[name];
                 for (const key of Object.keys(next)) if (JSON.stringify(previous[key]) !== JSON.stringify(next[key])) {
+                    // Keep new data outside platforms in the edit log so older Reddit tabs can still replay it.
+                    if (name === 'bluesky' && key === 'rules') {
+                        const prior = previous.rules || {};
+                        for (const section of Object.keys(next.rules)) {
+                            if (JSON.stringify(prior[section]) !== JSON.stringify(next.rules[section])) blueskyRules[section] = next.rules[section];
+                        }
+                        continue;
+                    }
                     if (!platforms[name]) platforms[name] = {};
                     platforms[name][key] = next[key];
                 }
             }
-            if (!rules.length && !regexChanges.length && !Object.keys(order).length && !Object.keys(platforms).length && !current.warnings.length) return null;
+            if (!rules.length && !regexChanges.length && !Object.keys(order).length && !Object.keys(platforms).length && !Object.keys(blueskyRules).length && !current.warnings.length) return null;
             const combined = { blocklist: new Set(current.blocklist), whitelist: new Set(current.whitelist) };
             for (const [list, term, present] of rules) {
                 if (combined[list]) present ? combined[list].add(term) : combined[list].delete(term);
@@ -1400,10 +1478,12 @@
             const localChanges = rules.filter(change => extraLists.indexOf(change[0]) !== -1);
             const localOrder = {};
             for (const name of extraLists) if (order[name]) { localOrder[name] = order[name]; delete order[name]; }
-            return yield writeConfigurationEdit(current, {
+            const edit = {
                 rules: rules.filter(change => extraLists.indexOf(change[0]) === -1), regexChanges, order, localChanges, localOrder, platforms,
                 repaired: current.warnings.length ? current.baseRevision : ''
-            });
+            };
+            if (Object.keys(blueskyRules).length) edit.blueskyRules = blueskyRules;
+            return yield writeConfigurationEdit(current, edit);
         }));
     }
 
@@ -1662,16 +1742,7 @@
       const w=img.naturalWidth||0,h=img.naturalHeight||0;
       return !(w>0&&h>0&&(w<60||h<40));
     }
-    function externalAddress(value) {
-        try {
-            const url = new URL(value, location.href);
-            if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hostname === 'reddit.com' || url.hostname.endsWith('.reddit.com')) return null;
-            let path = url.pathname;
-            try { path = decodeURIComponent(path); } catch (error) { /* Keep a malformed path as written. */ }
-            // Omit the query string and fragment, which may contain private tokens.
-            return {address: url.host + path, slug: path.replace(/[-_/]+/g, ' ')};
-        } catch (error) { return null; }
-    }
+    function externalAddress(value) { return webAddress(value, 'reddit.com'); }
     function getPostEvidence(post, metadata) {
         const descriptions = [], addresses = [], extras = [];
         const articleLinks = 'a[data-click-id="body"], a[slot="full-post-link"], a.title, a.thumbnail, a[slot="post-media-container"], [slot="post-media-container"] a[href]';
@@ -2219,6 +2290,57 @@
         return render;
     }
 
+    // ../content-manager-shared/preview.mjs
+    function createPatternPreview(onResult) {
+        let previewToken = 0, pending = null;
+        function cancel() {
+            previewToken++;
+            if (pending) pending.close();
+            pending = null;
+        }
+        function run(rules, fields, result) {
+            const token = previewToken;
+            const regexRules = orderedRegexRules(rules);
+            if (!regexRules.length) {
+                result.dataset.blocked = 'false';
+                result.dataset.error = 'false';
+                result.textContent = 'No rule matches this sample.';
+                return;
+            }
+            result.dataset.blocked = 'false';
+            result.dataset.error = 'false';
+            result.textContent = 'Checking regular expressions…';
+            const queue = pending = patternQueue(regexRules, 750);
+            queue.run(fields).then(answer => {
+                if (token !== previewToken) return;
+                queue.close();
+                pending = null;
+                if (!result.isConnected) return;
+                if (answer.invalid && !answer.match) answer = answer.invalid;
+                if (answer && answer.error) {
+                    result.dataset.blocked = 'false';
+                    result.dataset.error = 'true';
+                    result.textContent = 'Could not test this rule. ' + answer.error +
+                        (answer.rule ? ' “' + answer.rule.pattern + '”' : '');
+                    if (onResult) onResult();
+                    return;
+                }
+                const match = answer && answer.match;
+                result.dataset.blocked = String(Boolean(match && match.action === 'block'));
+                result.dataset.error = 'false';
+                result.textContent = match ? (match.action === 'allow' ? 'Allowed by regex “' : 'Blocked by regex “') +
+                    match.pattern + '”.' : 'No rule matches this sample.';
+                if (onResult) onResult();
+            }).catch(error => {
+                if (token !== previewToken || !result.isConnected) return;
+                result.dataset.blocked = 'false';
+                result.dataset.error = 'true';
+                result.textContent = 'Could not test this rule. ' + error.message;
+            });
+        }
+        return { run, cancel };
+    }
+
     // preview.mjs
     function previewFields(value, field) {
         value = value.trim();
@@ -2244,17 +2366,12 @@
 
     function createRulePreview(find, models, readLocalDraft, readRegexRules, readLegacy, onResult) {
         let previewSignature = '', previewBlock = [], previewWhite = [], previewLocal = {};
-        let previewToken = 0, pending = null, names;
-        function cancel() {
-            previewToken++;
-            if (pending) pending.close();
-            pending = null;
-        }
+        let names;
+        const { run, cancel } = createPatternPreview(onResult);
         function renderPreview() {
             cancel();
             const rawText = find('raf-preview').value, text = rawText.toLowerCase();
             const result = find('raf-preview-result');
-            const token = previewToken;
             result.hidden = !text.trim();
             if (result.hidden) return;
             const signature = JSON.stringify([models.blocklist.getText(), models.whitelist.getText(), models.exceptions.getText(), models.fields.getText(),
@@ -2295,43 +2412,7 @@
                         'Blocked by “' + block.rule + '”' + (block.scoped ? ' in this field.' : '.') : 'No rule matches this sample.';
                     return;
                 }
-                const regexRules = orderedRegexRules(readRegexRules ? readRegexRules() : []);
-                if (!regexRules.length) {
-                    result.dataset.blocked = 'false';
-                    result.dataset.error = 'false';
-                    result.textContent = 'No rule matches this sample.';
-                    return;
-                }
-                result.dataset.blocked = 'false';
-                result.dataset.error = 'false';
-                result.textContent = 'Checking regular expressions…';
-                const queue = pending = patternQueue(regexRules, 750);
-                queue.run(fields).then(answer => {
-                    if (token !== previewToken) return;
-                    queue.close();
-                    pending = null;
-                    if (!result.isConnected) return;
-                    if (answer.invalid && !answer.match) answer = answer.invalid;
-                    if (answer && answer.error) {
-                        result.dataset.blocked = 'false';
-                        result.dataset.error = 'true';
-                        result.textContent = 'Could not test this rule. ' + answer.error +
-                            (answer.rule ? ' “' + answer.rule.pattern + '”' : '');
-                        if (onResult) onResult();
-                        return;
-                    }
-                    const match = answer && answer.match;
-                    result.dataset.blocked = String(Boolean(match && match.action === 'block'));
-                    result.dataset.error = 'false';
-                    result.textContent = match ? (match.action === 'allow' ? 'Allowed by regex “' : 'Blocked by regex “') +
-                        match.pattern + '”.' : 'No rule matches this sample.';
-                    if (onResult) onResult();
-                }).catch(error => {
-                    if (token !== previewToken || !result.isConnected) return;
-                    result.dataset.blocked = 'false';
-                    result.dataset.error = 'true';
-                    result.textContent = 'Could not test this rule. ' + error.message;
-                });
+                run(readRegexRules ? readRegexRules() : [], fields, result);
             } catch (e) {
                 result.dataset.blocked = 'false';
                 result.dataset.error = 'true';
@@ -2841,6 +2922,7 @@
 .raf-regex-controls{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1fr);gap:10px;align-items:end}
 .raf-regex-control{min-width:0}
 .raf-regex-control select{width:100%;color:var(--raf-fg)}
+.raf-dialog .raf-regex-rule textarea:not(.expanded){height:42px}
 .raf-regex-pattern textarea{scroll-margin-block:10px;width:100%;min-height:42px;height:42px;padding:9px 12px;font:14px/1.5 Consolas,ui-monospace,monospace;resize:vertical;white-space:pre;overflow-x:auto}
 .raf-regex-pattern textarea.expanded{min-height:96px;height:auto}
 .raf-regex-remove{min-height:38px;padding:6px 12px;flex:none}

@@ -6,6 +6,8 @@ function load(platform, values={}, hostname=platform==='bluesky'?'bsky.app':'www
   let source = fs.readFileSync(path.join(__dirname,'..',files[platform]),'utf8');
   source = source.replace(/^\s*main\(\);\s*$/m, `Object.assign(globalThis, {
     editor: typeof createPagedEditor === 'function' ? createPagedEditor : undefined,
+    validateDraft: ${platform==='reddit'?'validateConfig':'validateSettings'},
+    backupLocalDraft, validateLocalRules, validateRegexRules, patternQueue, checkRegexRules,
     exportCurrent: exportBackup,
     parse: typeof parseBackup === 'function' ? parseBackup : undefined,
     create: typeof createUnifiedBackup === 'function' ? createUnifiedBackup : undefined,
@@ -13,20 +15,35 @@ function load(platform, values={}, hostname=platform==='bluesky'?'bsky.app':'www
     merge: typeof mergePlatformSettings === 'function' ? mergePlatformSettings : undefined,
     normalize: ${platform === 'bluesky' ? 'normalizeTerms' : 'normalizeList'},
     read: ${platform === 'bluesky' ? 'readSettings' : 'readConfiguration'},
-    compile: ${platform === 'bluesky' ? 'compileTerms' : 'compileRules'},
-    match: ${platform === 'bluesky' ? 'regexMatchAny' : 'matchBlock'},
+    compile: compileRules,
+    match: ${platform === 'bluesky' ? '((text, rules) => { const m = matchBlock(text, rules); return m && m.rule; })' : 'matchBlock'},
     ${platform === 'reddit' ? `setRules: (blocks, allows, filters, options = validateLocalRules()) => setRules(blocks, allows, filters, options),
          decide: (title,content,subreddit,author) => filterDecision({title,content,subreddit,author,extras:[],fields:{title:[title],body:[content],url:[],alt:[]}}),
          allowed: data => allowPost(data.title,data.content,data.subreddit,data.author),
          edit: editFilter, undo: undoFilter, save: saveConfigurationDraft, backupFilterDraft,
          createRulePreview, resolveDecision, flushMemory, clearMemory, loadMemory, getPostData, issues,
          context: () => ruleContext,
-         backupLocalDraft: typeof backupLocalDraft === 'function' ? backupLocalDraft : undefined,
-         validateLocalRules, compileKeywordExceptions,
-         validateRegexRules: typeof validateRegexRules === 'function' ? validateRegexRules : undefined,
-         checkRegexRules: typeof checkRegexRules === 'function' ? checkRegexRules : undefined,
-         patternQueue: typeof patternQueue === 'function' ? patternQueue : undefined` :
-        'install: installSettings, decide: decidePost, allowed: aiAllowed, edit: persistFilterChange, save: saveFilterDraft, backupFilterDraft: blueskyBackupDraft'}
+         compileKeywordExceptions` :
+        `install: installSettings, blueskyDecision, blueskyFields, issues, processPost,
+         mockFeed: (read, onAI) => {
+             getPostData = read;
+             getPostContainer = post => post;
+             blueskyFields = (post, data) => ({body:[data.text],title:[],url:[post.address || ""],alt:[],author:[data.author]});
+             scheduleAI = onAI;
+             scheduleMenu = () => {};
+         },
+         checkAI: post => {
+             getActiveAccount = readSiteState = aiEnvironment = aiText = () => '';
+             aiImages = () => [];
+             aiScope = () => true;
+             return aiValid({post,run:postRuns.get(post),generation:aiGeneration,model:settings.ai.model,context:decisionContext,
+                 environment:'',snapshot:JSON.stringify(getPostData(post)),text:''});
+         },
+         decide: (post, data) => {
+             const hit = blueskyDecision(post,data,{title:[],body:[data.text],url:[],alt:[]});
+             return hit && hit.allowed ? null : hit;
+         },
+         allowed: aiAllowed, edit: persistFilterChange, save: saveFilterDraft, backupFilterDraft: blueskyBackupDraft`}
   });`);
   const storage = values instanceof Map ? values : new Map(Object.entries(values));
   const locks = {request(_name, fn) {

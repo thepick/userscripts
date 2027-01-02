@@ -1,8 +1,8 @@
-import { compileRules, matchBlock } from './matcher.mjs';
+import { compileRules, matchBlock } from '../content-manager-shared/matcher.mjs';
 import { normalizeList, readAllowlist, readNames } from './backups.mjs';
-import { checkFields, localRules } from './rules.mjs';
+import { checkFields, localRules } from '../content-manager-shared/rules.mjs';
 import { externalAddress } from './reddit.mjs';
-import { orderedRegexRules, patternQueue } from './patterns.mjs';
+import { createPatternPreview } from '../content-manager-shared/preview.mjs';
 
 function previewFields(value, field) {
     value = value.trim();
@@ -28,17 +28,12 @@ function previewFields(value, field) {
 
 function createRulePreview(find, models, readLocalDraft, readRegexRules, readLegacy, onResult) {
     let previewSignature = '', previewBlock = [], previewWhite = [], previewLocal = {};
-    let previewToken = 0, pending = null, names;
-    function cancel() {
-        previewToken++;
-        if (pending) pending.close();
-        pending = null;
-    }
+    let names;
+    const { run, cancel } = createPatternPreview(onResult);
     function renderPreview() {
         cancel();
         const rawText = find('raf-preview').value, text = rawText.toLowerCase();
         const result = find('raf-preview-result');
-        const token = previewToken;
         result.hidden = !text.trim();
         if (result.hidden) return;
         const signature = JSON.stringify([models.blocklist.getText(), models.whitelist.getText(), models.exceptions.getText(), models.fields.getText(),
@@ -79,43 +74,7 @@ function createRulePreview(find, models, readLocalDraft, readRegexRules, readLeg
                     'Blocked by “' + block.rule + '”' + (block.scoped ? ' in this field.' : '.') : 'No rule matches this sample.';
                 return;
             }
-            const regexRules = orderedRegexRules(readRegexRules ? readRegexRules() : []);
-            if (!regexRules.length) {
-                result.dataset.blocked = 'false';
-                result.dataset.error = 'false';
-                result.textContent = 'No rule matches this sample.';
-                return;
-            }
-            result.dataset.blocked = 'false';
-            result.dataset.error = 'false';
-            result.textContent = 'Checking regular expressions…';
-            const queue = pending = patternQueue(regexRules, 750);
-            queue.run(fields).then(answer => {
-                if (token !== previewToken) return;
-                queue.close();
-                pending = null;
-                if (!result.isConnected) return;
-                if (answer.invalid && !answer.match) answer = answer.invalid;
-                if (answer && answer.error) {
-                    result.dataset.blocked = 'false';
-                    result.dataset.error = 'true';
-                    result.textContent = 'Could not test this rule. ' + answer.error +
-                        (answer.rule ? ' “' + answer.rule.pattern + '”' : '');
-                    if (onResult) onResult();
-                    return;
-                }
-                const match = answer && answer.match;
-                result.dataset.blocked = String(Boolean(match && match.action === 'block'));
-                result.dataset.error = 'false';
-                result.textContent = match ? (match.action === 'allow' ? 'Allowed by regex “' : 'Blocked by regex “') +
-                    match.pattern + '”.' : 'No rule matches this sample.';
-                if (onResult) onResult();
-            }).catch(error => {
-                if (token !== previewToken || !result.isConnected) return;
-                result.dataset.blocked = 'false';
-                result.dataset.error = 'true';
-                result.textContent = 'Could not test this rule. ' + error.message;
-            });
+            run(readRegexRules ? readRegexRules() : [], fields, result);
         } catch (e) {
             result.dataset.blocked = 'false';
             result.dataset.error = 'true';

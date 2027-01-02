@@ -1,0 +1,30 @@
+import { loadCandidateWasm } from '../content-manager-shared/matcher.mjs';
+import './runtime.mjs';
+import './state.mjs';
+import './styles.mjs';
+import './backups.mjs';
+import './editor.mjs';
+import './storage.mjs';
+import './configuration.mjs';
+import './context.mjs';
+import './bluesky.mjs';
+import './decisions.mjs';
+import './preview.mjs';
+import './feed.mjs';
+import './cache.mjs';
+import './observer.mjs';
+import './follows.mjs';
+import './menu.mjs';
+import './quick-actions.mjs';
+import './settings-markup.mjs';
+import './history.mjs';
+import './settings.mjs';
+import './ai/images.mjs';
+import './ai/service.mjs';
+import './ai/feed.mjs';
+import './ai/settings.mjs';
+import { main } from './startup.mjs';
+
+// The legacy site adapters share state inside the generated userscript scope.
+void loadCandidateWasm();
+main();

@@ -1,0 +1,25 @@
+// ==UserScript==
+// @name         Bluesky Content Manager
+// @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
+// @version      27.1.2.2328
+// @description  Filter Bluesky by meaning with optional OpenRouter AI topics, preview and reveal controls, plus regex, keyword, account, allowlist, and alt-text filters.
+// @author       Stuart Saddler
+// @license      MIT
+// @match        https://bsky.app/*
+// @icon         data:image/png;base64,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
+// @grant        GM_xmlhttpRequest
+// @grant        GM_addStyle
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM.getValue
+// @grant        GM.setValue
+// @grant        GM_registerMenuCommand
+// @grant        GM_unregisterMenuCommand
+// @grant        GM_addValueChangeListener
+// @connect      public.api.bsky.app
+// @connect      openrouter.ai
+// @connect      cdn.bsky.app
+// @run-at       document-start
+// @downloadURL https://update.greasyfork.org/scripts/518614/Bluesky%20Content%20Manager.user.js
+// @updateURL https://update.greasyfork.org/scripts/518614/Bluesky%20Content%20Manager.meta.js
+// ==/UserScript==

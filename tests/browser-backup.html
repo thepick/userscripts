@@ -17,7 +17,8 @@ async function frame(platform,initial){
  Object.assign(w,{GM_addStyle:css=>{const s=d.createElement('style');s.textContent=css;d.head.append(s);},GM_getValue:(key,fallback)=>values.has(key)?values.get(key):fallback,GM_setValue:(key,value)=>{writes++;values.set(key,corrupt?'broken':value);},GM_registerMenuCommand:()=>1,GM_unregisterMenuCommand(){},GM_addValueChangeListener(){},GM_xmlhttpRequest(){throw Error('Unexpected network request');}});
  if(location.hash){const property=Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype,'value');Object.defineProperty(w.HTMLTextAreaElement.prototype,'value',{get:property.get,set(value){const t=performance.now();property.set.call(this,value);if(value.length>100000)log('PROFILE textarea assignment '+(performance.now()-t).toFixed(1)+' ms');}});const rects=w.Element.prototype.getClientRects;w.Element.prototype.getClientRects=function(){const t=performance.now(),result=rects.call(this);if(performance.now()-t>50)log('PROFILE layout '+(performance.now()-t).toFixed(1)+' ms');return result;};const listen=w.EventTarget.prototype.addEventListener;w.EventTarget.prototype.addEventListener=function(type,handler,options){if(this.id&&((this.id.endsWith('-import-file')&&type==='change')||(this.id.endsWith('-save')&&type==='click'))){const id=this.id;return listen.call(this,type,function(e){const t=performance.now();Promise.resolve(handler.call(this,e)).then(()=>log('PROFILE '+id+' complete '+(performance.now()-t).toFixed(1)+' ms'));},options);}return listen.call(this,type,handler,options);};}
  w.GM={getValue:(key,fallback)=>Promise.resolve(w.GM_getValue(key,fallback)),setValue:(key,value)=>Promise.resolve(w.GM_setValue(key,value)),listValues:()=>Array.from(values.keys()),registerMenuCommand:()=>1,unregisterMenuCommand(){}};
- w.confirm=()=>confirm;w.URL.createObjectURL=blob=>{exported=blob;return 'blob:test';};w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=function(){};
+ w.confirm=()=>confirm;const createURL=w.URL.createObjectURL.bind(w.URL);
+ w.URL.createObjectURL=blob=>{if(blob.type==='application/json')exported=blob;return createURL(blob);};w.HTMLAnchorElement.prototype.click=function(){};
  const file=platform==='bluesky'?'bluesky-content-manager.user.js':'reddit-advanced-content-filter.user.js';
  let source=await fetch('/'+file).then(r=>r.text());
  const expose=platform==='bluesky'?`window.testAPI={open:createConfigUI,boot:initializeSettings,observe:observePosts,collect:rescanPosts,active:()=>settings};`:`window.testAPI={open:createConfig,boot:refreshConfiguration,observe:()=>{},collect:()=>collectPosts(document.body),active:()=>({blocklist:blocklistArr,whitelist:whitelistArr})};`;
@@ -28,6 +29,33 @@ async function frame(platform,initial){
 function input(f,name){return f.d.querySelector('#'+f.prefix+'-'+name);}
 async function importFile(f,value){const file=input(f,'import-file'),data=new f.w.DataTransfer();data.items.add(new f.w.File([typeof value==='string'?value:JSON.stringify(value)],'backup.json',{type:'application/json'}));file.files=data.files;file.dispatchEvent(new f.w.Event('change'));await until(()=>!file.disabled);await painted();}
 async function save(f){input(f,'save').click();await until(()=>!input(f,'save')||!input(f,'save').disabled);await pause(30);}
+async function pairedRules(){
+ const initial=Object.assign(backup(),{
+  redditRegexRules:[{action:'block',field:'subreddit',pattern:'^garden$',enabled:true}],
+  blueskyRegexRules:[{action:'allow',field:'author',pattern:'^@river',enabled:true},{action:'block',field:'body',pattern:'chapter\\s+\\d+',enabled:false}],
+  blueskyRules:{fields:['alt | sunrise'],exceptions:[]},redditRules:{fields:[],exceptions:['bird | bird feeder']}
+ });
+ let value=initial;
+ for(const platform of ['bluesky','reddit','bluesky']){
+  let f=await frame(platform);
+  await importFile(f,value);
+  check(input(f,'regex-rules').querySelectorAll('textarea').length===initial[platform+'RegexRules'].length,'only the platform’s own rules appear');
+  await save(f);
+  check(!f.d.querySelector('dialog[open]'),'paired settings saved: '+input(f,'save-status')?.textContent);
+  const values=f.values;f.element.remove();
+  f=await frame(platform,values);
+  await importFile(f,backup(['partial']));
+  input(f,'export').click();
+  value=JSON.parse(await f.exported.text());
+  for(const site of ['reddit','bluesky']){
+   const key=site+'RegexRules';
+   check(JSON.stringify(initial[key])===JSON.stringify(value[key]),'regex rules lost at '+platform+' for '+site);
+   for(const list of ['fields','exceptions']) check(JSON.stringify(initial[site+'Rules'][list])===JSON.stringify(value[site+'Rules'][list]),site+' '+list+' lost');
+  }
+  f.element.remove();
+ }
+ log('PASS both sets of regex rules, disabled state, fields and exceptions through Bluesky, Reddit and back');
+}
 async function run(platform){
  const f=await frame(platform);const block=input(f,'blocklist'),allow=input(f,platform==='bluesky'?'allowlist':'whitelist')||input(f,'allowlist');
  const foreign=platform==='bluesky'?'reddit':'bluesky';
@@ -101,5 +129,5 @@ async function longEntries(platform){
  await save(f);check(!f.d.querySelector('dialog'),'near-8MiB save succeeds');f.element.remove();
  check(ms<5000,'near-8MiB import under five seconds');log('PASS '+platform+' near-8MiB/10k-character entries: import '+ms.toFixed(1)+' ms');
 }
-(async()=>{try{if(location.search.includes('quick')){for(const p of ['bluesky','reddit'])await run(p);}else if(location.hash){await large(location.hash.includes('reddit')?'reddit':'bluesky',100000);}else{for(const p of ['bluesky','reddit'])await run(p);for(const p of ['bluesky','reddit'])for(const n of [1000,10000,50000,100000])await large(p,n);for(const p of ['bluesky','reddit'])await longEntries(p);}log('ALL BROWSER TESTS PASSED');document.title='PASS — Unified filter backup browser tests';}catch(e){log('FAIL '+e.stack);document.title='FAIL — Unified filter backup browser tests';}})();
+(async()=>{try{await pairedRules();if(location.search.includes('quick')){for(const p of ['bluesky','reddit'])await run(p);}else if(location.hash){await large(location.hash.includes('reddit')?'reddit':'bluesky',100000);}else{for(const p of ['bluesky','reddit'])await run(p);for(const p of ['bluesky','reddit'])for(const n of [1000,10000,50000,100000])await large(p,n);for(const p of ['bluesky','reddit'])await longEntries(p);}log('ALL BROWSER TESTS PASSED');document.title='PASS — Unified filter backup browser tests';}catch(e){log('FAIL '+e.stack);document.title='FAIL — Unified filter backup browser tests';}})();
 </script>
