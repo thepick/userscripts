@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ReadTheory: Proficiency Leaderboard
 // @namespace    http://tampermonkey.net/
-// @version      1.1
+// @version      27.1.2.1919
 // @description  Leaderboard for classes who practice with readtheory.org
 // @author       https://greasyfork.org/en/users/567951-stuart-saddler
 // @match        https://readtheory.org/app/teacher/reports

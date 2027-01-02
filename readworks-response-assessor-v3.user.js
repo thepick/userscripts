@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ReadWorks Response Assessor v3
 // @namespace    https://github.com/thepick
-// @version      3.3.20
+// @version      27.1.2.1919
 // @description  Evidence-verified ReadWorks assessments and specific Grade 5 feedback, with Drive sync and existing classroom reports.
 // @author       Ajarn Michael
 // @match        https://www.readworks.org/*
@@ -19,7 +19,7 @@
     'use strict';
 
     var PREFIX = 'RWBE';
-    var VERSION = '3.3.20';
+    var VERSION = '27.1.2.1919';
     var DB_NAME = 'RW_BOK_EXTRACT_LENIENT_CLAIM_LEDGER_TEST';
     var DB_VERSION = 5;
     var PROMPT_VERSION = 70;

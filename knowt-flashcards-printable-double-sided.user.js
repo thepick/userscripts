@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Knowt Flashcards - Printable Double-Sided
 // @namespace    https://github.com/nousresearch
-// @version      1.2.0
+// @version      27.1.2.1919
 // @description  Extract flashcards from Knowt and generate a printable double-sided layout with terms on front and definitions/images on back.
 // @author       Hermes Agent
 // @match        https://knowt.com/flashcards/*
@@ -616,7 +616,7 @@
   }
 
   function init() {
-    log("Knowt Flashcard Print userscript v1.2.0 loaded");
+    log("Knowt Flashcard Print userscript v27.1.2.1919 loaded");
 
     ensurePrintButton();
 

@@ -2,7 +2,7 @@
 // @name         DeepSeek Wide Mode
 // @author       Stuart Saddler
 // @icon         https://i.ibb.co/1GvGSHW/left-right-arrow.png
-// @version      1.1
+// @version      27.1.2.1919
 // @description  Customize the width of the chat area while using DeepSeek
 // @match        https://chat.deepseek.com/*
 // @grant        GM_registerMenuCommand

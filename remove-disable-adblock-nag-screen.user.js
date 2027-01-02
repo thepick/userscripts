@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Remove Disable Adblock Nag Screen on 1mov.lol 
-// @version      1.5
+// @version      27.1.2.1919
 // @description  Automatically removes the Disable Ads Blocker nag screen overlays on 1mov.lol
 // @author       https://greasyfork.org/en/users/567951-stuart-saddler, but the overlay removal logic is based on the "Behind the Overlay" extension by NicolaeNMV (https://github.com/NicolaeNMV/BehindTheOverlay)
 // @icon         https://1mov.lol/wp-content/uploads/2024/07/cropped-logo.png

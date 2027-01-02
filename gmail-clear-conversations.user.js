@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gmail Clear Conversations
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
-// @version      0.4.4
+// @version      27.1.2.1919
 // @description  Newest email first with Gmail's native reply editor and controls preserved.
 // @match        https://mail.google.com/mail/*
 // @run-at       document-idle
@@ -20,7 +20,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '0.4.4', BUILD = 'gcc-maintenance-2026-11-13-r1';
+  const VERSION = '27.1.2.1919', BUILD = 'gcc-maintenance-2026-11-13-r1';
   const EXCLUDED = '.a3s, .gmail_quote, [contenteditable], [role="dialog"]';
   const MESSAGE = '.h7, .kv, .adn, [data-message-id]';
   const CLASSES = ['gcc-message', 'gcc-latest', 'gcc-footer', 'gcc-joined'];

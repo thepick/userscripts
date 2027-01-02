@@ -50,7 +50,7 @@ test('upgrade and regex-only save preserve exact legacy values and capture a bac
     assert.equal(api.commit(api.settings), false);
     assert.deepEqual(data, original);
     api.commit({ ...api.settings, regexRules: [{ enabled: false, name: 'Test', field: 'Title', pattern: 'x+' }] });
-    assert.equal(JSON.parse(data.inoreaderBackup211).version, '2.12');
+    assert.equal(JSON.parse(data.inoreaderBackup211).version, source.match(/^\/\/\s+@version\s+(\S+)/m)[1]);
     for (const k of Object.keys(original)) {
         assert.equal(data[k], original[k]);
         assert.equal(JSON.parse(data.inoreaderBackup211)[k], original[k]);

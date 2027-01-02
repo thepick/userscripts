@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Reddit Multi-Column Robust
 // @namespace    https://github.com/thepick/reddit-multi-column
-// @version      2026.11.2.2
+// @version      2027.1.2.1919
 // @description  Configurable Reddit masonry columns with navigation recovery and sidebar controls.
 // @author       Pedro; thepick
 // @license      MIT

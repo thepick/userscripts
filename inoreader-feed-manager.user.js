@@ -2,7 +2,7 @@
 // @name         Inoreader Feed Manager with Whitelist and Enhanced URL Filtering (Debug Version)
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
 // @author       Stuart Saddler
-// @version      2.12
+// @version      27.1.2.1919
 // @description  Filter Inoreader articles by words, phrases, optional regular expressions and duplicate headlines. Preview rules and review removals locally.
 // @license      MIT
 // @icon         https://i.ibb.co/s5Hc8Rj/iFM-Icon.jpg
@@ -344,7 +344,7 @@
         });
         // Keep the original backup accessible across upgrades.
         const backupKey = 'inoreaderBackup211';
-        const backup = JSON.stringify(Object.assign({ version: '2.12', format: 'original storage values' }, original));
+        const backup = JSON.stringify(Object.assign({ version: '27.1.2.1919', format: 'original storage values' }, original));
         if (GM_getValue(backupKey, null) === null) {
             GM_setValue(backupKey, backup);
             if (GM_getValue(backupKey, null) !== backup) throw Error('Backup failed. No settings changed.');

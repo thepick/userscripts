@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ReadTheory Average Grade Level Calculator (Past 10 Quizzes)
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
-// @version      1.16
+// @version      27.1.2.1919
 // @description  Calculates the average of the most recent 10 quizzes on ReadTheory.org
 // @author       Stuart Saddler
 // @icon         https://images-na.ssl-images-amazon.com/images/I/41Y-bktG5oL.png

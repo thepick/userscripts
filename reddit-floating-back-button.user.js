@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Reddit Floating Back Button
 // @namespace    https://reddit.com/
-// @version      1.0
+// @version      27.1.2.1919
 // @description  Keep Reddit's post back button visible while scrolling
 // @match        https://www.reddit.com/*
 // @match        https://reddit.com/*

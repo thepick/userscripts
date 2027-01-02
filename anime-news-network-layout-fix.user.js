@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Anime News Network Layout Fix
 // @namespace    https://greasyfork.org/en/scripts/530579-anime-news-network-layout-fix
-// @version      1.1
+// @version      27.1.2.1919
 // @description  Cleans up the Anime News Network homepage layout by moving/removing some elements and centering the main content for widescreen displays
 // @author       Stuart Saddler
 // @match        https://www.animenewsnetwork.com/*

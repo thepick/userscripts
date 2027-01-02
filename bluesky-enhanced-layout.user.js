@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Bluesky Multi-Column
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
-// @version      2026.11.5.1
+// @version      2027.1.2.1919
 // @description  Configurable Bluesky masonry feeds with navigation recovery and sidebar controls.
 // @author       Pedro; thepick
 // @license      MIT

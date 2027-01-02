@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         1337x Enhancements + Ratings
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
-// @version      2026.10.23.1
+// @version      2027.1.2.1919
 // @description  Enhances 1337x with ratings, thumbnail previews, comment popups, magnet links, and a customizable settings panel.
 // @author       Stuart Saddler + OpenAI patch
 // @contributor  darkred, NotNeo, barn852, French Bond, sharmanhall

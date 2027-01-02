@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ReadWorks Book of Knowledge - Comment Exporter
 // @namespace    https://github.com/nousresearch
-// @version      1.6.0
+// @version      27.1.2.1919
 // @description  Extract all student BOK comments with names from ReadWorks assignments. Export in multiple formats including AI-collage-ready text and A4 landscape print medley with density control (1,2,4,6,8,10 per page), article colors, and student interleaving.
 // @author       Hermes Agent
 // @match        https://www.readworks.org/*
@@ -1385,5 +1385,5 @@ Style: hand-drawn, warm classroom aesthetic, A4 portrait, bulletin board ready.`
     getEntries: getFreshEntries, medley: openMedley,
   };
 
-  log("v1.6.0 loaded - A4 landscape orientation. BOKExport.medley() | Ctrl+Shift+E/D");
+  log("v27.1.2.1919 loaded - A4 landscape orientation. BOKExport.medley() | Ctrl+Shift+E/D");
 })();
