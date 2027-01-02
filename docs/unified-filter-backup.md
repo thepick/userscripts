@@ -1,8 +1,8 @@
 # Unified Filter Backup v1
 
-## Reddit Content Manager 6.0
+## Reddit Content Manager 6.0 and 6.1
 
-Share keywords, allowlists and account lists as before. Reddit 6.0 also saves its own field rules and phrase exceptions in the top-level `redditRules` object. Keep the original Reddit export to retain those rules. Older readers can drop that object on export. Reddit ignores legacy model options and omits them from exports. Keep a separate Bluesky backup if you use its platform settings.
+Share keywords, allowlists and account lists as before. Both versions save Reddit field rules and phrase exceptions in the top-level `redditRules` object. Keep the original Reddit export to retain those rules. Older readers can drop that object on export. Reddit ignores legacy model options and omits them from exports. Keep a separate Bluesky backup if you use its platform settings.
 
 ## Earlier versions and file format
 

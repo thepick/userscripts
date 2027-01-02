@@ -1,0 +1,24 @@
+// ==UserScript==
+// @name         Reddit Content Manager
+// @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
+// @version      6.1
+// @description  Filter Reddit locally by keywords, phrases, authors, subreddits and specific fields. Includes exceptions, searchable history and backups.
+// @author       Stuart Saddler
+// @license      MIT
+// @match        *://www.reddit.com/*
+// @match        *://old.reddit.com/*
+// @run-at       document-start
+// @noframes
+// @grant        GM.getValue
+// @grant        GM.setValue
+// @grant        GM.addValueChangeListener
+// @grant        GM.listValues
+// @grant        GM_listValues
+// @grant        GM_addValueChangeListener
+// @grant        GM.deleteValue
+// @grant        GM_deleteValue
+// @grant        GM_registerMenuCommand
+// @grant        GM_unregisterMenuCommand
+// @downloadURL https://update.greasyfork.org/scripts/516666/Reddit%20Advanced%20Content%20Filter.user.js
+// @updateURL https://update.greasyfork.org/scripts/516666/Reddit%20Advanced%20Content%20Filter.meta.js
+// ==/UserScript==

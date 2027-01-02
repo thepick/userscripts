@@ -1,2 +1,4 @@
 *.user.js -text
 *.md text eol=lf
+
+src/reddit-content-manager/** text eol=lf

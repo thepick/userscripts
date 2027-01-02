@@ -1,6 +1,14 @@
 # Reddit Content Manager
 
-Hide Reddit posts by keyword, phrase, author or subreddit on both www.reddit.com and old.reddit.com. Version 6.0 checks posts locally in your browser.
+Hide Reddit posts by keyword, phrase, author or subreddit on both www.reddit.com and old.reddit.com. Reddit Content Manager checks posts locally in your browser.
+
+## New in 6.1
+
+- Find **Filters**, **History** and **Backups & reset** in the sidebar. In narrow windows, the same controls move to the top.
+- Switch between light and dark mode without reopening settings. The post menu and Undo message follow the theme too.
+- Type in **Test a rule** to see the result above the Save button. An amber dot marks unsaved changes, including imported lists.
+
+Your saved filters carry over automatically. This update adds no permissions.
 
 ![Reddit Content Manager settings with example keywords and a rule preview](https://raw.githubusercontent.com/thepick/userscripts/main/docs/reddit-advanced-content-filter-ai/reddit-filter-ai-settings-preview.png)
 
@@ -21,4 +29,4 @@ Hide Reddit posts by keyword, phrase, author or subreddit on both www.reddit.com
 
 Use **History** to see which rule matched. You can also right-click a post to block its author or subreddit, or select text to block a phrase. Use **Undo** if you change your mind.
 
-Your existing filter lists carry over when you update. Under **Backups & reset**, export your draft before replacing it. Importing a file lets you review the lists before saving. Keep your original 6.0 export to preserve exceptions and field rules when moving between browsers.
+Under **Backups & reset**, export your draft before replacing it. Importing a file lets you review the lists before saving. Keep your original Reddit export to preserve exceptions and field rules when moving between browsers.

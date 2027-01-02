@@ -2,6 +2,8 @@
   "name": "thepick-userscripts-tests",
   "private": true,
   "scripts": {
+    "build:reddit": "node src/reddit-content-manager/build.mjs --write",
+    "check:reddit": "node src/reddit-content-manager/build.mjs",
     "test": "node --test tests/*.test.cjs",
     "check:syntax": "node tests/check-es2015.cjs && node --check bluesky-content-manager.user.js && node --check reddit-advanced-content-filter.user.js",
     "benchmark": "node tests/benchmark-filter-backup.cjs",

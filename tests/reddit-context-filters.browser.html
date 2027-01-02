@@ -126,6 +126,11 @@ const oldCard = `
     await until(modern.hidden, 'Selected phrase did not hide the card');
     const undo = () => Array.from(modern.d.querySelectorAll('.raf-quick-feedback button')).at(-1);
     await until(() => undo(), 'Missing Undo');
+    for (const theme of ['dark', 'light']) {
+        modern.d.documentElement.dataset.theme = theme;
+        await until(() => undo().closest('.raf-quick-feedback').dataset.rafTheme === theme, 'Undo theme did not update');
+    }
+    delete modern.d.documentElement.dataset.theme;
     undo().click();
     await until(() => !modern.hidden(), 'Undo did not restore the card');
     selection.removeAllRanges();
@@ -182,6 +187,30 @@ const oldCard = `
     modern.d.querySelector('shreddit-post').setAttribute('author', 'ClassicWriter');
     await until(modern.hidden, 'Saved author filter did not propagate or react to a dynamic author change');
     await modern.open();
+    const sections = modern.get('raf-settings-tabs'), dialog = modern.d.querySelector('dialog');
+    const press = (tab, key) => tab.dispatchEvent(new modern.w.KeyboardEvent('keydown', {key, bubbles:true}));
+    await until(() => sections.getAttribute('aria-orientation') === 'vertical', 'Missing sidebar on desktop');
+    press(modern.get('raf-tab-filters'), 'ArrowDown');
+    check(modern.d.activeElement === modern.get('raf-tab-history'), 'Sidebar arrow navigation lost focus');
+    dialog.style.width = '320px';
+    await until(() => sections.getAttribute('aria-orientation') === 'horizontal', 'Narrow navigation did not adapt');
+    press(modern.get('raf-tab-history'), 'ArrowLeft');
+    check(modern.d.activeElement === modern.get('raf-tab-filters'), 'Narrow arrow navigation lost focus');
+    const preview = modern.get('raf-preview'), sample = modern.get('raf-preview-result');
+    preview.scrollIntoView({block:'end'});
+    preview.focus();
+    preview.value = 'Sample for this view';
+    preview.dispatchEvent(new modern.w.Event('input', {bubbles:true}));
+    const footer = dialog.querySelector('.raf-actions').getBoundingClientRect();
+    check(!sample.hidden && sample.getBoundingClientRect().bottom <= footer.top + 1 &&
+        preview.getBoundingClientRect().top >= dialog.querySelector('.raf-body').getBoundingClientRect().top &&
+        modern.d.activeElement === preview, 'Rule tester result or input hidden after typing');
+    check([...dialog.querySelectorAll('.raf-shell,.raf-rail,.raf-body,.raf-actions,.raf-nav,button')].every(
+        node => node.scrollWidth <= node.clientWidth + 1), 'Narrow settings overflow');
+    preview.value = '';
+    preview.dispatchEvent(new modern.w.Event('input', {bubbles:true}));
+    dialog.style.width = '';
+    await until(() => sections.getAttribute('aria-orientation') === 'vertical', 'Sidebar did not return');
     for (const prefix of ['block', 'subreddits', 'users', 'white']) {
         modern.get('raf-filter-tab-' + prefix).click();
         check(!modern.get('raf-filter-panel-' + prefix).hidden, 'Missing separate settings list: ' + prefix);
@@ -194,6 +223,7 @@ const oldCard = `
     picker.files = transfer.files;
     picker.dispatchEvent(new modern.w.Event('change'));
     await until(() => modern.get('raf-save-status').textContent.includes('Review, then choose Save changes.'), 'Typed backup did not import');
+    check(modern.get('raf-save-status').classList.contains('raf-dirty'), 'Imported draft must show the unsaved indicator');
     modern.get('raf-filter-tab-subreddits').click();
     const find = modern.get('raf-subreddits-search'), editor = modern.get('raf-subreddits');
     find.value = names.at(-1);
@@ -205,6 +235,7 @@ const oldCard = `
     await until(() => !modern.d.querySelector('dialog'), 'Large typed lists did not save');
     await modern.open();
     let exported;
+    check(!modern.get('raf-save-status').classList.contains('raf-dirty'), 'Saved settings reopened with a stale draft indicator');
     modern.w.URL.createObjectURL = blob => { exported = blob; return 'blob:fixture'; };
     modern.w.HTMLAnchorElement.prototype.click = function () {};
     modern.get('raf-export').click();

@@ -1,6 +1,6 @@
 # Content Manager WebAssembly source
 
-Reddit Content Manager 6.0 and Bluesky Content Manager 5.0 both embed this MIT-licensed Rust keyword candidate matcher. The userscripts normalize text and verify matches in JavaScript. They use the original JavaScript matcher when WebAssembly is unavailable or encounters a resource or runtime limit. The module has no network access, imports, or dependencies.
+Reddit Content Manager (6.0 and 6.1) and Bluesky Content Manager (5.0) embed this MIT-licensed Rust keyword candidate matcher. The userscripts normalize text and verify matches in JavaScript. They use the original JavaScript matcher when WebAssembly is unavailable or encounters a resource or runtime limit. The module has no network access, imports, or dependencies.
 
 To build from this directory:
 

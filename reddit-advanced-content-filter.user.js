@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Reddit Content Manager
 // @namespace    https://greasyfork.org/en/users/567951-stuart-saddler
-// @version      6.0
+// @version      6.1
 // @description  Filter Reddit locally by keywords, phrases, authors, subreddits and specific fields. Includes exceptions, searchable history and backups.
 // @author       Stuart Saddler
 // @license      MIT
@@ -26,6 +26,187 @@
 (function () {
     'use strict';
 
+    // status.mjs
+    const issues = new Map();
+    let onIssueChange = () => {};
+
+    function watchIssues(listener) {
+        onIssueChange = listener;
+    }
+
+    function reportIssue(key, message) {
+        if (issues.get(key) === message) return;
+        issues.set(key, message);
+        onIssueChange(true);
+    }
+
+    function clearIssue(key) {
+        onIssueChange(issues.delete(key));
+    }
+
+    // ui.mjs
+    let dialogElement = null;
+
+    function setDialog(element) {
+        dialogElement = element;
+    }
+
+    function uiNode(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
+    function currentTheme() {
+        for (const node of [document.documentElement, document.body]) {
+            if (!node) continue;
+            if (node.matches('.theme-dark, .nightmode, [data-theme="dark"]')) return 'dark';
+            if (node.matches('.theme-light, [data-theme="light"]')) return 'light';
+        }
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    let lastTheme;
+    function refreshTheme() {
+        const theme = currentTheme();
+        if (theme === lastTheme) return;
+        lastTheme = theme;
+        for (const surface of document.querySelectorAll('[data-reddit-filter-ui][data-raf-theme]')) {
+            surface.dataset.rafTheme = theme;
+        }
+    }
+
+    // menu.mjs
+    let menuCommand = null, counterTimer = null;
+    let showSettings, countBlocked, refreshOpenPanel;
+
+    function bindMenu(open, count, refresh) {
+        showSettings = open;
+        countBlocked = count;
+        refreshOpenPanel = refresh;
+    }
+
+    function updateMenuEntry() {
+        if (!showSettings || typeof GM_registerMenuCommand !== 'function') return;
+        try {
+            if (menuCommand !== null) {
+                if (typeof GM_unregisterMenuCommand !== 'function') return;
+                GM_unregisterMenuCommand(menuCommand);
+            }
+            menuCommand = GM_registerMenuCommand('Configure Reddit Filter (' + countBlocked() + ' blocked)', showSettings);
+        } catch (error) { console.warn('[Reddit Filter] Could not update menu:', error); }
+    }
+
+    function updateCounterSoon() {
+        if (counterTimer !== null) return;
+        counterTimer = setTimeout(() => {
+            counterTimer = null;
+            updateMenuEntry();
+            if (refreshOpenPanel) refreshOpenPanel();
+            let notice = document.querySelector('.raf-notice');
+            if (issues.size && document.body) {
+                if (!notice) {
+                    notice = document.createElement('button'); notice.className = 'raf-notice'; notice.dataset.redditFilterUi = 'true';
+                    notice.addEventListener('click', showSettings); document.body.append(notice);
+                }
+                notice.dataset.rafTheme = currentTheme();
+                notice.textContent = 'Reddit Filter needs attention. Open settings for details.';
+            } else if (notice) notice.remove();
+        }, 100);
+    }
+
+    // settings-markup.mjs
+    const filterEditors = [
+        ['blocklist', 'block', 'Keywords', 'One word or phrase per line. Matches whole words and phrases, including regular plurals of single words.'],
+        ['subreddits', 'subreddits', 'Subreddits', 'Block one subreddit per line. The r/ prefix is optional.'],
+        ['users', 'users', 'Users', 'Block one Reddit username per line. The u/ prefix is optional.'],
+        ['whitelist', 'white', 'Allowlist', 'Always show matching posts. Use r/ for subreddits and u/ for users. Add a backslash before a literal prefix.'],
+        ['exceptions', 'exceptions', 'Exceptions', 'Ignore a blocked word inside one phrase. Enter <code>crane | paper crane</code> to allow that phrase. Other matches still block the post.'],
+        ['fields', 'fields', 'Specific fields', 'Block a word or phrase only in a title, body, external link or image description. Use one rule per line, such as <code>title | race results</code>, <code>body | spoilers</code>, <code>url | example.com</code> or <code>alt | orchid</code>.']
+    ];
+
+    function settingsMarkup() {
+        // Static markup only; all saved values and post text use value/textContent.
+        return `
+        <div class="raf-shell">
+            <div class="raf-rail">
+                <h2 id="raf-heading" tabindex="-1">
+                    <svg aria-hidden="true" viewBox="0 0 40 40" width="40" height="40">
+                        <rect width="40" height="40" rx="11" fill="#087565"/>
+                        <path fill="#fff" d="M8 10h24v13a6 6 0 0 1-6 6h-9l-6 4v-5a6 6 0 0 1-3-5Z"/>
+                        <path d="M13 16h14m-11 4h8m-5 4h2" fill="none" stroke="#087565" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                    <span>Reddit Content Manager</span>
+                </h2>
+                <div class="raf-nav" id="raf-settings-tabs" role="tablist" aria-label="Settings sections">
+                    <button id="raf-tab-filters" data-raf-tab="filters" type="button" role="tab" aria-selected="true" aria-controls="raf-panel-filters"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>Filters</button>
+                    <button id="raf-tab-history" data-raf-tab="history" type="button" role="tab" aria-selected="false" aria-controls="raf-panel-history" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3.4 10a9 9 0 1 1 1.2 7M12 7v5l3 2"/></svg>History</button>
+                    <button id="raf-tab-backup" data-raf-tab="backup" type="button" role="tab" aria-selected="false" aria-controls="raf-panel-backup" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Backups &amp; reset</button>
+                </div>
+                <svg class="raf-lake" aria-hidden="true" viewBox="0 0 240 216">
+                    <circle cx="151" cy="73" r="47" fill="var(--raf-sun)"/>
+                    <path fill="var(--raf-far)" d="M0 48q51 0 130 56Q192 58 240 52v164H0Z"/>
+                    <path fill="var(--raf-mid)" d="M0 79q53 3 115 31 90-42 125-37v143H0Z"/>
+                    <path fill="#409782" d="M0 95q49 1 115 28 61-25 125-33v126H0Z"/>
+                    <path fill="#176b5e" d="M0 107q28 0 107 24 62-18 133-20v105H0Z"/>
+                    <path fill="var(--raf-water)" d="M0 132h240v84H0Z"/>
+                    <path fill="#419783" d="M0 132h240l-73 5H50l30 4H11Zm128 18h69l-31 4h-59Zm-95 21h92l-17 4H17Zm90 21h97l-55 4H99Z"/>
+                    <path d="M49 61q10-7 19 2 7-12 20-10M80 38q6-4 12 2 4-7 11-7" fill="none" stroke="var(--raf-bird)" stroke-width="3" stroke-linecap="round"/>
+                    <path fill="var(--raf-reeds)" d="M0 216v-90q19 21 22 63 1-24 24-36-8 33-20 45 14-12 43-15l-38 33Zm240 0h-60q12-13 33-15-14-14-17-35 19 8 26 30 2-36 18-50Z"/>
+                </svg>
+            </div>
+            <div class="raf-workspace">
+            <div class="raf-body">
+                <p id="raf-errors" class="raf-status raf-info" role="alert" data-error="true" hidden></p>
+                <section id="raf-panel-filters" role="tabpanel" aria-labelledby="raf-tab-filters">
+                    <h3 class="raf-title">Filters</h3>
+                    <div class="raf-row raf-history-tabs" role="tablist" id="raf-filter-tabs" aria-label="Filter lists">
+                        ${filterEditors.map(([key, prefix, label], index) => `<button type="button" role="tab" id="raf-filter-tab-${prefix}" aria-controls="raf-filter-panel-${prefix}" aria-selected="${index === 0}" tabindex="${index ? -1 : 0}">${label}</button>`).join('')}
+                    </div>
+                    ${filterEditors.map(([key, prefix, label, help], index) => `
+                        <div class="raf-editor" role="tabpanel" id="raf-filter-panel-${prefix}" aria-labelledby="raf-filter-tab-${prefix}" ${index ? 'hidden' : ''}>
+                            <div class="raf-field-title"><label for="raf-${key}">${label}</label><span class="raf-help" id="raf-${prefix}-count" aria-live="polite"></span></div>
+                            <p class="raf-help" id="raf-${prefix}-help">${help}</p>
+                            <textarea id="raf-${key}" data-raf-draft spellcheck="false" aria-describedby="raf-${prefix}-help raf-${prefix}-count raf-${key}-page"></textarea>
+                            <div id="raf-${key}-pages" class="raf-pager raf-editor-pages" hidden><button id="raf-${key}-previous-page" type="button">Previous page</button><span id="raf-${key}-page" class="raf-help" role="status"></span><button id="raf-${key}-next-page" type="button">Next page</button></div>
+                            <div class="raf-find"><input type="search" id="raf-${prefix}-search" aria-label="Find in ${label.toLowerCase()}" placeholder="Find in ${label.toLowerCase()}"><button type="button" id="raf-${prefix}-next">Next match</button></div>
+                        </div>`).join('')}
+                    <div class="raf-group">
+                <div class="raf-field-title"><h3><label for="raf-preview">Test a rule</label></h3><select id="raf-preview-field" aria-label="Sample field"><option value="title">Title</option><option value="body">Body</option><option value="url">Link</option><option value="alt">Image description</option></select></div>
+                <p class="raf-help" id="raf-preview-help">Try your draft rules before saving. This checks the sample text only.</p>
+                        <input type="text" id="raf-preview" aria-describedby="raf-preview-help" placeholder="Enter sample text">
+                        <p id="raf-preview-result" class="raf-status raf-result" role="status" hidden></p>
+                    </div>
+                </section>
+                <section id="raf-panel-history" role="tabpanel" aria-labelledby="raf-tab-history" hidden>
+                    <div class="raf-field-title"><h3 class="raf-title">History</h3><span class="raf-help">This page session</span></div>
+                        <label for="raf-history-search" id="raf-history-heading">Search blocked posts</label>
+                        <input type="search" id="raf-history-search" placeholder="Title, subreddit, author, or reason">
+                        <ul id="raf-history" class="raf-history"></ul>
+                        <div class="raf-pager"><button type="button" id="raf-previous">Previous</button><span id="raf-page" class="raf-help" role="status"></span><button type="button" id="raf-next">Next</button></div>
+                    <p class="raf-help">History clears when the page reloads.</p>
+                </section>
+                <section id="raf-panel-backup" role="tabpanel" aria-labelledby="raf-tab-backup" hidden>
+                    <h3 class="raf-title">Backups &amp; reset</h3>
+            <p class="raf-help">Export your current draft or import a backup. Review imported lists before saving.</p>
+                    <div class="raf-row"><button type="button" id="raf-export">Export settings</button><button type="button" id="raf-import">Import settings</button><input type="file" id="raf-import-file" accept="application/json,.json" hidden></div>
+                    <div class="raf-group">
+                        <h3>Reset remembered decisions</h3>
+                        <p id="raf-memory-status" class="raf-help"></p>
+                <div class="raf-row"><button type="button" id="raf-clear-memory">Clear remembered blocks</button></div>
+                    </div>
+                </section>
+            </div>
+            <footer class="raf-actions">
+                <p id="raf-save-status" class="raf-status" role="status" aria-live="polite"></p>
+                <div class="raf-row"><button type="button" id="raf-cancel">Close</button><button type="button" id="raf-save" class="raf-primary">Save changes</button></div>
+            </footer>
+            </div>
+        </div>`;
+    }
+
+    // runtime.mjs
     // Run promise-based workflows with ES2015 generators, preserving try/finally and rejected awaits.
     function runAsync(work) {
         return function (...args) {
@@ -43,78 +224,14 @@
         };
     }
 
-    const CSS = `
-.raf-filtered{display:none!important}
-.raf-load-paused{position:fixed!important;top:calc(100vh + 96px)!important;left:0!important;transform:none!important}
-.raf-dialog mark{border-radius:3px;padding:0 2px;background:var(--raf-match);color:var(--raf-on-match);font-weight:700}
-.raf-dialog .raf-evidence{margin:.35rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.raf-dialog #raf-preview-field{width:auto;min-height:36px;padding:5px 9px;font:inherit;border:1px solid var(--raf-border);border-radius:6px;color:var(--raf-fg);background:var(--raf-field)}
-.raf-dialog #raf-filter-tabs{gap:5px}
-.raf-dialog #raf-filter-tabs button{padding-inline:9px}
-.raf-dialog .raf-help code{font:inherit;font-weight:600;color:var(--raf-fg);background:transparent}
-.raf-dialog{--raf-bg:#fff;--raf-fg:#17232e;--raf-muted:#52616e;--raf-field:#fbfcfd;--raf-panel:#f7f9fb;--raf-line:#d6dee6;--raf-border:#7b8b99;--raf-accent:#075b9c;--raf-on-accent:#fff;--raf-danger:#a51d25;--raf-info:#edf5fc;--raf-match:#faf2e5;--raf-on-match:#694519;color-scheme:light;background:var(--raf-bg);color:var(--raf-fg);box-sizing:border-box;width:min(760px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--raf-line);border-radius:14px;box-shadow:0 16px 44px #0004;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
-.raf-dialog[data-raf-theme="dark"]{--raf-bg:#182028;--raf-fg:#eef4f8;--raf-muted:#b7c4ce;--raf-field:#1c2731;--raf-panel:#202a34;--raf-line:#3f4e5c;--raf-border:#8092a5;--raf-accent:#9ad0ff;--raf-on-accent:#10263a;--raf-danger:#ffb0b5;--raf-info:#22384a;--raf-match:#382d20;--raf-on-match:#f5cf96;color-scheme:dark}
-.raf-dialog::backdrop{background:#0009}.raf-dialog *{box-sizing:border-box}.raf-dialog [hidden]{display:none!important}
-.raf-shell{display:flex;flex-direction:column;max-height:calc(100vh - 26px);max-height:calc(100dvh - 26px)}
-.raf-head,.raf-actions{flex:none;padding:15px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.raf-head p{margin:0;color:var(--raf-muted);font-size:.875rem}
-.raf-dialog h2,.raf-dialog h3{color:var(--raf-fg);margin:0;font-family:inherit}.raf-dialog h2{font-size:1.5rem;line-height:1.2}.raf-dialog h3{font-size:1rem;line-height:1.35}
-.raf-body{overflow:auto;padding:19px 22px;min-height:0;overscroll-behavior:contain}
-.raf-nav{flex:none;display:flex;flex-wrap:wrap;gap:4px;padding:0 12px;border-bottom:1px solid var(--raf-line)}
-.raf-dialog .raf-nav button{border:0;border-radius:0;box-shadow:inset 0 -2px transparent;background:transparent;color:var(--raf-muted);padding:8px 10px}
-.raf-dialog .raf-nav button[aria-selected="true"]{color:var(--raf-accent);font-weight:700;box-shadow:inset 0 -2px var(--raf-accent)}
-.raf-group{margin-top:18px;padding-top:16px;border-top:1px solid var(--raf-line)}
-.raf-editors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.raf-editor{min-width:0}
-.raf-dialog label,.raf-dialog legend,.raf-dialog summary{font-weight:650}
-.raf-field-title{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.raf-dialog textarea,.raf-dialog input:not([type="checkbox"]):not([type="radio"]):not([type="file"]){display:block;width:100%;min-width:0;min-height:38px;color:var(--raf-fg);background:var(--raf-field);border:1px solid var(--raf-border);border-radius:7px;padding:8px 10px;font:inherit;caret-color:var(--raf-accent)}
-.raf-dialog textarea{min-height:128px;resize:vertical;line-height:1.55}
-.raf-dialog input::placeholder{color:var(--raf-muted);opacity:1}
-.raf-help{font-size:.875rem;color:var(--raf-muted);margin:5px 0 9px;overflow-wrap:anywhere}.raf-field-title .raf-help{margin:0}
-.raf-dialog button{min-height:38px;padding:7px 11px;border:1px solid var(--raf-border);border-radius:7px;font:inherit;font-weight:600;color:var(--raf-fg);background:var(--raf-bg);cursor:pointer}
-.raf-dialog button:hover:not(:disabled){border-color:var(--raf-accent);background:var(--raf-info)}.raf-dialog button:disabled{opacity:.62;cursor:default}
-.raf-dialog button.raf-primary,.raf-dialog button.raf-primary:hover:not(:disabled){background:var(--raf-accent);color:var(--raf-on-accent);border-color:transparent;font-weight:650}
-#raf-heading:focus{outline:none}
-.raf-dialog :focus-visible{outline:2px solid var(--raf-accent);outline-offset:2px}.raf-dialog .raf-nav :focus-visible{outline-offset:-3px}.raf-dialog ::selection{background:var(--raf-accent);color:var(--raf-on-accent)}
-.raf-dialog a{color:var(--raf-accent);text-underline-offset:3px}
-.raf-row,.raf-find,.raf-pager{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.raf-find{flex-wrap:nowrap;margin-top:8px}.raf-find button,.raf-actions button{flex:none}
-.raf-status{margin:0;color:var(--raf-muted);font-size:.875rem;white-space:pre-line;overflow-wrap:anywhere}.raf-status[data-error="true"]{color:var(--raf-danger)}
-.raf-actions{border-top:1px solid var(--raf-line);background:var(--raf-panel)}.raf-actions .raf-row{flex:none}.raf-actions .raf-status{max-height:4.5em;overflow:auto}
-.raf-result,.raf-info{padding:7px 10px;border-radius:6px;background:var(--raf-panel)}.raf-result{margin-top:8px}.raf-result[data-blocked="true"]{background:var(--raf-match);color:var(--raf-on-match)}.raf-info{background:var(--raf-info);color:var(--raf-fg);margin:8px 0 14px}
-.raf-history-tabs{margin:10px 0 14px}.raf-dialog .raf-history-tabs button[aria-selected="true"]{color:var(--raf-accent);background:var(--raf-info);border-color:var(--raf-accent)}
-.raf-history{list-style:none;padding:0;margin:10px 0}.raf-history li{border-bottom:1px solid var(--raf-line);padding:10px 0;overflow-wrap:anywhere}.raf-history p{margin:4px 0}.raf-pager{justify-content:space-between}
-.raf-editor-pages{margin-top:8px}.raf-editor-pages span{flex-basis:100%;order:-1}
-.raf-notice{position:fixed;bottom:16px;right:16px;z-index:1000000;max-width:min(380px,calc(100% - 32px));padding:12px 16px;border:1px solid #8ba3b5;border-radius:8px;background:#172b3a;color:white;font:14px/1.4 system-ui,sans-serif;cursor:pointer}
-.raf-quick-menu,.raf-quick-feedback{position:fixed;z-index:2147483647;color:white;background:#172b3a;border:1px solid #8ba3b5;border-radius:8px;padding:8px;font:14px/1.4 system-ui,sans-serif}
-.raf-quick-menu{display:grid;gap:4px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto}
-.raf-quick-menu button,.raf-quick-feedback button{color:inherit;background:#243e50;border:1px solid #8ba3b5;border-radius:5px;padding:6px 10px;cursor:pointer;font:inherit;text-align:left;overflow-wrap:anywhere}
-.raf-quick-menu button:focus-visible,.raf-quick-feedback button:focus-visible{outline:2px solid white;outline-offset:-3px}
-.raf-quick-feedback{bottom:12px;left:12px;max-width:min(380px,calc(100vw - 24px));max-height:50vh;overflow:auto;overflow-wrap:anywhere}
-.raf-quick-feedback div{padding:4px}.raf-quick-feedback button{margin-inline-start:8px}
-@media(max-width:560px){.raf-editors{grid-template-columns:1fr}.raf-head,.raf-actions,.raf-body{padding:13px 15px}.raf-actions{flex-wrap:wrap}.raf-actions .raf-row{margin-left:auto}.raf-nav{padding-inline:5px}}
-@media(max-width:390px){.raf-nav{display:grid;grid-template-columns:1fr 1fr;gap:0}.raf-dialog .raf-nav button{text-align:left}}
-@media(pointer:coarse){.raf-dialog button,.raf-dialog .raf-check{min-height:44px}.raf-dialog textarea,.raf-dialog input:not([type="checkbox"]):not([type="radio"]):not([type="file"]){min-height:44px;font-size:16px}}
-`;
-    // Storage identifiers remain stable so existing lists and concurrent edits survive upgrades.
-    const redditPostCard = 'div[data-testid="post-container"], shreddit-post, .thing.link';
-    const postSelector = 'article, ' + redditPostCard;
-    const textAreas = '[slot="text-body"], [data-testid="post-text-container"], .usertext-body, .md';
-    const interfaceText = '[data-reddit-filter-ui], button, [role="button"], time, .score, .midcol, .rank, .buttons, .live-timestamp, a[data-click-id="comments"], a.bylink, a.comments, [data-testid="post-vote-container"], [data-testid="comment-count"], [slot="comment-count"]';
-    const settingsKey = 'rafaiSettingsV1', cacheKey = 'rafaiBlockedCacheV1';
-    const cacheLimit = 5000, cacheAge = 30 * 86400000, historyPageSize = 100;
-    const pendingPosts = new Set(), blockedPosts = new Map(), remembered = new Map(), pendingMemory = new Map(), issues = new Map();
-    let postStates = new WeakMap(), postChanges = new WeakMap();
-    let blocklistArr = [], whitelistArr = [], blockRules = [], whiteRules = [];
-    let keywordBlocks = new Set(), keywordAllows = new Set();
-    let redditFilters = {}, redditSets = {}, hasBlockRules = false, activeConfiguration;
-    let processing = false, menuCommand = null, counterTimer = null, refreshHistory = null, refreshStatus = null;
-    let ruleEpoch = 0, ruleContext = '', contextReady = Promise.resolve(), settingsRevision = '';
-    let memoryTimer = null, memoryGeneration = 0, memoryWrites = Promise.resolve(), storageRefresh = null;
-    let refreshAgain = false, local;
-    let dialogElement = null;
     const canRemember = typeof crypto !== 'undefined' && Boolean(crypto.subtle);
 
-    // Unified Filter Backup v1. Keep this block identical in both standalone scripts.
+    const fingerprint = runAsync(function* (value) {
+        const bytes = yield crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+        return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+    });
+
+    // lists.mjs
     const BACKUP_FILE_BYTES = 10 * 1024 * 1024, FILTER_TEXT_BYTES = 8 * 1024 * 1024;
     function normalizeFilterList(values, label) {
         if (!Array.isArray(values)) throw new Error(label + ' must be a list of text entries.');
@@ -148,959 +265,8 @@
     }
     const redditFilterKeys = ['subreddits', 'users', 'allowSubreddits', 'allowUsers', 'legacySubreddits'];
     const extraLists = ['exceptions', 'fields'];
-    function redditName(value, user) {
-        const name = String(value || '').trim().toLowerCase();
-        return (user ? /^[a-z0-9_-]{1,20}$/ : /^[a-z0-9_]{1,21}$/).test(name) ? name : '';
-    }
-    function validateRedditFilters(value) {
-        backupFields(value, redditFilterKeys, 'Reddit filters');
-        const result = {};
-        for (const key of redditFilterKeys) {
-            const user = key === 'users' || key === 'allowUsers';
-            result[key] = normalizeFilterList(Object.prototype.hasOwnProperty.call(value, key) ? value[key] : [], key);
-            if (result[key].some(name => !redditName(name, user))) throw new Error('Invalid Reddit name in ' + key + '.');
-        }
-        return result;
-    }
-    const blueskyFilterKeys = ['blockedAccounts', 'allowedAccounts'];
-    function blueskyAccount(value, legacy) {
-        const raw = value.trim().toLowerCase(), name = raw.replace(/^@/, '');
-        const handle = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-        const valid = name.length <= 253 && (handle.test(name) || /^did:plc:[a-z2-7]{24}$/.test(name) ||
-            (name.startsWith('did:web:') && handle.test(name.slice(8))));
-        return valid || (legacy && /^@[a-z0-9._:-]+$/.test(raw)) ? '@' + name : '';
-    }
-    function validateBlueskyFilters(value) {
-        backupFields(value, blueskyFilterKeys, 'Bluesky filters');
-        const filters = {};
-        for (const key of blueskyFilterKeys) {
-            const entries = normalizeFilterList(Object.prototype.hasOwnProperty.call(value, key) ? value[key] : [], key);
-            filters[key] = Array.from(new Set(entries.map(term => blueskyAccount(term, key === 'allowedAccounts'))));
-            if (filters[key].includes('')) throw new Error('Use a Bluesky handle or DID in ' + key + '.');
-        }
-        return filters;
-    }
-    function preservePlatformSettings(value) {
-        if (value === undefined) return {};
-        backupFields(value, ['bluesky', 'reddit'], 'Platforms');
-        const result = {};
-        for (const platform of Object.keys(value)) {
-            const options = value[platform], copy = {};
-            backupFields(options, platform === 'bluesky' ? ['autoWhitelistEnabled', 'altTextEnforcementEnabled', 'ai', 'filters'] : ['ai', 'filters'], platform + ' settings');
-            if (Object.prototype.hasOwnProperty.call(options, 'filters')) copy.filters = platform === 'reddit' ? validateRedditFilters(options.filters) : validateBlueskyFilters(options.filters);
-            for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
-                if (Object.prototype.hasOwnProperty.call(options, key)) {
-                    if (typeof options[key] !== 'boolean') throw new Error(platform + ' ' + key + ' must be true or false.');
-                    copy[key] = options[key];
-                }
-            }
-            result[platform] = copy;
-        }
-        return result;
-    }
-    function mergePlatformSettings(current, incoming) {
-        const result = preservePlatformSettings(current), next = preservePlatformSettings(incoming);
-        for (const platform of Object.keys(next)) result[platform] = Object.assign({}, result[platform] || {}, next[platform]);
-        return result;
-    }
-    function parseBackup(text) {
-        if (new TextEncoder().encode(text).length > BACKUP_FILE_BYTES) throw new Error('Settings files must be at most 10 MiB.');
-        let value;
-        try { value = JSON.parse(text); } catch (error) { throw new Error('The file is not valid JSON.'); }
-        backupObject(value, 'Backup');
-        if (value.version !== 1) throw new Error('Unsupported backup version. This script supports version 1.');
-        let shared, platforms = {}, source = '';
-        if (value.format === 'unified-content-filter-backup') {
-            backupObject(value.shared, 'Shared filters');
-            shared = validateSharedFilters(value.shared.blocklist, value.shared.allowlist);
-            // Older version-1 readers ignore top-level additions. Keep the extension out of platforms on disk.
-            if (value.platforms && value.platforms.reddit && Object.prototype.hasOwnProperty.call(value.platforms.reddit, 'filters'))
-                throw new Error('Reddit filters must use the top-level redditFilters field.');
-            if (value.platforms && value.platforms.bluesky && Object.prototype.hasOwnProperty.call(value.platforms.bluesky, 'filters'))
-                throw new Error('Bluesky filters must use the top-level blueskyFilters field.');
-            platforms = preservePlatformSettings(value.platforms);
-            if (Object.prototype.hasOwnProperty.call(value, 'redditFilters'))
-                platforms.reddit = Object.assign({}, platforms.reddit, { filters: validateRedditFilters(value.redditFilters) });
-            if (Object.prototype.hasOwnProperty.call(value, 'blueskyFilters'))
-                platforms.bluesky = Object.assign({}, platforms.bluesky, { filters: validateBlueskyFilters(value.blueskyFilters) });
-        } else if (value.format === 'bluesky-content-manager-settings') {
-            source = 'bluesky';
-            backupObject(value.settings, 'Bluesky settings');
-            shared = validateSharedFilters(value.settings.filteredTerms, value.settings.manualWhitelistTerms);
-            platforms.bluesky = {};
-            for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
-                if (Object.prototype.hasOwnProperty.call(value.settings, key)) platforms.bluesky[key] = value.settings[key];
-            }
-        } else if (['reddit-advanced-content-filter-settings', 'reddit-advanced-content-filter-ai-settings'].indexOf(value.format) !== -1) {
-            source = 'reddit';
-            shared = validateSharedFilters(value.blocklist, value.whitelist);
-            platforms.reddit = {};
-        } else throw new Error('Unsupported backup format. Choose a unified, Bluesky, or Reddit settings backup.');
-        platforms = preservePlatformSettings(platforms);
-        return { shared, platforms, source, local: value.redditRules === undefined ? null : validateLocalRules(value.redditRules) };
-    }
-    function createUnifiedBackup(shared, platforms, localLists) {
-        const value = { format: 'unified-content-filter-backup', version: 1, exportedAt: new Date().toISOString(), shared: validateSharedFilters(shared.blocklist, shared.allowlist), platforms: preservePlatformSettings(platforms) };
-        value.redditRules = validateLocalRules(localLists);
-        if (value.platforms.reddit && value.platforms.reddit.filters) {
-            value.redditFilters = value.platforms.reddit.filters;
-            delete value.platforms.reddit.filters;
-        }
-        if (value.platforms.bluesky && value.platforms.bluesky.filters) {
-            value.blueskyFilters = value.platforms.bluesky.filters;
-            delete value.platforms.bluesky.filters;
-        }
-        if (new TextEncoder().encode(JSON.stringify(value)).length > BACKUP_FILE_BYTES) throw new Error('The JSON backup exceeds 10 MiB. Shorten the lists before exporting.');
-        return value;
-    }
-    // End Unified Filter Backup v1.
 
-    // Keep native textarea layout bounded while retaining the complete unsaved draft.
-    function createPagedEditor(editor, previous, next, label, bar) {
-        let pages = [''], page = 0;
-        const offset = () => pages.slice(0, page).reduce((sum, text) => sum + text.length + 1, 0);
-        const getText = () => { pages[page] = editor.value; return pages.join('\n'); };
-        function refresh() {
-            bar.hidden = pages.length === 1;
-            label.textContent = 'Page ' + (page + 1) + ' of ' + pages.length + '. Edits affect this page; Find, Save and Export use all pages.';
-            previous.disabled = editor.disabled || page === 0;
-            next.disabled = editor.disabled || page === pages.length - 1;
-        }
-        function show(start = 0, end = start) {
-            editor.value = pages[page];
-            editor.setSelectionRange(start, end);
-            editor.scrollTop = 0;
-            refresh();
-        }
-        function setText(text, caret = 0) {
-            pages = []; let lines = [], size = 0;
-            for (const line of text.split('\n')) {
-                if (lines.length && (lines.length >= 1000 || size + line.length + 1 > 65536)) {
-                    pages.push(lines.join('\n')); lines = []; size = 0;
-                }
-                lines.push(line); size += line.length + 1;
-            }
-            pages.push(lines.join('\n')); page = 0;
-            while (page < pages.length - 1 && caret > pages[page].length) { caret -= pages[page].length + 1; page++; }
-            show(caret);
-        }
-        function capture(event) {
-            if (event && event.isComposing) return;
-            if (editor.value.length > 65536 || editor.value.split('\n').length > 1000) {
-                const caret = offset() + editor.selectionEnd;
-                setText(getText(), caret);
-            } else { pages[page] = editor.value; refresh(); }
-        }
-        editor.addEventListener('input', capture);
-        editor.addEventListener('compositionend', capture);
-        previous.addEventListener('click', () => { getText(); page = Math.max(0, page - 1); show(); editor.focus(); });
-        next.addEventListener('click', () => { getText(); page = Math.min(pages.length - 1, page + 1); show(); editor.focus(); });
-        function findNext(query) {
-            const raw = getText(), text = raw.toLowerCase();
-            const start = raw.slice(0, offset() + editor.selectionEnd).toLowerCase().length;
-            query = query.toLowerCase();
-            if (!query) return;
-            let index = text.indexOf(query, start);
-            if (index < 0) index = text.indexOf(query);
-            if (index < 0) return;
-            let end = index + query.length;
-            if (raw.length !== text.length) {
-                let original = 0, folded = 0, mappedStart = 0, mappedEnd = 0;
-                for (const character of raw) {
-                    const nextFolded = folded + character.toLowerCase().length;
-                    if (folded <= index && index < nextFolded) mappedStart = original;
-                    original += character.length;
-                    if (folded < end && end <= nextFolded) { mappedEnd = original; break; }
-                    folded = nextFolded;
-                }
-                index = mappedStart; end = mappedEnd;
-            }
-            const length = end - index;
-            page = 0;
-            while (page < pages.length - 1 && index > pages[page].length) { index -= pages[page].length + 1; page++; }
-            show(index, index + length); editor.focus();
-            editor.scrollTop = editor.value.slice(0, index).split('\n').length * parseFloat(getComputedStyle(editor).lineHeight);
-        }
-        return { getText, setText, findNext, refresh };
-    }
-
-
-
-    function normalizeList(values) { return normalizeFilterList(values, 'Filter list'); }
-    function exportBackup(value) {
-        const platforms = preservePlatformSettings(value.backupPlatforms);
-        // Keep unified backups readable by earlier versions of both scripts.
-        platforms.reddit = {};
-        if (value.redditFilters) platforms.reddit.filters = value.redditFilters;
-        return createUnifiedBackup({ blocklist: value.blocklist, allowlist: value.whitelist }, platforms, value.local);
-    }
-    function validateConfig(value) {
-        if (!value || typeof value !== 'object') throw new Error('The settings are not a valid object.');
-        const shared = validateSharedFilters(value.blocklist, value.whitelist);
-        const config = { blocklist: shared.blocklist, whitelist: shared.allowlist, local: validateLocalRules(value.local), backupPlatforms: preservePlatformSettings(value.backupPlatforms) };
-        return splitLegacyFilters(config, value.redditFilters);
-    }
-
-    function splitLegacyFilters(config, existing) {
-        const filters = validateRedditFilters(existing === undefined ? {} : existing);
-        if (existing === undefined) {
-            for (const key of ['blocklist', 'whitelist']) {
-                const allow = key === 'whitelist';
-                config[key] = config[key].filter(term => {
-                    const user = term.startsWith('u/'), subreddit = term.startsWith('r/');
-                    const name = (user || subreddit) && redditName(term.slice(2), user);
-                    if (!name) return true;
-                    filters[user ? (allow ? 'allowUsers' : 'users') : (allow ? 'allowSubreddits' : 'subreddits')].push(name);
-                    return false;
-                });
-            }
-            filters.legacySubreddits = config.blocklist.filter(term => redditName(term, false));
-        }
-        const keywords = new Set(config.blocklist);
-        filters.legacySubreddits = filters.legacySubreddits.filter(term => keywords.has(term));
-        if (!config.local) config.local = validateLocalRules();
-        return Object.assign(config, { redditFilters: filters });
-    }
-
-    function reportIssue(key, message) {
-        if (issues.get(key) === message) return;
-        issues.set(key, message);
-        updateCounterSoon();
-        if (refreshStatus) refreshStatus();
-    }
-
-    function clearIssue(key) {
-        if (issues.delete(key)) updateCounterSoon();
-        if (refreshStatus) refreshStatus();
-    }
-
-    const readBaseConfiguration = runAsync(function* () {
-        let snapshot = yield GM.getValue(settingsKey, null);
-        const originalSettings = snapshot === null;
-        if (originalSettings) snapshot = yield GM.getValue('rafSettingsV1', null);
-        const config = { blocklist: [], whitelist: [], backupPlatforms: {} }, warnings = [];
-        if (snapshot !== null) {
-            if (!snapshot || snapshot.version !== 1) {
-                warnings.push('Saved settings are invalid. Their original data has not been overwritten. Restore a backup or correct the lists before saving.');
-                return Object.assign(splitLegacyFilters(config), { revision: 'invalid:' + JSON.stringify(snapshot), warnings });
-            }
-            try { config.backupPlatforms = preservePlatformSettings(snapshot.backupPlatforms); }
-            catch (error) { warnings.push('Retained platform settings are invalid. Your active filters were recovered; export a backup before saving to repair this record.'); }
-            const revision = (originalSettings ? 'original:' : '') +
-                (typeof snapshot.revision === 'string' ? snapshot.revision : 'invalid:' + JSON.stringify(snapshot));
-            if (typeof snapshot.revision !== 'string') warnings.push('The saved settings record needs repair. Available lists were recovered; export a backup, then save to repair the record.');
-            for (const key of ['blocklist', 'whitelist']) {
-                try { config[key] = normalizeList(snapshot[key]); }
-                catch (e) { warnings.push('The saved ' + key + ' is invalid. Other settings were recovered; correct this list before saving.'); }
-            }
-            try { validateSharedFilters(config.blocklist, config.whitelist); }
-            catch (error) { config.blocklist = blocklistArr; config.whitelist = whitelistArr; warnings.push(error.message + ' Saved data was not overwritten; the last valid filters were kept.'); }
-            try { splitLegacyFilters(config, snapshot.redditFilters); }
-            catch (error) { warnings.push(error.message); splitLegacyFilters(config); }
-            return Object.assign(config, { revision, warnings });
-        }
-        const legacy = yield Promise.all([GM.getValue('blocklist', []), GM.getValue('whitelist', [])]);
-        for (const [index, key] of ['blocklist', 'whitelist'].entries()) {
-            try { config[key] = normalizeList(legacy[index]); }
-            catch (e) { warnings.push('The saved ' + key + ' is invalid. Its original data has not been overwritten. Restore a backup or correct this list before saving.'); }
-        }
-        try { validateSharedFilters(config.blocklist, config.whitelist); }
-            catch (error) { config.blocklist = blocklistArr; config.whitelist = whitelistArr; warnings.push(error.message + ' Saved data was not overwritten; the last valid filters were kept.'); }
-        const revision = 'legacy:' + (canRemember ? (yield fingerprint(JSON.stringify(legacy))) : JSON.stringify(legacy));
-        return Object.assign(splitLegacyFilters(config), { revision, warnings });
-    });
-
-    const fingerprint = runAsync(function* (value) {
-        const bytes = yield crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-        return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
-    });
-
-    const editPrefix = 'rafaiFilterEdit:', editSignal = 'rafaiFilterEditSignal';
-    const editableLists = ['blocklist', 'whitelist'].concat(redditFilterKeys, extraLists);
-    // shortcut: edits accumulate; add compaction only with a checkpoint that accounts for concurrent cross-origin writers.
-    const knownEdits = new Map();
-    let writes = Promise.resolve(), lastRead;
-
-    function configList(config, key) {
-        if (extraLists.indexOf(key) !== -1) return config.local[key];
-        return key === 'blocklist' || key === 'whitelist' ? config[key] : config.redditFilters[key];
-    }
-
-    function listStorageKeys() {
-        if (typeof GM.listValues === 'function') return GM.listValues();
-        if (typeof GM_listValues === 'function') return GM_listValues();
-        return null;
-    }
-
-    const readConfiguration = runAsync(function* () {
-        const config = yield readBaseConfiguration(), keys = yield listStorageKeys();
-        config.clock = 0;
-        config.ruleEdits = {};
-        config.rejectedEdits = new Set();
-        config.skippedEdits = new Set();
-        if (!keys) return config;
-        const editKeys = keys.filter(key => key.startsWith(editPrefix)).sort(), baseRevision = config.baseRevision = config.revision;
-        config.revision += ':' + editKeys.join(',');
-        if (lastRead && lastRead.revision === config.revision && !config.warnings.length) return lastRead;
-        const maps = new Map(editableLists.map(key => [key, new Map(configList(config, key).map(term => [term, '']))]));
-        const counts = new Map(editableLists.map(key => [key, configList(config, key).length]));
-        const encoder = new TextEncoder();
-        let sharedBytes = encoder.encode(config.blocklist.join('\n')).length + encoder.encode(config.whitelist.join('\n')).length;
-        const edits = yield Promise.all(editKeys.map(key => {
-            if (knownEdits.has(key)) return knownEdits.get(key);
-            return Promise.resolve(GM.getValue(key, null)).then(value => {
-                if (!value || !Number.isSafeInteger(value.clock) || value.clock < 1 || !Array.isArray(value.rules))
-                    throw new Error('Invalid saved Reddit filter edit.');
-                const entry = { key, value };
-                knownEdits.set(key, entry);
-                return entry;
-            });
-        }));
-        edits.sort((a, b) => a.value.clock - b.value.clock || (a.key < b.key ? -1 : 1));
-        for (const { key, value } of edits) {
-            config.clock = value.clock;
-            const staged = [], nextCounts = new Map(counts);
-            let bytes = sharedBytes;
-            for (const [list, term, present, onlyIf] of value.rules.concat(value.localChanges || [])) {
-                const map = maps.get(list);
-                if (!map) throw new Error('Invalid saved Reddit filter list.');
-                const previous = map.get(term), wasPresent = typeof previous === 'string';
-                if (onlyIf && onlyIf !== (wasPresent ? previous : previous && previous.removed)) continue;
-                staged.push([map, term, present, wasPresent]);
-                if (present === wasPresent) continue;
-                const count = nextCounts.get(list), change = present ? 1 : -1;
-                nextCounts.set(list, count + change);
-                if (list === 'blocklist' || list === 'whitelist') {
-                    bytes += change * (encoder.encode(term).length + (Math.max(count, count + change) > 1 ? 1 : 0));
-                }
-            }
-            if (value.rules.length + (value.localChanges || []).length !== staged.length) {
-                config.skippedEdits.add(key);
-                continue;
-            }
-            if (extraLists.some(list => nextCounts.get(list) > 1000) || bytes > FILTER_TEXT_BYTES || Array.from(nextCounts.values()).some(count => count > 100000)) {
-                config.rejectedEdits.add(key);
-                continue;
-            }
-            for (const [list, count] of nextCounts) counts.set(list, count);
-            sharedBytes = bytes;
-            for (const [map, term, present, wasPresent] of staged) {
-                if (present && !wasPresent) map.delete(term);
-                map.set(term, present ? key : { removed: key });
-            }
-            const order = Object.assign({}, value.order, value.localOrder);
-            for (const list of Object.keys(order)) {
-                const map = maps.get(list), ordered = new Map();
-                for (const term of order[list]) if (map.has(term)) ordered.set(term, map.get(term));
-                for (const [term, marker] of map) if (!ordered.has(term)) ordered.set(term, marker);
-                maps.set(list, ordered);
-            }
-            if (value.platforms) config.backupPlatforms = mergePlatformSettings(config.backupPlatforms, value.platforms);
-            if (value.repaired === baseRevision) config.warnings = [];
-        }
-        for (const [list, map] of maps) {
-            const terms = Array.from(map).filter(pair => typeof pair[1] === 'string').map(pair => pair[0]);
-            if (list === 'blocklist' || list === 'whitelist') config[list] = terms;
-            else if (extraLists.indexOf(list) !== -1) config.local[list] = terms;
-            else config.redditFilters[list] = terms;
-            config.ruleEdits[list] = map;
-        }
-        lastRead = config;
-        return config;
-    });
-
-    function queueConfigurationWrite(work) {
-        const operation = writes.then(work);
-        writes = operation.catch(() => {});
-        return operation;
-    }
-
-    const writeConfigurationEdit = runAsync(function* (current, edit) {
-        if ((yield listStorageKeys()) === null) throw new Error('Updating filters requires a userscript manager with GM.listValues support.');
-        const key = editPrefix + Array.from(crypto.getRandomValues(new Uint32Array(4)), number => number.toString(16).padStart(8, '0')).join('');
-        const value = Object.assign({ clock: current.clock + 1 }, edit);
-        // Each write owns a key across both Reddit origins. The signal only wakes listeners.
-        yield GM.setValue(key, value);
-        if (JSON.stringify(yield GM.getValue(key, null)) !== JSON.stringify(value)) {
-            if (typeof GM.deleteValue === 'function') yield GM.deleteValue(key);
-            else if (typeof GM_deleteValue === 'function') yield GM_deleteValue(key);
-            throw new Error('Storage verification failed. The filter edit could not be verified.');
-        }
-        try { yield GM.setValue(editSignal, key); }
-        catch (e) { reportIssue('filter-sync', 'Other tabs will refresh their filters when they regain focus.'); }
-        yield refreshConfiguration();
-        const applied = yield readConfiguration();
-        if (!knownEdits.has(key)) throw new Error('The stored edit has not appeared in the filter list. Reload before retrying.');
-        if (applied.rejectedEdits.has(key)) throw new Error('Concurrent changes reached the filter list limit. Your edit was skipped.');
-        return applied.skippedEdits.has(key) ? null : key;
-    });
-
-    function editFilter(list, term, present) {
-        return queueConfigurationWrite(runAsync(function* () {
-            const current = yield readConfiguration(), map = current.ruleEdits[list];
-            if (!map) throw new Error('Updating filters requires a userscript manager with GM.listValues support.');
-            if (current.warnings.length) throw new Error('Review and repair saved filters in settings before using quick actions.');
-            const isPresent = typeof map.get(term) === 'string';
-            const alias = !present && (list === 'subreddits' || list === 'blocklist') &&
-                typeof current.ruleEdits.legacySubreddits.get(term) === 'string' && typeof current.ruleEdits.blocklist.get(term) === 'string';
-            if (!alias && isPresent === present) return null;
-            if (present) {
-                if (list === 'blocklist' || list === 'whitelist') {
-                    const values = configList(current, list).concat(term);
-                    validateSharedFilters(list === 'blocklist' ? values : current.blocklist, list === 'whitelist' ? values : current.whitelist);
-                } else if (configList(current, list).length >= 100000) throw new Error('This list already has 100,000 entries.');
-            }
-            const rules = isPresent === present ? [] : [[list, term, present]];
-            if (alias) rules.push(['legacySubreddits', term, false]);
-            return yield writeConfigurationEdit(current, { rules });
-        }));
-    }
-
-    function undoFilter(editID) {
-        return queueConfigurationWrite(runAsync(function* () {
-            const current = yield readConfiguration(), edit = knownEdits.get(editID);
-            if (!edit || current.rejectedEdits.has(editID) || current.skippedEdits.has(editID)) return null;
-            const rules = edit.value.rules.map(([list, term, present]) => [list, term, !present, editID]);
-            return yield writeConfigurationEdit(current, { rules });
-        }));
-    }
-
-    function saveConfigurationDraft(base, draft) {
-        return queueConfigurationWrite(runAsync(function* () {
-            const current = yield readConfiguration(), rules = [], order = {}, platforms = {};
-            for (const list of editableLists) {
-                const before = new Set(configList(base, list)), after = new Set(configList(draft, list));
-                for (const term of before) if (!after.has(term)) rules.push([list, term, false]);
-                for (const term of after) if (!before.has(term)) rules.push([list, term, true]);
-                const desired = Array.from(after);
-                const defaultOrder = Array.from(before).filter(term => after.has(term)).concat(desired.filter(term => !before.has(term)));
-                if (desired.some((term, index) => term !== defaultOrder[index])) order[list] = desired;
-            }
-            for (const name of Object.keys(draft.backupPlatforms)) {
-                const previous = base.backupPlatforms[name] || {}, next = draft.backupPlatforms[name];
-                for (const key of Object.keys(next)) if (JSON.stringify(previous[key]) !== JSON.stringify(next[key])) {
-                    if (!platforms[name]) platforms[name] = {};
-                    platforms[name][key] = next[key];
-                }
-            }
-            if (!rules.length && !Object.keys(order).length && !Object.keys(platforms).length && !current.warnings.length) return null;
-            const combined = { blocklist: new Set(current.blocklist), whitelist: new Set(current.whitelist) };
-            for (const [list, term, present] of rules) {
-                if (combined[list]) present ? combined[list].add(term) : combined[list].delete(term);
-            }
-            validateSharedFilters(Array.from(combined.blocklist), Array.from(combined.whitelist));
-            // Older tabs can still replay shared edits without interpreting the new rule types.
-            const localChanges = rules.filter(change => extraLists.indexOf(change[0]) !== -1);
-            const localOrder = {};
-            for (const name of extraLists) if (order[name]) { localOrder[name] = order[name]; delete order[name]; }
-            return yield writeConfigurationEdit(current, {
-                rules: rules.filter(change => extraLists.indexOf(change[0]) === -1), order, localChanges, localOrder, platforms,
-                repaired: current.warnings.length ? current.baseRevision : ''
-            });
-        }));
-    }
-
-    function setRules(blocklist, whitelist, filters, options) {
-        const nextLocal = localRules(options);
-        const value = splitLegacyFilters({ blocklist: normalizeList(blocklist), whitelist: normalizeList(whitelist) }, filters);
-        blocklistArr = value.blocklist;
-        whitelistArr = value.whitelist;
-        keywordBlocks = new Set(blocklistArr);
-        keywordAllows = new Set(whitelistArr);
-        redditFilters = value.redditFilters;
-        redditSets = {};
-        for (const key of redditFilterKeys) redditSets[key] = new Set(redditFilters[key]);
-        blockRules = compileRules(blocklistArr);
-        whiteRules = compileRules(whitelistArr);
-        hasBlockRules = Boolean(options.fields.length || blockRules.length || redditSets.subreddits.size || redditSets.users.size || redditSets.legacySubreddits.size);
-        const epoch = ++ruleEpoch;
-        postStates = new WeakMap();
-        local = nextLocal;
-        contextReady = (canRemember ? fingerprint(JSON.stringify([6, blocklistArr, whitelistArr, redditFilters, options])) : Promise.resolve('')).then(context => {
-            if (epoch === ruleEpoch) ruleContext = context;
-        });
-        return contextReady;
-    }
-
-    const refreshConfiguration = runAsync(function* () {
-        if (storageRefresh) { refreshAgain = true; return storageRefresh; }
-        storageRefresh = (runAsync(function* () {
-            do {
-                refreshAgain = false;
-                try {
-                    const value = yield readConfiguration();
-                    if (value.warnings.length) reportIssue('settings', value.warnings.join('\n'));
-                    else clearIssue('settings');
-                    if (value.rejectedEdits.size) reportIssue('filter-limit', 'One or more concurrent filter edits exceeded the list limit and were skipped.');
-                    else clearIssue('filter-limit');
-                    if (value.revision !== settingsRevision) {
-                        yield setRules(value.blocklist, value.whitelist, value.redditFilters, value.local);
-                        settingsRevision = value.revision;
-                        activeConfiguration = value;
-                        if (document.body) collectPosts(document.body);
-                        if (dialogElement) dialogElement.dispatchEvent(new Event('raf-remote-settings'));
-                    }
-                    clearIssue('load');
-                } catch (e) {
-                    reportIssue('load', 'Could not read saved filters. Your last valid filters are unchanged. Check userscript storage and retry.');
-                }
-            } while (refreshAgain);
-        }))();
-        try { yield storageRefresh; } finally { storageRefresh = null; if (refreshAgain) void refreshConfiguration(); }
-    });
-
-    function updateMenuEntry() {
-        if (typeof GM_registerMenuCommand !== 'function') return;
-        try {
-            if (menuCommand !== null) {
-                if (typeof GM_unregisterMenuCommand !== 'function') return;
-                GM_unregisterMenuCommand(menuCommand);
-            }
-            menuCommand = GM_registerMenuCommand('Configure Reddit Filter (' + blockedPosts.size + ' blocked)', showConfig);
-        } catch (error) { console.warn('[Reddit Filter] Could not update menu:', error); }
-    }
-
-    function updateCounterSoon() {
-        if (counterTimer !== null) return;
-        counterTimer = setTimeout(() => {
-            counterTimer = null;
-            updateMenuEntry();
-            if (refreshHistory) refreshHistory();
-            if (refreshStatus) refreshStatus();
-            let notice = document.querySelector('.raf-notice');
-            if (issues.size && document.body) {
-                if (!notice) {
-                    notice = document.createElement('button'); notice.className = 'raf-notice'; notice.dataset.redditFilterUi = 'true';
-                    notice.addEventListener('click', showConfig); document.body.append(notice);
-                }
-                notice.textContent = 'Reddit Filter needs attention. Open settings for details.';
-            } else if (notice) notice.remove();
-        }, 100);
-    }
-
-    function safePostURL(value) {
-        if (!value) return '';
-        try {
-            const url = new URL(value, location.href);
-            if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return '';
-            if (url.hostname !== 'reddit.com' && !url.hostname.endsWith('.reddit.com')) return '';
-            if (!/\/comments\/[a-z0-9]+(?:\/|$)/i.test(url.pathname)) return '';
-            url.search = ''; url.hash = '';
-            return url.href;
-        } catch (e) { return ''; }
-    }
-
-    function platformPostID(node) {
-        for (const value of [node.getAttribute('data-fullname'), node.id, node.getAttribute('name')]) {
-            const match = (value || '').match(/^t3_([a-z0-9]+)$/i);
-            if (match) return match[1].toLowerCase();
-        }
-        return '';
-    }
-
-    function postMetadata(post) {
-        if (post.matches('shreddit-post, .thing.link, [data-testid="post-container"]')) return post;
-        const ownID = platformPostID(post);
-        const candidates = [...post.querySelectorAll('shreddit-post')].filter(node => !node.closest(textAreas));
-        return (ownID ? candidates.find(node => platformPostID(node) === ownID) : candidates[0]) || post;
-    }
-
-    function getPostIdentity(post, metadata = postMetadata(post)) {
-        for (const node of [post, metadata]) {
-            const id = platformPostID(node);
-            if (id) return { id };
-        }
-        for (const value of [metadata.getAttribute('permalink'), metadata.getAttribute('content-href')]) {
-            const url = safePostURL(value), match = url && new URL(url).pathname.match(/\/comments\/([a-z0-9]+)(?:\/|$)/i);
-            if (match) return { id: match[1].toLowerCase() };
-        }
-        for (const link of post.querySelectorAll('a[data-click-id="comments"], a.bylink, a.comments')) {
-            if (link.closest(textAreas)) continue;
-            const url = safePostURL(link.getAttribute('href')), match = url && new URL(url).pathname.match(/\/comments\/([a-z0-9]+)(?:\/|$)/i);
-            if (match) return { id: match[1].toLowerCase() };
-        }
-        return null;
-    }
-
-    function getPostLink(post, identity = getPostIdentity(post), metadata = postMetadata(post)) {
-        const candidates = [metadata.getAttribute('permalink'), metadata.getAttribute('content-href')];
-        for (const link of post.querySelectorAll('a[data-click-id="comments"], a.bylink, a.comments')) if (!link.closest(textAreas)) candidates.push(link.getAttribute('href'));
-        for (const value of candidates) {
-            const url = safePostURL(value);
-            const match = url && new URL(url).pathname.match(/\/comments\/([a-z0-9]+)(?:\/|$)/i);
-            if (url && (!identity || (match && match[1].toLowerCase() === identity.id))) return url;
-        }
-        return identity ? 'https://' + (location.hostname === 'old.reddit.com' ? 'old.reddit.com' : 'www.reddit.com') + '/comments/' + identity.id + '/' : '';
-    }
-
-    function getSubreddit(post, metadata = postMetadata(post)) {
-        const prefixed = (metadata.getAttribute('subreddit-prefixed-name') || metadata.getAttribute('data-subreddit-prefixed') || '').trim().toLowerCase();
-        if (prefixed.startsWith('u/') || /^(user|profile)$/i.test(metadata.getAttribute('subreddit-type') || metadata.getAttribute('data-subreddit-type') || '')) return '';
-        const name = redditName(prefixed.replace(/^r\//, ''), false) || redditName(metadata.getAttribute('subreddit-name') || metadata.getAttribute('data-subreddit'), false);
-        if (name) return name;
-        for (const link of post.querySelectorAll('a[data-click-id="subreddit"], .tagline a.subreddit, [slot="credit-bar"] a[href]')) {
-            if (!postCreditLink(link, metadata)) continue;
-            const match = redditPath(link.getAttribute('href')).match(/^\/r\/([^/]+)\/?$/i);
-            if (match && redditName(match[1], false)) return redditName(match[1], false);
-        }
-        const permalink = redditPath(metadata.getAttribute('permalink')).match(/^\/r\/([^/]+)\/comments\//i);
-        return permalink ? redditName(permalink[1], false) : '';
-    }
-
-    function redditPath(value) {
-        if (!value) return '';
-        try {
-            const url = new URL(value, location.href);
-            if (!/^https?:$/.test(url.protocol) || url.username || url.password || !/^(?:(?:www|old|new)\.)?reddit\.com$/.test(url.hostname)) return '';
-            return decodeURIComponent(url.pathname);
-        } catch (e) { return ''; }
-    }
-
-    function postCreditLink(link, metadata) {
-        if (link.closest(textAreas + ', shreddit-comment, .thing.comment, shreddit-crosspost, [slot="crosspost"]')) return false;
-        const card = link.closest('shreddit-post, .thing.link, [data-testid="post-container"]');
-        return !card || card === metadata;
-    }
-
-    function getAuthor(post, metadata = postMetadata(post)) {
-        for (const value of [metadata.getAttribute('author'), metadata.getAttribute('data-author')]) {
-            const name = redditName((value || '').trim().replace(/^(?:u|user)\//i, ''), true);
-            if (name) return name;
-        }
-        for (const link of post.querySelectorAll('.tagline a.author, a[data-testid="post_author_link"], a[data-click-id="user"], a[slot="authorName"], [slot="credit-bar"] a[href]')) {
-            if (!postCreditLink(link, metadata)) continue;
-            const match = redditPath(link.getAttribute('href')).match(/^\/(?:u|user)\/([^/]+)\/?$/i);
-            if (match && redditName(match[1], true)) return redditName(match[1], true);
-        }
-        return '';
-    }
-
-    function isPostImage(img){
-      if(img.closest('[data-reddit-filter-ui],header,[slot="credit-bar"],.tagline,[data-testid="post_author_link"],a[href*="/user/"],a[href*="/avatar/"],shreddit-player,video')||/avatar|icon|snoo/i.test(img.className||'')||img.getAttribute('aria-hidden')==='true'||img.getAttribute('role')==='presentation')return false;
-      // Unloaded and broken placeholders can render as a tiny alt-text line.
-      const w=img.naturalWidth||0,h=img.naturalHeight||0;
-      return !(w>0&&h>0&&(w<60||h<40));
-    }
-    function externalAddress(value) {
-        try {
-            const url = new URL(value, location.href);
-            if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hostname === 'reddit.com' || url.hostname.endsWith('.reddit.com')) return null;
-            let path = url.pathname;
-            try { path = decodeURIComponent(path); } catch (error) { /* Keep a malformed path as written. */ }
-            // Omit the query string and fragment, which may contain private tokens.
-            return {address: url.host + path, slug: path.replace(/[-_/]+/g, ' ')};
-        } catch (error) { return null; }
-    }
-    function getPostEvidence(post, metadata) {
-        const descriptions = [], addresses = [], extras = [];
-        const articleLinks = 'a[data-click-id="body"], a[slot="full-post-link"], a.title, a.thumbnail, a[slot="post-media-container"], [slot="post-media-container"] a[href]';
-        const excluded = interfaceText + ', header, [slot="credit-bar"], .tagline, [data-testid="post_author_link"], a[href*="/user/"], a[href*="/avatar/"]';
-        for (const node of post.querySelectorAll('img[alt], a[title], video[title]')) {
-            if (node.closest(excluded) || (node.tagName === 'IMG' && !isPostImage(node))) continue;
-            if (node.tagName === 'A' && !node.matches(articleLinks) && !node.closest(textAreas)) continue;
-            const text = (node.getAttribute(node.tagName === 'IMG' ? 'alt' : 'title') || '').trim();
-            if (text) (node.tagName === 'IMG' ? descriptions : extras).push(text);
-        }
-        const urls = [metadata.getAttribute('content-href')];
-        for (const link of post.querySelectorAll(articleLinks + ', ' + textAreas.split(', ').map(s => s + ' a[href]').join(', ')))
-            if (!link.closest(excluded)) urls.push(link.getAttribute('href'));
-        const slugs = [];
-        for (const value of new Set(urls)) {
-            if (!value) continue;
-            const link = externalAddress(value);
-            if (link) { addresses.push(link.address); slugs.push(link.slug); }
-        }
-        return { descriptions, addresses, extras: extras.concat(descriptions, slugs) };
-    }
-    function getPostData(post) {
-        const metadata = postMetadata(post), identity = getPostIdentity(post, metadata);
-        const title = getPostTitle(post, metadata), evidence = getPostEvidence(post, metadata);
-        const bodies = [];
-        if (local.fields.body.length) {
-            for (const node of post.querySelectorAll(textAreas)) {
-                if (node.parentElement && node.parentElement.closest(textAreas)) continue;
-                if (!node.closest(interfaceText)) bodies.push(getPostText(node));
-            }
-        }
-        const content = getPostText(post);
-        return {title, content, extras: evidence.extras, identity, subreddit: getSubreddit(post, metadata), author: getAuthor(post, metadata),
-            url: getPostLink(post, identity, metadata),
-            fields: { title: [title], body: bodies, url: evidence.addresses, alt: evidence.descriptions }};
-    }
-    function getPostText(post) {
-        const parts = [];
-        function visit(node) {
-            if (node.nodeType === 3) { parts.push(node.data); return; }
-            if (node.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE)$/.test(node.tagName) || node.matches(interfaceText)) return;
-            // Separate block text without breaking words split by inline formatting.
-            const boundary = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|BR|DD|DIV|DL|DT|FIGCAPTION|FIGURE|FOOTER|H[1-6]|HEADER|HR|LI|MAIN|NAV|OL|P|PRE|SECTION|TABLE|TD|TH|TR|UL)$/.test(node.tagName);
-            if (boundary) parts.push(' ');
-            for (const child of node.childNodes) visit(child);
-            if (boundary) parts.push(' ');
-        }
-        visit(post);
-        return parts.join('');
-    }
-
-    function allowPost(title, content, subreddit, author) {
-        return Boolean((subreddit && redditSets.allowSubreddits && redditSets.allowSubreddits.has(subreddit)) ||
-            (author && redditSets.allowUsers && redditSets.allowUsers.has(author)) ||
-            matchBlock(title.toLowerCase() + ' ' + content + (subreddit ? ' r/' + subreddit : ''), whiteRules) !== null);
-    }
-
-    // Local literal rules. Keep the original site's general list separate from field-specific rules.
-    const fieldLabels = { title: 'Title', body: 'Body', url: 'Link', alt: 'Image description' };
-    function groupFields(entries) {
-        const groups = { title: [], body: [], url: [], alt: [] };
-        for (const line of entries) {
-            const pair = /^(title|body|url|alt)\s*\|\s*(.+)$/.exec(line);
-            if (!pair || !pair[2].trim()) throw new Error('Use title, body, url or alt before a vertical bar, as in “title | race results”.');
-            groups[pair[1]].push(pair[2].trim());
-        }
-        return groups;
-    }
-    function validateLocalRules(value) {
-        if (value === undefined) value = {};
-        backupFields(value, extraLists, 'Reddit rules');
-        const result = {};
-        for (const key of extraLists) {
-            const list = normalizeFilterList(value[key] === undefined ? [] : value[key], key);
-            if (list.length > 1000 || list.some(line => line.length > 200))
-                throw new Error('Use at most 1,000 lines and 200 characters per line in ' + key + '.');
-            result[key] = list;
-        }
-        compileKeywordExceptions(result.exceptions);
-        groupFields(result.fields);
-        return result;
-    }
-    function localRules(options) {
-        const groups = groupFields(options.fields);
-        for (const key of Object.keys(groups)) groups[key] = compileRules(groups[key]);
-        return { fields: groups, exceptions: compileKeywordExceptions(options.exceptions) };
-    }
-    function checkFields(data, rules) {
-        for (const key of Object.keys(fieldLabels)) {
-            if (!rules.fields[key].length) continue;
-            for (const [index, text] of data.fields[key].entries()) {
-                const hit = matchBlock(text, rules.fields[key], rules.exceptions, key === 'url');
-                if (hit) return Object.assign({ source: key, scoped: true, index }, hit);
-            }
-        }
-        return null;
-    }
-    function filterDecision(data) {
-        const { title, content, subreddit, author } = data;
-        if (allowPost(title, content, subreddit, author) || (whiteRules.length && data.extras.some(text => matchBlock(text, whiteRules)))) return null;
-        if (subreddit && (redditSets.subreddits.has(subreddit) || redditSets.legacySubreddits.has(subreddit))) return { source: 'subreddit', trigger: subreddit };
-        if (author && redditSets.users.has(author)) return { source: 'user', trigger: author };
-        const titleMatch = matchBlock(title, blockRules, local.exceptions);
-        if (titleMatch) return Object.assign({source:'title'}, titleMatch);
-        const contentMatch = matchBlock(content, blockRules, local.exceptions);
-        if (contentMatch) return Object.assign({source:'content'}, contentMatch);
-        if (blockRules.length) {
-            for (const [extra, text] of data.extras.entries()) {
-                const hit = matchBlock(text, blockRules, local.exceptions);
-                if (hit) return Object.assign({source:'content', extra}, hit);
-            }
-        }
-        return checkFields(data, local);
-    }
-
-    // Keep only the local excerpt in session history. Persistent entries use offsets, never body text.
-    function historyEvidence(data, hit) {
-        const raw = hit.scoped ? data.fields[hit.source][hit.index] :
-            hit.extra !== undefined ? data.extras[hit.extra] : hit.source === 'user' ? data.author : data[hit.source];
-        if (!raw) return null;
-        const start = hit.start === undefined ? 0 : hit.start, end = hit.end === undefined ? raw.length : hit.end;
-        if (!(Number.isInteger(start) && Number.isInteger(end) && start >= 0 && start < end && end <= raw.length)) return null;
-        return {
-            before: (start > 58 ? '…' : '') + raw.slice(Math.max(0, start - 58), start),
-            match: raw.slice(start, end),
-            after: raw.slice(end, end + 58) + (end + 58 < raw.length ? '…' : '')
-        };
-    }
-
-    function isPostDetailPage() {
-        return /^\/(?:(?:r|user|u)\/[^/]+\/)?comments\/[a-z0-9]+(?:\/|$)/i.test(location.pathname);
-    }
-
-    function skipPostFiltering(post) {
-        if (!isPostDetailPage()) return false;
-        postStates.delete(post);
-        if (post.classList.contains('raf-filtered')) post.classList.remove('raf-filtered');
-        return true;
-    }
-
-    const processPost = runAsync(function* (post) {
-        if (!post.isConnected) return;
-        const epoch = ruleEpoch, changes = postChanges.get(post) || 0;
-        yield contextReady;
-        if (!post.isConnected || skipPostFiltering(post)) return;
-        if (epoch !== ruleEpoch) { queuePost(post); return; }
-        if (!hasBlockRules) { post.classList.remove('raf-filtered'); return; }
-        const data = getPostData(post), { title, content, subreddit, author, identity, url } = data;
-        const signature = JSON.stringify([title, content, subreddit, author, data.fields, data.extras]), old = postStates.get(post);
-        const key = identity ? 'post:' + identity.id : (old && old.key) || Symbol('post');
-        if (old && old.signature === signature && old.key === key && old.url === url && old.epoch === epoch) {
-            post.classList.toggle('raf-filtered', old.filtered); return;
-        }
-        const context = ruleContext, hash = canRemember && identity ? (yield fingerprint(signature)) : '';
-        if (!post.isConnected || skipPostFiltering(post) || epoch !== ruleEpoch || changes !== (postChanges.get(post) || 0)) return;
-        const memoryKey = identity && canRemember ? context + ':' + identity.id : '', cached = memoryKey && remembered.get(memoryKey);
-        const decision = cached && cached.fingerprint === hash && Date.now() - cached.at < cacheAge ?
-            { source: cached.source, trigger: cached.trigger, rule: cached.rule, start: cached.start, end: cached.end,
-              scoped: cached.scoped, index: cached.index, extra: cached.extra } : filterDecision(data);
-        const provisional = !identity;
-        if (old && old.provisional && old.key !== key && old.signature === signature) blockedPosts.delete(old.key);
-        if (decision) {
-            blockedPosts.set(key, Object.assign({ title: title || '(Untitled)', url, subreddit, author, evidence: historyEvidence(data, decision) }, decision));
-            // shortcut: triggers over 5,000 characters are rechecked; use rule references if long-phrase caching becomes necessary.
-            if (memoryKey && decision.trigger.length <= 5000 && (!cached || cached.fingerprint !== hash)) rememberBlock(memoryKey, Object.assign({ fingerprint: hash }, decision, { at: Date.now() }));
-        }
-        postStates.set(post, { signature, key, url, epoch, provisional, filtered: !!decision });
-        post.classList.toggle('raf-filtered', !!decision);
-        updateCounterSoon();
-    });
-
-    function validCacheEntries(value) {
-        if (!value || value.version !== 1 || !Array.isArray(value.entries)) throw new Error('Invalid remembered decisions.');
-        return value.entries.filter(entry => Array.isArray(entry) && typeof entry[0] === 'string' && /^[a-f0-9]{64}:[a-z0-9]+$/.test(entry[0]) && entry[1] && /^[a-f0-9]{64}$/.test(entry[1].fingerprint) && ['title', 'content', 'body', 'url', 'alt', 'subreddit', 'user'].includes(entry[1].source) && typeof entry[1].trigger === 'string' && entry[1].trigger.length <= 5000 && Number.isFinite(entry[1].at) && entry[1].at <= Date.now() && Date.now() - entry[1].at < cacheAge).sort((a, b) => a[1].at - b[1].at).slice(-cacheLimit);
-    }
-
-    const loadMemory = runAsync(function* () {
-        if (!canRemember) { reportIssue('cache', 'Remembered blocks need a secure connection. Normal filtering still works; use HTTPS Reddit to enable memory.'); return; }
-        try { for (const [key, value] of validCacheEntries((yield GM.getValue(cacheKey, { version: 1, entries: [] })))) remembered.set(key, value); }
-        catch (e) { reportIssue('cache', 'Remembered decisions could not be loaded. Normal filtering still works; clear remembered decisions in settings to rebuild them.'); }
-    });
-
-    function rememberBlock(key, value) {
-        remembered.delete(key); remembered.set(key, value); pendingMemory.set(key, value);
-        for (const map of [remembered, pendingMemory]) while (map.size > cacheLimit) map.delete(map.keys().next().value);
-        if (memoryTimer === null) memoryTimer = setTimeout(() => void flushMemory(), 300);
-    }
-
-    function flushMemory() {
-        clearTimeout(memoryTimer); memoryTimer = null;
-        if (!pendingMemory.size) return memoryWrites;
-        const additions = new Map(pendingMemory), generation = memoryGeneration; pendingMemory.clear();
-        const operation = memoryWrites.then(runAsync(function* () {
-            if (generation !== memoryGeneration) return;
-            let merged;
-            try { merged = new Map(validCacheEntries((yield GM.getValue(cacheKey, { version: 1, entries: [] })))); }
-            catch (e) { merged = new Map(); }
-            for (const [key, value] of additions) merged.set(key, value);
-            const entries = [...merged].sort((a, b) => a[1].at - b[1].at).slice(-cacheLimit);
-            if (generation !== memoryGeneration) return;
-            yield GM.setValue(cacheKey, { version: 1, entries });
-            clearIssue('cache-save'); clearIssue('cache');
-        }));
-        memoryWrites = operation.catch(() => {
-            if (generation !== memoryGeneration) return;
-            for (const [key, value] of additions) if (!pendingMemory.has(key)) pendingMemory.set(key, value);
-            while (pendingMemory.size > cacheLimit) pendingMemory.delete(pendingMemory.keys().next().value);
-            reportIssue('cache-save', 'Remembered blocks could not be saved. Normal filtering still works; saving will be retried when more blocks are found or you leave the page.');
-        });
-        return memoryWrites;
-    }
-
-    const clearMemory = runAsync(function* () {
-        memoryGeneration++; clearTimeout(memoryTimer); memoryTimer = null; pendingMemory.clear(); remembered.clear();
-        const operation = memoryWrites.then(() => GM.setValue(cacheKey, { version: 1, entries: [] }));
-        memoryWrites = operation.catch(() => {});
-        yield operation;
-        clearIssue('cache'); clearIssue('cache-save');
-    });
-
-    function queuePost(post) {
-        if (!post || !post.isConnected || skipPostFiltering(post)) return;
-        if (!hasBlockRules && !post.classList.contains('raf-filtered')) return;
-        postChanges.set(post, (postChanges.get(post) || 0) + 1); pendingPosts.add(post);
-        if (!processing) { processing = true; setTimeout(() => void processPostsBatch(), 0); }
-    }
-
-    function collectPosts(node) {
-        if (node.nodeType !== 1 || node.closest('[data-reddit-filter-ui]')) return;
-        if (isPostDetailPage()) {
-            const hidden = '.raf-filtered';
-            if (node.matches(hidden)) skipPostFiltering(node);
-            node.querySelectorAll(hidden).forEach(skipPostFiltering);
-            return;
-        }
-        queuePost(findPost(node)); node.querySelectorAll(postSelector).forEach(post => queuePost(findPost(post)));
-    }
-
-    const processPostsBatch = runAsync(function* () {
-        const started = performance.now(); let count = 0;
-        try {
-            for (const post of pendingPosts) {
-                pendingPosts.delete(post);
-                try { yield processPost(post); } catch (error) { console.error('[Reddit Filter] Could not process a post:', error); }
-                if (++count >= 50 || performance.now() - started > 8) break;
-            }
-        } finally {
-            if (pendingPosts.size) setTimeout(() => void processPostsBatch(), 0);
-            else { processing = false; scheduleGuard(); }
-        }
-    });
-
-    function observePosts() {
-        const observer = new MutationObserver(mutations => {
-            for (const mutation of mutations) {
-                const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
-                if (!target || target.closest('[data-reddit-filter-ui]')) continue;
-                if (mutation.attributeName === 'class') {
-                    if (dialogElement && (target === document.documentElement || target === document.body)) dialogElement.dataset.rafTheme = currentTheme();
-                    const cached = postStates.get(target);
-                    if (cached && target.classList.contains('raf-filtered') !== cached.filtered) queuePost(target);
-                    else {
-                        // Recheck only class changes that can alter evidence or card membership.
-                        const relevant = value => (value || '').split(/\s+/).filter(name =>
-                            /^(md|usertext-body|title|thumbnail|link|thing|tagline|author|subreddit|bylink|comments|score|midcol|rank|buttons|live-timestamp)$|avatar|icon|snoo/i.test(name)).sort().join(' ');
-                        if (relevant(mutation.oldValue) !== relevant(target.getAttribute('class'))) {
-                            if (cached && !target.matches(postSelector)) {
-                                postStates.delete(target);
-                                target.classList.remove('raf-filtered');
-                            }
-                            queuePost(findPost(target));
-                        }
-                    }
-                    continue;
-                }
-                if (target.closest(interfaceText)) continue;
-                queuePost(findPost(target));
-                for (const node of mutation.addedNodes) collectPosts(node);
-            }
-        });
-        observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true,
-            attributeFilter: ['post-title', 'author', 'data-author', 'subreddit-prefixed-name', 'subreddit-name', 'data-subreddit-prefixed', 'data-subreddit', 'permalink', 'content-href', 'href', 'id', 'data-fullname', 'name', 'slot', 'data-testid', 'class', 'role', 'aria-hidden', 'data-click-id', 'src', 'srcset', 'alt', 'title', 'poster', 'subreddit-type', 'data-subreddit-type'] });
-        return observer;
-    }
-
-    const main = runAsync(function* () {
-        if (!document.documentElement) yield new Promise(resolve => { const observer = new MutationObserver(() => { if (document.documentElement) { observer.disconnect(); resolve(); } }); observer.observe(document, { childList: true }); });
-        const style = document.createElement('style'); style.dataset.redditFilter = 'true'; style.textContent = CSS;
-        (document.head || document.documentElement).appendChild(style);
-        yield refreshConfiguration(); yield loadMemory();
-        if (!document.body) yield new Promise(resolve => { const observer = new MutationObserver(() => { if (document.body) { observer.disconnect(); resolve(); } }); observer.observe(document.documentElement, { childList: true, subtree: true }); });
-        watchNavigation(); updateMenuEntry(); observePosts(); collectPosts(document.body); setupQuickFilters();
-        const listen = typeof GM.addValueChangeListener === 'function' ? GM.addValueChangeListener.bind(GM) :
-            (typeof GM_addValueChangeListener === 'function' ? GM_addValueChangeListener : null);
-        if (listen) {
-            try {
-                for (const key of [settingsKey, editSignal]) yield listen(key, (_key, _old, _new, remote) => { if (remote) void refreshConfiguration(); });
-                yield refreshConfiguration();
-            }
-            catch (e) { console.warn('[Reddit Filter] Live settings sync is unavailable; settings refresh when the page regains focus.'); }
-        }
-        window.addEventListener('focus', () => void refreshConfiguration());
-        const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
-        if (typeof colorScheme.addEventListener === 'function') {
-            colorScheme.addEventListener('change', () => { if (dialogElement) dialogElement.dataset.rafTheme = currentTheme(); });
-        }
-        window.addEventListener('pagehide', () => void flushMemory());
-        document.addEventListener('visibilitychange', () => { if (document.hidden) void flushMemory(); else { checkRoute(); void refreshConfiguration(); } });
-    });
-
+    // matcher.mjs
     function escapeRegex(value) {
         return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
@@ -1380,6 +546,831 @@
         return null;
     }
 
+    // rules.mjs
+    // Local literal rules. Keep the original site's general list separate from field-specific rules.
+    const fieldLabels = { title: 'Title', body: 'Body', url: 'Link', alt: 'Image description' };
+    function groupFields(entries) {
+        const groups = { title: [], body: [], url: [], alt: [] };
+        for (const line of entries) {
+            const pair = /^(title|body|url|alt)\s*\|\s*(.+)$/.exec(line);
+            if (!pair || !pair[2].trim()) throw new Error('Use title, body, url or alt before a vertical bar, as in “title | race results”.');
+            groups[pair[1]].push(pair[2].trim());
+        }
+        return groups;
+    }
+    function validateLocalRules(value) {
+        if (value === undefined) value = {};
+        backupFields(value, extraLists, 'Reddit rules');
+        const result = {};
+        for (const key of extraLists) {
+            const list = normalizeFilterList(value[key] === undefined ? [] : value[key], key);
+            if (list.length > 1000 || list.some(line => line.length > 200))
+                throw new Error('Use at most 1,000 lines and 200 characters per line in ' + key + '.');
+            result[key] = list;
+        }
+        compileKeywordExceptions(result.exceptions);
+        groupFields(result.fields);
+        return result;
+    }
+    function localRules(options) {
+        const groups = groupFields(options.fields);
+        for (const key of Object.keys(groups)) groups[key] = compileRules(groups[key]);
+        return { fields: groups, exceptions: compileKeywordExceptions(options.exceptions) };
+    }
+    function checkFields(data, rules) {
+        for (const key of Object.keys(fieldLabels)) {
+            if (!rules.fields[key].length) continue;
+            for (const [index, text] of data.fields[key].entries()) {
+                const hit = matchBlock(text, rules.fields[key], rules.exceptions, key === 'url');
+                if (hit) return Object.assign({ source: key, scoped: true, index }, hit);
+            }
+        }
+        return null;
+    }
+
+    // backups.mjs
+    function redditName(value, user) {
+        const name = String(value || '').trim().toLowerCase();
+        return (user ? /^[a-z0-9_-]{1,20}$/ : /^[a-z0-9_]{1,21}$/).test(name) ? name : '';
+    }
+    function validateRedditFilters(value) {
+        backupFields(value, redditFilterKeys, 'Reddit filters');
+        const result = {};
+        for (const key of redditFilterKeys) {
+            const user = key === 'users' || key === 'allowUsers';
+            result[key] = normalizeFilterList(Object.prototype.hasOwnProperty.call(value, key) ? value[key] : [], key);
+            if (result[key].some(name => !redditName(name, user))) throw new Error('Invalid Reddit name in ' + key + '.');
+        }
+        return result;
+    }
+    const blueskyFilterKeys = ['blockedAccounts', 'allowedAccounts'];
+    function blueskyAccount(value, legacy) {
+        const raw = value.trim().toLowerCase(), name = raw.replace(/^@/, '');
+        const handle = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+        const valid = name.length <= 253 && (handle.test(name) || /^did:plc:[a-z2-7]{24}$/.test(name) ||
+            (name.startsWith('did:web:') && handle.test(name.slice(8))));
+        return valid || (legacy && /^@[a-z0-9._:-]+$/.test(raw)) ? '@' + name : '';
+    }
+    function validateBlueskyFilters(value) {
+        backupFields(value, blueskyFilterKeys, 'Bluesky filters');
+        const filters = {};
+        for (const key of blueskyFilterKeys) {
+            const entries = normalizeFilterList(Object.prototype.hasOwnProperty.call(value, key) ? value[key] : [], key);
+            filters[key] = Array.from(new Set(entries.map(term => blueskyAccount(term, key === 'allowedAccounts'))));
+            if (filters[key].includes('')) throw new Error('Use a Bluesky handle or DID in ' + key + '.');
+        }
+        return filters;
+    }
+    function preservePlatformSettings(value) {
+        if (value === undefined) return {};
+        backupFields(value, ['bluesky', 'reddit'], 'Platforms');
+        const result = {};
+        for (const platform of Object.keys(value)) {
+            const options = value[platform], copy = {};
+            backupFields(options, platform === 'bluesky' ? ['autoWhitelistEnabled', 'altTextEnforcementEnabled', 'ai', 'filters'] : ['ai', 'filters'], platform + ' settings');
+            if (Object.prototype.hasOwnProperty.call(options, 'filters')) copy.filters = platform === 'reddit' ? validateRedditFilters(options.filters) : validateBlueskyFilters(options.filters);
+            for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
+                if (Object.prototype.hasOwnProperty.call(options, key)) {
+                    if (typeof options[key] !== 'boolean') throw new Error(platform + ' ' + key + ' must be true or false.');
+                    copy[key] = options[key];
+                }
+            }
+            result[platform] = copy;
+        }
+        return result;
+    }
+    function mergePlatformSettings(current, incoming) {
+        const result = preservePlatformSettings(current), next = preservePlatformSettings(incoming);
+        for (const platform of Object.keys(next)) result[platform] = Object.assign({}, result[platform] || {}, next[platform]);
+        return result;
+    }
+    function parseBackup(text) {
+        if (new TextEncoder().encode(text).length > BACKUP_FILE_BYTES) throw new Error('Settings files must be at most 10 MiB.');
+        let value;
+        try { value = JSON.parse(text); } catch (error) { throw new Error('The file is not valid JSON.'); }
+        backupObject(value, 'Backup');
+        if (value.version !== 1) throw new Error('Unsupported backup version. This script supports version 1.');
+        let shared, platforms = {}, source = '';
+        if (value.format === 'unified-content-filter-backup') {
+            backupObject(value.shared, 'Shared filters');
+            shared = validateSharedFilters(value.shared.blocklist, value.shared.allowlist);
+            // Older version-1 readers ignore top-level additions. Keep the extension out of platforms on disk.
+            if (value.platforms && value.platforms.reddit && Object.prototype.hasOwnProperty.call(value.platforms.reddit, 'filters'))
+                throw new Error('Reddit filters must use the top-level redditFilters field.');
+            if (value.platforms && value.platforms.bluesky && Object.prototype.hasOwnProperty.call(value.platforms.bluesky, 'filters'))
+                throw new Error('Bluesky filters must use the top-level blueskyFilters field.');
+            platforms = preservePlatformSettings(value.platforms);
+            if (Object.prototype.hasOwnProperty.call(value, 'redditFilters'))
+                platforms.reddit = Object.assign({}, platforms.reddit, { filters: validateRedditFilters(value.redditFilters) });
+            if (Object.prototype.hasOwnProperty.call(value, 'blueskyFilters'))
+                platforms.bluesky = Object.assign({}, platforms.bluesky, { filters: validateBlueskyFilters(value.blueskyFilters) });
+        } else if (value.format === 'bluesky-content-manager-settings') {
+            source = 'bluesky';
+            backupObject(value.settings, 'Bluesky settings');
+            shared = validateSharedFilters(value.settings.filteredTerms, value.settings.manualWhitelistTerms);
+            platforms.bluesky = {};
+            for (const key of ['autoWhitelistEnabled', 'altTextEnforcementEnabled']) {
+                if (Object.prototype.hasOwnProperty.call(value.settings, key)) platforms.bluesky[key] = value.settings[key];
+            }
+        } else if (['reddit-advanced-content-filter-settings', 'reddit-advanced-content-filter-ai-settings'].indexOf(value.format) !== -1) {
+            source = 'reddit';
+            shared = validateSharedFilters(value.blocklist, value.whitelist);
+            platforms.reddit = {};
+        } else throw new Error('Unsupported backup format. Choose a unified, Bluesky, or Reddit settings backup.');
+        platforms = preservePlatformSettings(platforms);
+        return { shared, platforms, source, local: value.redditRules === undefined ? null : validateLocalRules(value.redditRules) };
+    }
+    function createUnifiedBackup(shared, platforms, localLists) {
+        const value = { format: 'unified-content-filter-backup', version: 1, exportedAt: new Date().toISOString(), shared: validateSharedFilters(shared.blocklist, shared.allowlist), platforms: preservePlatformSettings(platforms) };
+        value.redditRules = validateLocalRules(localLists);
+        if (value.platforms.reddit && value.platforms.reddit.filters) {
+            value.redditFilters = value.platforms.reddit.filters;
+            delete value.platforms.reddit.filters;
+        }
+        if (value.platforms.bluesky && value.platforms.bluesky.filters) {
+            value.blueskyFilters = value.platforms.bluesky.filters;
+            delete value.platforms.bluesky.filters;
+        }
+        if (new TextEncoder().encode(JSON.stringify(value)).length > BACKUP_FILE_BYTES) throw new Error('The JSON backup exceeds 10 MiB. Shorten the lists before exporting.');
+        return value;
+    }
+
+    function normalizeList(values) { return normalizeFilterList(values, 'Filter list'); }
+    function exportBackup(value) {
+        const platforms = preservePlatformSettings(value.backupPlatforms);
+        // Keep unified backups readable by earlier versions of both scripts.
+        platforms.reddit = {};
+        if (value.redditFilters) platforms.reddit.filters = value.redditFilters;
+        return createUnifiedBackup({ blocklist: value.blocklist, allowlist: value.whitelist }, platforms, value.local);
+    }
+    function validateConfig(value) {
+        if (!value || typeof value !== 'object') throw new Error('The settings are not a valid object.');
+        const shared = validateSharedFilters(value.blocklist, value.whitelist);
+        const config = { blocklist: shared.blocklist, whitelist: shared.allowlist, local: validateLocalRules(value.local), backupPlatforms: preservePlatformSettings(value.backupPlatforms) };
+        return splitLegacyFilters(config, value.redditFilters);
+    }
+
+    function splitLegacyFilters(config, existing) {
+        const filters = validateRedditFilters(existing === undefined ? {} : existing);
+        if (existing === undefined) {
+            for (const key of ['blocklist', 'whitelist']) {
+                const allow = key === 'whitelist';
+                config[key] = config[key].filter(term => {
+                    const user = term.startsWith('u/'), subreddit = term.startsWith('r/');
+                    const name = (user || subreddit) && redditName(term.slice(2), user);
+                    if (!name) return true;
+                    filters[user ? (allow ? 'allowUsers' : 'users') : (allow ? 'allowSubreddits' : 'subreddits')].push(name);
+                    return false;
+                });
+            }
+            filters.legacySubreddits = config.blocklist.filter(term => redditName(term, false));
+        }
+        const keywords = new Set(config.blocklist);
+        filters.legacySubreddits = filters.legacySubreddits.filter(term => keywords.has(term));
+        if (!config.local) config.local = validateLocalRules();
+        return Object.assign(config, { redditFilters: filters });
+    }
+
+    function configList(config, key) {
+        if (extraLists.indexOf(key) !== -1) return config.local[key];
+        return key === 'blocklist' || key === 'whitelist' ? config[key] : config.redditFilters[key];
+    }
+
+    function allowlistText(config) {
+        return config.whitelist.map(term => /^(?:[ru]\/|\\)/.test(term) ? '\\' + term : term)
+            .concat(config.redditFilters.allowSubreddits.map(term => 'r/' + term), config.redditFilters.allowUsers.map(term => 'u/' + term));
+    }
+
+    function readAllowlist(text) {
+        const result = { whitelist: [], allowSubreddits: [], allowUsers: [] };
+        for (const line of text.split('\n')) {
+            const term = line.trim().toLowerCase();
+            if (term.startsWith('\\')) result.whitelist.push(term.slice(1));
+            else if (term.startsWith('r/')) result.allowSubreddits.push(term.slice(2));
+            else if (term.startsWith('u/')) result.allowUsers.push(term.slice(2));
+            else result.whitelist.push(term);
+        }
+        return result;
+    }
+
+    function backupFilterDraft(backup, currentFilters) {
+        const options = backup.platforms.reddit || {};
+        const value = { blocklist: backup.shared.blocklist, whitelist: backup.shared.allowlist };
+        if (options.filters) return splitLegacyFilters(value, options.filters);
+        if (backup.source === 'bluesky' || (backup.platforms.bluesky && backup.platforms.bluesky.filters))
+            return splitLegacyFilters(value, currentFilters);
+        splitLegacyFilters(value);
+        if (!backup.source) {
+            for (const key of redditFilterKeys) value.redditFilters[key] = Array.from(new Set(currentFilters[key].concat(value.redditFilters[key])));
+        }
+        return splitLegacyFilters(value, value.redditFilters);
+    }
+
+    // decisions.mjs
+    let blocklistArr = [], whitelistArr = [], blockRules = [], whiteRules = [];
+
+    let keywordBlocks = new Set(), keywordAllows = new Set();
+
+    let redditSets = {}, hasBlockRules = false, local;
+    let ruleEpoch = 0, ruleContext = '', contextReady = Promise.resolve();
+
+    function setRules(blocklist, whitelist, filters, options) {
+        const nextLocal = localRules(options);
+        const value = splitLegacyFilters({ blocklist: normalizeList(blocklist), whitelist: normalizeList(whitelist) }, filters);
+        blocklistArr = value.blocklist;
+        whitelistArr = value.whitelist;
+        keywordBlocks = new Set(blocklistArr);
+        keywordAllows = new Set(whitelistArr);
+        const redditFilters = value.redditFilters;
+        redditSets = {};
+        for (const key of redditFilterKeys) redditSets[key] = new Set(redditFilters[key]);
+        blockRules = compileRules(blocklistArr);
+        whiteRules = compileRules(whitelistArr);
+        hasBlockRules = Boolean(options.fields.length || blockRules.length || redditSets.subreddits.size || redditSets.users.size || redditSets.legacySubreddits.size);
+        const epoch = ++ruleEpoch;
+        local = nextLocal;
+        contextReady = (canRemember ? fingerprint(JSON.stringify([6, blocklistArr, whitelistArr, redditFilters, options])) : Promise.resolve('')).then(context => {
+            if (epoch === ruleEpoch) ruleContext = context;
+        });
+        return contextReady;
+    }
+
+    function allowPost(title, content, subreddit, author) {
+        return Boolean((subreddit && redditSets.allowSubreddits && redditSets.allowSubreddits.has(subreddit)) ||
+            (author && redditSets.allowUsers && redditSets.allowUsers.has(author)) ||
+            matchBlock(title.toLowerCase() + ' ' + content + (subreddit ? ' r/' + subreddit : ''), whiteRules) !== null);
+    }
+
+    function filterDecision(data) {
+        const { title, content, subreddit, author } = data;
+        if (allowPost(title, content, subreddit, author) || (whiteRules.length && data.extras.some(text => matchBlock(text, whiteRules)))) return null;
+        if (subreddit && (redditSets.subreddits.has(subreddit) || redditSets.legacySubreddits.has(subreddit))) return { source: 'subreddit', trigger: subreddit };
+        if (author && redditSets.users.has(author)) return { source: 'user', trigger: author };
+        const titleMatch = matchBlock(title, blockRules, local.exceptions);
+        if (titleMatch) return Object.assign({source:'title'}, titleMatch);
+        const contentMatch = matchBlock(content, blockRules, local.exceptions);
+        if (contentMatch) return Object.assign({source:'content'}, contentMatch);
+        if (blockRules.length) {
+            for (const [extra, text] of data.extras.entries()) {
+                const hit = matchBlock(text, blockRules, local.exceptions);
+                if (hit) return Object.assign({source:'content', extra}, hit);
+            }
+        }
+        return checkFields(data, local);
+    }
+
+    function needsBody() {
+        return Boolean(local && local.fields.body.length);
+    }
+
+    function hasFilter(list, term) {
+        if (list === 'blocklist') return keywordBlocks.has(term);
+        if (list === 'whitelist') return keywordAllows.has(term);
+        return Boolean((redditSets[list] && redditSets[list].has(term)) ||
+            (list === 'subreddits' && redditSets.legacySubreddits && redditSets.legacySubreddits.has(term)));
+    }
+
+    // storage.mjs
+    // Keep existing keys and edit ordering across upgrades and Reddit origins.
+    const settingsKey = 'rafaiSettingsV1';
+    let afterWrite = () => {};
+
+    function onSettingsSaved(listener) {
+        afterWrite = listener;
+    }
+
+    const readBaseConfiguration = runAsync(function* () {
+        let snapshot = yield GM.getValue(settingsKey, null);
+        const originalSettings = snapshot === null;
+        if (originalSettings) snapshot = yield GM.getValue('rafSettingsV1', null);
+        const config = { blocklist: [], whitelist: [], backupPlatforms: {} }, warnings = [];
+        if (snapshot !== null) {
+            if (!snapshot || snapshot.version !== 1) {
+                warnings.push('Saved settings are invalid. Their original data has not been overwritten. Restore a backup or correct the lists before saving.');
+                return Object.assign(splitLegacyFilters(config), { revision: 'invalid:' + JSON.stringify(snapshot), warnings });
+            }
+            try { config.backupPlatforms = preservePlatformSettings(snapshot.backupPlatforms); }
+            catch (error) { warnings.push('Retained platform settings are invalid. Your active filters were recovered; export a backup before saving to repair this record.'); }
+            const revision = (originalSettings ? 'original:' : '') +
+                (typeof snapshot.revision === 'string' ? snapshot.revision : 'invalid:' + JSON.stringify(snapshot));
+            if (typeof snapshot.revision !== 'string') warnings.push('The saved settings record needs repair. Available lists were recovered; export a backup, then save to repair the record.');
+            for (const key of ['blocklist', 'whitelist']) {
+                try { config[key] = normalizeList(snapshot[key]); }
+                catch (e) { warnings.push('The saved ' + key + ' is invalid. Other settings were recovered; correct this list before saving.'); }
+            }
+            try { validateSharedFilters(config.blocklist, config.whitelist); }
+            catch (error) { config.blocklist = blocklistArr; config.whitelist = whitelistArr; warnings.push(error.message + ' Saved data was not overwritten; the last valid filters were kept.'); }
+            try { splitLegacyFilters(config, snapshot.redditFilters); }
+            catch (error) { warnings.push(error.message); splitLegacyFilters(config); }
+            return Object.assign(config, { revision, warnings });
+        }
+        const legacy = yield Promise.all([GM.getValue('blocklist', []), GM.getValue('whitelist', [])]);
+        for (const [index, key] of ['blocklist', 'whitelist'].entries()) {
+            try { config[key] = normalizeList(legacy[index]); }
+            catch (e) { warnings.push('The saved ' + key + ' is invalid. Its original data has not been overwritten. Restore a backup or correct this list before saving.'); }
+        }
+        try { validateSharedFilters(config.blocklist, config.whitelist); }
+            catch (error) { config.blocklist = blocklistArr; config.whitelist = whitelistArr; warnings.push(error.message + ' Saved data was not overwritten; the last valid filters were kept.'); }
+        const revision = 'legacy:' + (canRemember ? (yield fingerprint(JSON.stringify(legacy))) : JSON.stringify(legacy));
+        return Object.assign(splitLegacyFilters(config), { revision, warnings });
+    });
+
+    const editPrefix = 'rafaiFilterEdit:', editSignal = 'rafaiFilterEditSignal';
+    const editableLists = ['blocklist', 'whitelist'].concat(redditFilterKeys, extraLists);
+    // shortcut: edits accumulate; add compaction only with a checkpoint that accounts for concurrent cross-origin writers.
+    const knownEdits = new Map();
+    let writes = Promise.resolve(), lastRead;
+
+    function listStorageKeys() {
+        if (typeof GM.listValues === 'function') return GM.listValues();
+        if (typeof GM_listValues === 'function') return GM_listValues();
+        return null;
+    }
+
+    const readConfiguration = runAsync(function* () {
+        const config = yield readBaseConfiguration(), keys = yield listStorageKeys();
+        config.clock = 0;
+        config.ruleEdits = {};
+        config.rejectedEdits = new Set();
+        config.skippedEdits = new Set();
+        if (!keys) return config;
+        const editKeys = keys.filter(key => key.startsWith(editPrefix)).sort(), baseRevision = config.baseRevision = config.revision;
+        config.revision += ':' + editKeys.join(',');
+        if (lastRead && lastRead.revision === config.revision && !config.warnings.length) return lastRead;
+        const maps = new Map(editableLists.map(key => [key, new Map(configList(config, key).map(term => [term, '']))]));
+        const counts = new Map(editableLists.map(key => [key, configList(config, key).length]));
+        const encoder = new TextEncoder();
+        let sharedBytes = encoder.encode(config.blocklist.join('\n')).length + encoder.encode(config.whitelist.join('\n')).length;
+        const edits = yield Promise.all(editKeys.map(key => {
+            if (knownEdits.has(key)) return knownEdits.get(key);
+            return Promise.resolve(GM.getValue(key, null)).then(value => {
+                if (!value || !Number.isSafeInteger(value.clock) || value.clock < 1 || !Array.isArray(value.rules))
+                    throw new Error('Invalid saved Reddit filter edit.');
+                const entry = { key, value };
+                knownEdits.set(key, entry);
+                return entry;
+            });
+        }));
+        edits.sort((a, b) => a.value.clock - b.value.clock || (a.key < b.key ? -1 : 1));
+        for (const { key, value } of edits) {
+            config.clock = value.clock;
+            const staged = [], nextCounts = new Map(counts);
+            let bytes = sharedBytes;
+            for (const [list, term, present, onlyIf] of value.rules.concat(value.localChanges || [])) {
+                const map = maps.get(list);
+                if (!map) throw new Error('Invalid saved Reddit filter list.');
+                const previous = map.get(term), wasPresent = typeof previous === 'string';
+                if (onlyIf && onlyIf !== (wasPresent ? previous : previous && previous.removed)) continue;
+                staged.push([map, term, present, wasPresent]);
+                if (present === wasPresent) continue;
+                const count = nextCounts.get(list), change = present ? 1 : -1;
+                nextCounts.set(list, count + change);
+                if (list === 'blocklist' || list === 'whitelist') {
+                    bytes += change * (encoder.encode(term).length + (Math.max(count, count + change) > 1 ? 1 : 0));
+                }
+            }
+            if (value.rules.length + (value.localChanges || []).length !== staged.length) {
+                config.skippedEdits.add(key);
+                continue;
+            }
+            if (extraLists.some(list => nextCounts.get(list) > 1000) || bytes > FILTER_TEXT_BYTES || Array.from(nextCounts.values()).some(count => count > 100000)) {
+                config.rejectedEdits.add(key);
+                continue;
+            }
+            for (const [list, count] of nextCounts) counts.set(list, count);
+            sharedBytes = bytes;
+            for (const [map, term, present, wasPresent] of staged) {
+                if (present && !wasPresent) map.delete(term);
+                map.set(term, present ? key : { removed: key });
+            }
+            const order = Object.assign({}, value.order, value.localOrder);
+            for (const list of Object.keys(order)) {
+                const map = maps.get(list), ordered = new Map();
+                for (const term of order[list]) if (map.has(term)) ordered.set(term, map.get(term));
+                for (const [term, marker] of map) if (!ordered.has(term)) ordered.set(term, marker);
+                maps.set(list, ordered);
+            }
+            if (value.platforms) config.backupPlatforms = mergePlatformSettings(config.backupPlatforms, value.platforms);
+            if (value.repaired === baseRevision) config.warnings = [];
+        }
+        for (const [list, map] of maps) {
+            const terms = Array.from(map).filter(pair => typeof pair[1] === 'string').map(pair => pair[0]);
+            if (list === 'blocklist' || list === 'whitelist') config[list] = terms;
+            else if (extraLists.indexOf(list) !== -1) config.local[list] = terms;
+            else config.redditFilters[list] = terms;
+            config.ruleEdits[list] = map;
+        }
+        lastRead = config;
+        return config;
+    });
+
+    function queueConfigurationWrite(work) {
+        const operation = writes.then(work);
+        writes = operation.catch(() => {});
+        return operation;
+    }
+
+    const writeConfigurationEdit = runAsync(function* (current, edit) {
+        if ((yield listStorageKeys()) === null) throw new Error('Updating filters requires a userscript manager with GM.listValues support.');
+        const key = editPrefix + Array.from(crypto.getRandomValues(new Uint32Array(4)), number => number.toString(16).padStart(8, '0')).join('');
+        const value = Object.assign({ clock: current.clock + 1 }, edit);
+        // Each write owns a key across both Reddit origins. The signal only wakes listeners.
+        yield GM.setValue(key, value);
+        if (JSON.stringify(yield GM.getValue(key, null)) !== JSON.stringify(value)) {
+            if (typeof GM.deleteValue === 'function') yield GM.deleteValue(key);
+            else if (typeof GM_deleteValue === 'function') yield GM_deleteValue(key);
+            throw new Error('Storage verification failed. The filter edit could not be verified.');
+        }
+        try { yield GM.setValue(editSignal, key); }
+        catch (e) { reportIssue('filter-sync', 'Other tabs will refresh their filters when they regain focus.'); }
+        yield afterWrite();
+        const applied = yield readConfiguration();
+        if (!knownEdits.has(key)) throw new Error('The stored edit has not appeared in the filter list. Reload before retrying.');
+        if (applied.rejectedEdits.has(key)) throw new Error('Concurrent changes reached the filter list limit. Your edit was skipped.');
+        return applied.skippedEdits.has(key) ? null : key;
+    });
+
+    function editFilter(list, term, present) {
+        return queueConfigurationWrite(runAsync(function* () {
+            const current = yield readConfiguration(), map = current.ruleEdits[list];
+            if (!map) throw new Error('Updating filters requires a userscript manager with GM.listValues support.');
+            if (current.warnings.length) throw new Error('Review and repair saved filters in settings before using quick actions.');
+            const isPresent = typeof map.get(term) === 'string';
+            const alias = !present && (list === 'subreddits' || list === 'blocklist') &&
+                typeof current.ruleEdits.legacySubreddits.get(term) === 'string' && typeof current.ruleEdits.blocklist.get(term) === 'string';
+            if (!alias && isPresent === present) return null;
+            if (present) {
+                if (list === 'blocklist' || list === 'whitelist') {
+                    const values = configList(current, list).concat(term);
+                    validateSharedFilters(list === 'blocklist' ? values : current.blocklist, list === 'whitelist' ? values : current.whitelist);
+                } else if (configList(current, list).length >= 100000) throw new Error('This list already has 100,000 entries.');
+            }
+            const rules = isPresent === present ? [] : [[list, term, present]];
+            if (alias) rules.push(['legacySubreddits', term, false]);
+            return yield writeConfigurationEdit(current, { rules });
+        }));
+    }
+
+    function undoFilter(editID) {
+        return queueConfigurationWrite(runAsync(function* () {
+            const current = yield readConfiguration(), edit = knownEdits.get(editID);
+            if (!edit || current.rejectedEdits.has(editID) || current.skippedEdits.has(editID)) return null;
+            const rules = edit.value.rules.map(([list, term, present]) => [list, term, !present, editID]);
+            return yield writeConfigurationEdit(current, { rules });
+        }));
+    }
+
+    function saveConfigurationDraft(base, draft) {
+        return queueConfigurationWrite(runAsync(function* () {
+            const current = yield readConfiguration(), rules = [], order = {}, platforms = {};
+            for (const list of editableLists) {
+                const before = new Set(configList(base, list)), after = new Set(configList(draft, list));
+                for (const term of before) if (!after.has(term)) rules.push([list, term, false]);
+                for (const term of after) if (!before.has(term)) rules.push([list, term, true]);
+                const desired = Array.from(after);
+                const defaultOrder = Array.from(before).filter(term => after.has(term)).concat(desired.filter(term => !before.has(term)));
+                if (desired.some((term, index) => term !== defaultOrder[index])) order[list] = desired;
+            }
+            for (const name of Object.keys(draft.backupPlatforms)) {
+                const previous = base.backupPlatforms[name] || {}, next = draft.backupPlatforms[name];
+                for (const key of Object.keys(next)) if (JSON.stringify(previous[key]) !== JSON.stringify(next[key])) {
+                    if (!platforms[name]) platforms[name] = {};
+                    platforms[name][key] = next[key];
+                }
+            }
+            if (!rules.length && !Object.keys(order).length && !Object.keys(platforms).length && !current.warnings.length) return null;
+            const combined = { blocklist: new Set(current.blocklist), whitelist: new Set(current.whitelist) };
+            for (const [list, term, present] of rules) {
+                if (combined[list]) present ? combined[list].add(term) : combined[list].delete(term);
+            }
+            validateSharedFilters(Array.from(combined.blocklist), Array.from(combined.whitelist));
+            // Older tabs can still replay shared edits without interpreting the new rule types.
+            const localChanges = rules.filter(change => extraLists.indexOf(change[0]) !== -1);
+            const localOrder = {};
+            for (const name of extraLists) if (order[name]) { localOrder[name] = order[name]; delete order[name]; }
+            return yield writeConfigurationEdit(current, {
+                rules: rules.filter(change => extraLists.indexOf(change[0]) === -1), order, localChanges, localOrder, platforms,
+                repaired: current.warnings.length ? current.baseRevision : ''
+            });
+        }));
+    }
+
+    const listenForEdits = runAsync(function* (refresh) {
+        const listen = typeof GM.addValueChangeListener === 'function' ? GM.addValueChangeListener.bind(GM) :
+            (typeof GM_addValueChangeListener === 'function' ? GM_addValueChangeListener : null);
+        if (listen) {
+            try {
+                for (const key of [settingsKey, editSignal]) yield listen(key, (_key, _old, _new, remote) => { if (remote) void refresh(); });
+                yield refresh();
+            }
+            catch (e) { console.warn('[Reddit Filter] Live settings sync is unavailable; settings refresh when the page regains focus.'); }
+        }
+    });
+
+    // configuration.mjs
+    let activeConfiguration, storageRefresh = null, refreshAgain = false, settingsRevision = '';
+    let configurationChanged = () => {};
+
+    function onConfigurationChange(listener) {
+        configurationChanged = listener;
+    }
+
+    const refreshConfiguration = runAsync(function* () {
+        if (storageRefresh) { refreshAgain = true; return storageRefresh; }
+        storageRefresh = (runAsync(function* () {
+            do {
+                refreshAgain = false;
+                try {
+                    const value = yield readConfiguration();
+                    if (value.warnings.length) reportIssue('settings', value.warnings.join('\n'));
+                    else clearIssue('settings');
+                    if (value.rejectedEdits.size) reportIssue('filter-limit', 'One or more concurrent filter edits exceeded the list limit and were skipped.');
+                    else clearIssue('filter-limit');
+                    if (value.revision !== settingsRevision) {
+                        yield setRules(value.blocklist, value.whitelist, value.redditFilters, value.local);
+                        settingsRevision = value.revision;
+                        activeConfiguration = value;
+                        configurationChanged();
+                    }
+                    clearIssue('load');
+                } catch (e) {
+                    reportIssue('load', 'Could not read saved filters. Your last valid filters are unchanged. Check userscript storage and retry.');
+                }
+            } while (refreshAgain);
+        }))();
+        try { yield storageRefresh; } finally { storageRefresh = null; if (refreshAgain) void refreshConfiguration(); }
+    });
+
+    // editor.mjs
+    // Keep native textarea layout bounded while retaining the complete unsaved draft.
+    function createPagedEditor(editor, previous, next, label, bar) {
+        let pages = [''], page = 0;
+        const offset = () => pages.slice(0, page).reduce((sum, text) => sum + text.length + 1, 0);
+        const getText = () => { pages[page] = editor.value; return pages.join('\n'); };
+        function refresh() {
+            bar.hidden = pages.length === 1;
+            label.textContent = 'Page ' + (page + 1) + ' of ' + pages.length + '. Edits affect this page; Find, Save and Export use all pages.';
+            previous.disabled = editor.disabled || page === 0;
+            next.disabled = editor.disabled || page === pages.length - 1;
+        }
+        function show(start = 0, end = start) {
+            editor.value = pages[page];
+            editor.setSelectionRange(start, end);
+            editor.scrollTop = 0;
+            refresh();
+        }
+        function setText(text, caret = 0) {
+            pages = []; let lines = [], size = 0;
+            for (const line of text.split('\n')) {
+                if (lines.length && (lines.length >= 1000 || size + line.length + 1 > 65536)) {
+                    pages.push(lines.join('\n')); lines = []; size = 0;
+                }
+                lines.push(line); size += line.length + 1;
+            }
+            pages.push(lines.join('\n')); page = 0;
+            while (page < pages.length - 1 && caret > pages[page].length) { caret -= pages[page].length + 1; page++; }
+            show(caret);
+        }
+        function capture(event) {
+            if (event && event.isComposing) return;
+            if (editor.value.length > 65536 || editor.value.split('\n').length > 1000) {
+                const caret = offset() + editor.selectionEnd;
+                setText(getText(), caret);
+            } else { pages[page] = editor.value; refresh(); }
+        }
+        editor.addEventListener('input', capture);
+        editor.addEventListener('compositionend', capture);
+        previous.addEventListener('click', () => { getText(); page = Math.max(0, page - 1); show(); editor.focus(); });
+        next.addEventListener('click', () => { getText(); page = Math.min(pages.length - 1, page + 1); show(); editor.focus(); });
+        function findNext(query) {
+            const raw = getText(), text = raw.toLowerCase();
+            const start = raw.slice(0, offset() + editor.selectionEnd).toLowerCase().length;
+            query = query.toLowerCase();
+            if (!query) return;
+            let index = text.indexOf(query, start);
+            if (index < 0) index = text.indexOf(query);
+            if (index < 0) return;
+            let end = index + query.length;
+            if (raw.length !== text.length) {
+                let original = 0, folded = 0, mappedStart = 0, mappedEnd = 0;
+                for (const character of raw) {
+                    const nextFolded = folded + character.toLowerCase().length;
+                    if (folded <= index && index < nextFolded) mappedStart = original;
+                    original += character.length;
+                    if (folded < end && end <= nextFolded) { mappedEnd = original; break; }
+                    folded = nextFolded;
+                }
+                index = mappedStart; end = mappedEnd;
+            }
+            const length = end - index;
+            page = 0;
+            while (page < pages.length - 1 && index > pages[page].length) { index -= pages[page].length + 1; page++; }
+            show(index, index + length); editor.focus();
+            editor.scrollTop = editor.value.slice(0, index).split('\n').length * parseFloat(getComputedStyle(editor).lineHeight);
+        }
+        return { getText, setText, findNext, refresh };
+    }
+
+    function setupTabs(tabList, find, busy, onChange) {
+        const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+        function select(tab, focus) {
+            for (const item of tabs) {
+                const selected = item === tab;
+                item.setAttribute('aria-selected', String(selected));
+                item.tabIndex = selected ? 0 : -1;
+                find(item.getAttribute('aria-controls')).hidden = !selected;
+            }
+            if (onChange) onChange();
+            if (focus) tab.focus();
+        }
+        for (const tab of tabs) tab.addEventListener('click', () => select(tab));
+        tabList.addEventListener('keydown', event => {
+            const index = tabs.indexOf(event.target);
+            if (index < 0 || busy()) return;
+            const last = tabs.length - 1;
+            const next = { ArrowLeft: index === 0 ? last : index - 1,
+                ArrowRight: index === last ? 0 : index + 1, Home: 0, End: last };
+            if (tabList.getAttribute('aria-orientation') === 'vertical') {
+                next.ArrowUp = next.ArrowLeft;
+                next.ArrowDown = next.ArrowRight;
+            }
+            if (!Object.prototype.hasOwnProperty.call(next, event.key)) return;
+            event.preventDefault();
+            select(tabs[next[event.key]], true);
+        });
+        return select;
+    }
+
+    // reddit.mjs
+    const redditPostCard = 'div[data-testid="post-container"], shreddit-post, .thing.link';
+    const postSelector = 'article, ' + redditPostCard;
+    const textAreas = '[slot="text-body"], [data-testid="post-text-container"], .usertext-body, .md';
+    const interfaceText = '[data-reddit-filter-ui], button, [role="button"], time, .score, .midcol, .rank, .buttons, .live-timestamp, a[data-click-id="comments"], a.bylink, a.comments, [data-testid="post-vote-container"], [data-testid="comment-count"], [slot="comment-count"]';
+
+    function safePostURL(value) {
+        if (!value) return '';
+        try {
+            const url = new URL(value, location.href);
+            if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return '';
+            if (url.hostname !== 'reddit.com' && !url.hostname.endsWith('.reddit.com')) return '';
+            if (!/\/comments\/[a-z0-9]+(?:\/|$)/i.test(url.pathname)) return '';
+            url.search = ''; url.hash = '';
+            return url.href;
+        } catch (e) { return ''; }
+    }
+
+    function platformPostID(node) {
+        for (const value of [node.getAttribute('data-fullname'), node.id, node.getAttribute('name')]) {
+            const match = (value || '').match(/^t3_([a-z0-9]+)$/i);
+            if (match) return match[1].toLowerCase();
+        }
+        return '';
+    }
+
+    function postMetadata(post) {
+        if (post.matches('shreddit-post, .thing.link, [data-testid="post-container"]')) return post;
+        const ownID = platformPostID(post);
+        const candidates = [...post.querySelectorAll('shreddit-post')].filter(node => !node.closest(textAreas));
+        return (ownID ? candidates.find(node => platformPostID(node) === ownID) : candidates[0]) || post;
+    }
+
+    function getPostIdentity(post, metadata = postMetadata(post)) {
+        for (const node of [post, metadata]) {
+            const id = platformPostID(node);
+            if (id) return { id };
+        }
+        for (const value of [metadata.getAttribute('permalink'), metadata.getAttribute('content-href')]) {
+            const url = safePostURL(value), match = url && new URL(url).pathname.match(/\/comments\/([a-z0-9]+)(?:\/|$)/i);
+            if (match) return { id: match[1].toLowerCase() };
+        }
+        for (const link of post.querySelectorAll('a[data-click-id="comments"], a.bylink, a.comments')) {
+            if (link.closest(textAreas)) continue;
+            const url = safePostURL(link.getAttribute('href')), match = url && new URL(url).pathname.match(/\/comments\/([a-z0-9]+)(?:\/|$)/i);
+            if (match) return { id: match[1].toLowerCase() };
+        }
+        return null;
+    }
+
+    function getPostLink(post, identity = getPostIdentity(post), metadata = postMetadata(post)) {
+        const candidates = [metadata.getAttribute('permalink'), metadata.getAttribute('content-href')];
+        for (const link of post.querySelectorAll('a[data-click-id="comments"], a.bylink, a.comments')) if (!link.closest(textAreas)) candidates.push(link.getAttribute('href'));
+        for (const value of candidates) {
+            const url = safePostURL(value);
+            const match = url && new URL(url).pathname.match(/\/comments\/([a-z0-9]+)(?:\/|$)/i);
+            if (url && (!identity || (match && match[1].toLowerCase() === identity.id))) return url;
+        }
+        return identity ? 'https://' + (location.hostname === 'old.reddit.com' ? 'old.reddit.com' : 'www.reddit.com') + '/comments/' + identity.id + '/' : '';
+    }
+
+    function getSubreddit(post, metadata = postMetadata(post)) {
+        const prefixed = (metadata.getAttribute('subreddit-prefixed-name') || metadata.getAttribute('data-subreddit-prefixed') || '').trim().toLowerCase();
+        if (prefixed.startsWith('u/') || /^(user|profile)$/i.test(metadata.getAttribute('subreddit-type') || metadata.getAttribute('data-subreddit-type') || '')) return '';
+        const name = redditName(prefixed.replace(/^r\//, ''), false) || redditName(metadata.getAttribute('subreddit-name') || metadata.getAttribute('data-subreddit'), false);
+        if (name) return name;
+        for (const link of post.querySelectorAll('a[data-click-id="subreddit"], .tagline a.subreddit, [slot="credit-bar"] a[href]')) {
+            if (!postCreditLink(link, metadata)) continue;
+            const match = redditPath(link.getAttribute('href')).match(/^\/r\/([^/]+)\/?$/i);
+            if (match && redditName(match[1], false)) return redditName(match[1], false);
+        }
+        const permalink = redditPath(metadata.getAttribute('permalink')).match(/^\/r\/([^/]+)\/comments\//i);
+        return permalink ? redditName(permalink[1], false) : '';
+    }
+
+    function redditPath(value) {
+        if (!value) return '';
+        try {
+            const url = new URL(value, location.href);
+            if (!/^https?:$/.test(url.protocol) || url.username || url.password || !/^(?:(?:www|old|new)\.)?reddit\.com$/.test(url.hostname)) return '';
+            return decodeURIComponent(url.pathname);
+        } catch (e) { return ''; }
+    }
+
+    function postCreditLink(link, metadata) {
+        if (link.closest(textAreas + ', shreddit-comment, .thing.comment, shreddit-crosspost, [slot="crosspost"]')) return false;
+        const card = link.closest('shreddit-post, .thing.link, [data-testid="post-container"]');
+        return !card || card === metadata;
+    }
+
+    function getAuthor(post, metadata = postMetadata(post)) {
+        for (const value of [metadata.getAttribute('author'), metadata.getAttribute('data-author')]) {
+            const name = redditName((value || '').trim().replace(/^(?:u|user)\//i, ''), true);
+            if (name) return name;
+        }
+        for (const link of post.querySelectorAll('.tagline a.author, a[data-testid="post_author_link"], a[data-click-id="user"], a[slot="authorName"], [slot="credit-bar"] a[href]')) {
+            if (!postCreditLink(link, metadata)) continue;
+            const match = redditPath(link.getAttribute('href')).match(/^\/(?:u|user)\/([^/]+)\/?$/i);
+            if (match && redditName(match[1], true)) return redditName(match[1], true);
+        }
+        return '';
+    }
+
+    function isPostImage(img){
+      if(img.closest('[data-reddit-filter-ui],header,[slot="credit-bar"],.tagline,[data-testid="post_author_link"],a[href*="/user/"],a[href*="/avatar/"],shreddit-player,video')||/avatar|icon|snoo/i.test(img.className||'')||img.getAttribute('aria-hidden')==='true'||img.getAttribute('role')==='presentation')return false;
+      // Unloaded and broken placeholders can render as a tiny alt-text line.
+      const w=img.naturalWidth||0,h=img.naturalHeight||0;
+      return !(w>0&&h>0&&(w<60||h<40));
+    }
+    function externalAddress(value) {
+        try {
+            const url = new URL(value, location.href);
+            if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hostname === 'reddit.com' || url.hostname.endsWith('.reddit.com')) return null;
+            let path = url.pathname;
+            try { path = decodeURIComponent(path); } catch (error) { /* Keep a malformed path as written. */ }
+            // Omit the query string and fragment, which may contain private tokens.
+            return {address: url.host + path, slug: path.replace(/[-_/]+/g, ' ')};
+        } catch (error) { return null; }
+    }
+    function getPostEvidence(post, metadata) {
+        const descriptions = [], addresses = [], extras = [];
+        const articleLinks = 'a[data-click-id="body"], a[slot="full-post-link"], a.title, a.thumbnail, a[slot="post-media-container"], [slot="post-media-container"] a[href]';
+        const excluded = interfaceText + ', header, [slot="credit-bar"], .tagline, [data-testid="post_author_link"], a[href*="/user/"], a[href*="/avatar/"]';
+        for (const node of post.querySelectorAll('img[alt], a[title], video[title]')) {
+            if (node.closest(excluded) || (node.tagName === 'IMG' && !isPostImage(node))) continue;
+            if (node.tagName === 'A' && !node.matches(articleLinks) && !node.closest(textAreas)) continue;
+            const text = (node.getAttribute(node.tagName === 'IMG' ? 'alt' : 'title') || '').trim();
+            if (text) (node.tagName === 'IMG' ? descriptions : extras).push(text);
+        }
+        const urls = [metadata.getAttribute('content-href')];
+        for (const link of post.querySelectorAll(articleLinks + ', ' + textAreas.split(', ').map(s => s + ' a[href]').join(', ')))
+            if (!link.closest(excluded)) urls.push(link.getAttribute('href'));
+        const slugs = [];
+        for (const value of new Set(urls)) {
+            if (!value) continue;
+            const link = externalAddress(value);
+            if (link) { addresses.push(link.address); slugs.push(link.slug); }
+        }
+        return { descriptions, addresses, extras: extras.concat(descriptions, slugs) };
+    }
+    function getPostData(post, includeBody = true) {
+        const metadata = postMetadata(post), identity = getPostIdentity(post, metadata);
+        const title = getPostTitle(post, metadata), evidence = getPostEvidence(post, metadata);
+        const bodies = [];
+        if (includeBody) {
+            for (const node of post.querySelectorAll(textAreas)) {
+                if (node.parentElement && node.parentElement.closest(textAreas)) continue;
+                if (!node.closest(interfaceText)) bodies.push(getPostText(node));
+            }
+        }
+        const content = getPostText(post);
+        return {title, content, extras: evidence.extras, identity, subreddit: getSubreddit(post, metadata), author: getAuthor(post, metadata),
+            url: getPostLink(post, identity, metadata),
+            fields: { title: [title], body: bodies, url: evidence.addresses, alt: evidence.descriptions }};
+    }
+    function getPostText(post) {
+        const parts = [];
+        function visit(node) {
+            if (node.nodeType === 3) { parts.push(node.data); return; }
+            if (node.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE)$/.test(node.tagName) || node.matches(interfaceText)) return;
+            // Separate block text without breaking words split by inline formatting.
+            const boundary = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|BR|DD|DIV|DL|DT|FIGCAPTION|FIGURE|FOOTER|H[1-6]|HEADER|HR|LI|MAIN|NAV|OL|P|PRE|SECTION|TABLE|TD|TH|TR|UL)$/.test(node.tagName);
+            if (boundary) parts.push(' ');
+            for (const child of node.childNodes) visit(child);
+            if (boundary) parts.push(' ');
+        }
+        visit(post);
+        return parts.join('');
+    }
+
     function getPostTitle(post, metadata = postMetadata(post)) {
         const attribute = metadata.getAttribute('post-title');
         if (attribute && attribute.trim()) return attribute.trim();
@@ -1404,13 +1395,12 @@
         return post;
     }
 
-
-    function uiNode(tag, className, text) {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-        return node;
+    function isPostDetailPage() {
+        return /^\/(?:(?:r|user|u)\/[^/]+\/)?comments\/[a-z0-9]+(?:\/|$)/i.test(location.pathname);
     }
+
+    // quick-actions.mjs
+    let manageFilters;
 
     const postTextSurface = textAreas + ', [slot="title"], [data-testid="post-title"], a.title, h1, h2, h3, h4, h5, h6';
     const postSurfaceLink = 'a.title, a.thumbnail, a[data-click-id="body"], a[data-testid="post-title"], [data-testid="post-title"] a, a[slot="title"], [slot="title"] a, a[slot="full-post-link"], a[slot="post-media-container"], [slot="post-media-container"] a';
@@ -1457,6 +1447,7 @@
         const parent = dialogElement && dialogElement.open ? dialogElement : document.body;
         if (!quickFeedback || quickFeedback.parentNode !== parent) {
             quickFeedback = uiNode('div', 'raf-quick-feedback');
+            quickFeedback.dataset.rafTheme = currentTheme();
             quickFeedback.dataset.redditFilterUi = 'true';
             parent.append(quickFeedback);
         }
@@ -1485,6 +1476,7 @@
     function openQuickMenu(targets, x, y, anchor) {
         closeQuickMenu(false);
         const menu = quickMenu = uiNode('div', 'raf-quick-menu');
+        menu.dataset.rafTheme = currentTheme();
         quickAnchor = anchor;
         menu.dataset.redditFilterUi = 'true';
         menu.setAttribute('role', 'group'); menu.setAttribute('aria-label', 'Reddit filters');
@@ -1498,8 +1490,7 @@
             for (const list of [item.block, item.allow]) {
                 const allow = list === item.allow;
                 const term = item.term;
-                const present = list === 'blocklist' ? keywordBlocks.has(term) : list === 'whitelist' ? keywordAllows.has(term) :
-                    (redditSets[list] && redditSets[list].has(term)) || (list === 'subreddits' && redditSets.legacySubreddits && redditSets.legacySubreddits.has(term));
+                const present = hasFilter(list, term);
                 const label = present ? (allow ? 'Remove from allowlist: ' : 'Unblock ') : (allow ? 'Allow ' : 'Block ');
                 action(label + item.label, () => {
                     editFilter(list, term, !present).then(id => {
@@ -1514,7 +1505,7 @@
                 });
             }
         }
-        if (!dialogElement) action('Manage filters', showConfig);
+        if (!dialogElement) action('Manage filters', manageFilters);
         (dialogElement && dialogElement.open ? dialogElement : document.body).append(menu);
         const rect = menu.getBoundingClientRect();
         menu.style.left = Math.max(8, Math.min(x, innerWidth - rect.width - 8)) + 'px';
@@ -1522,7 +1513,8 @@
         menu.firstElementChild.focus({ preventScroll: true });
     }
 
-    function setupQuickFilters() {
+    function setupQuickFilters(open) {
+        manageFilters = open;
         document.addEventListener('contextmenu', event => {
             closeQuickMenu(false);
             const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target];
@@ -1563,198 +1555,241 @@
         window.addEventListener('resize', () => closeQuickMenu(false));
     }
 
-    function currentTheme() {
-        for (const node of [document.documentElement, document.body]) {
-            if (!node) continue;
-            if (node.matches('.theme-dark, .nightmode, [data-theme="dark"]')) return 'dark';
-            if (node.matches('.theme-light, [data-theme="light"]')) return 'light';
-        }
-        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    // cache.mjs
+    const cacheKey = 'rafaiBlockedCacheV1', cacheLimit = 5000, cacheAge = 30 * 86400000;
+    const remembered = new Map(), pendingMemory = new Map();
+    let memoryTimer = null, memoryGeneration = 0, memoryWrites = Promise.resolve();
+
+    function validCacheEntries(value) {
+        if (!value || value.version !== 1 || !Array.isArray(value.entries)) throw new Error('Invalid remembered decisions.');
+        return value.entries.filter(entry => Array.isArray(entry) && typeof entry[0] === 'string' && /^[a-f0-9]{64}:[a-z0-9]+$/.test(entry[0]) && entry[1] && /^[a-f0-9]{64}$/.test(entry[1].fingerprint) && ['title', 'content', 'body', 'url', 'alt', 'subreddit', 'user'].includes(entry[1].source) && typeof entry[1].trigger === 'string' && entry[1].trigger.length <= 5000 && Number.isFinite(entry[1].at) && entry[1].at <= Date.now() && Date.now() - entry[1].at < cacheAge).sort((a, b) => a[1].at - b[1].at).slice(-cacheLimit);
     }
 
-    const showConfig = runAsync(function* () {
-        if (dialogElement) {
-            if (dialogElement.open) dialogElement.focus();
-            else dialogElement.addEventListener('close', showConfig, { once: true });
-            return;
-        }
-        yield refreshConfiguration();
-        createConfig();
+    const loadMemory = runAsync(function* () {
+        if (!canRemember) { reportIssue('cache', 'Remembered blocks need a secure connection. Normal filtering still works; use HTTPS Reddit to enable memory.'); return; }
+        try { for (const [key, value] of validCacheEntries((yield GM.getValue(cacheKey, { version: 1, entries: [] })))) remembered.set(key, value); }
+        catch (e) { reportIssue('cache', 'Remembered decisions could not be loaded. Normal filtering still works; clear remembered decisions in settings to rebuild them.'); }
     });
 
-    const filterEditors = [
-        ['blocklist', 'block', 'Keywords', 'One word or phrase per line. Matches whole words and phrases, including regular plurals of single words.'],
-        ['subreddits', 'subreddits', 'Subreddits', 'Block one subreddit per line. The r/ prefix is optional.'],
-        ['users', 'users', 'Users', 'Block one Reddit username per line. The u/ prefix is optional.'],
-        ['whitelist', 'white', 'Allowlist', 'Always show matching posts. Use r/ for subreddits and u/ for users. Add a backslash before a literal prefix.'],
-        ['exceptions', 'exceptions', 'Exceptions', 'Ignore a blocked word inside one phrase. Enter <code>crane | paper crane</code> to allow that phrase. Other matches still block the post.'],
-        ['fields', 'fields', 'Specific fields', 'Block a word or phrase only in a title, body, external link or image description. Use one rule per line, such as <code>title | race results</code>, <code>body | spoilers</code>, <code>url | example.com</code> or <code>alt | orchid</code>.']
-    ];
-
-    function allowlistText(config) {
-        return config.whitelist.map(term => /^(?:[ru]\/|\\)/.test(term) ? '\\' + term : term)
-            .concat(config.redditFilters.allowSubreddits.map(term => 'r/' + term), config.redditFilters.allowUsers.map(term => 'u/' + term));
+    function rememberBlock(key, value) {
+        remembered.delete(key); remembered.set(key, value); pendingMemory.set(key, value);
+        for (const map of [remembered, pendingMemory]) while (map.size > cacheLimit) map.delete(map.keys().next().value);
+        if (memoryTimer === null) memoryTimer = setTimeout(() => void flushMemory(), 300);
     }
 
-    function readAllowlist(text) {
-        const result = { whitelist: [], allowSubreddits: [], allowUsers: [] };
-        for (const line of text.split('\n')) {
-            const term = line.trim().toLowerCase();
-            if (term.startsWith('\\')) result.whitelist.push(term.slice(1));
-            else if (term.startsWith('r/')) result.allowSubreddits.push(term.slice(2));
-            else if (term.startsWith('u/')) result.allowUsers.push(term.slice(2));
-            else result.whitelist.push(term);
-        }
-        return result;
+    function flushMemory() {
+        clearTimeout(memoryTimer); memoryTimer = null;
+        if (!pendingMemory.size) return memoryWrites;
+        const additions = new Map(pendingMemory), generation = memoryGeneration; pendingMemory.clear();
+        const operation = memoryWrites.then(runAsync(function* () {
+            if (generation !== memoryGeneration) return;
+            let merged;
+            try { merged = new Map(validCacheEntries((yield GM.getValue(cacheKey, { version: 1, entries: [] })))); }
+            catch (e) { merged = new Map(); }
+            for (const [key, value] of additions) merged.set(key, value);
+            const entries = [...merged].sort((a, b) => a[1].at - b[1].at).slice(-cacheLimit);
+            if (generation !== memoryGeneration) return;
+            yield GM.setValue(cacheKey, { version: 1, entries });
+            clearIssue('cache-save'); clearIssue('cache');
+        }));
+        memoryWrites = operation.catch(() => {
+            if (generation !== memoryGeneration) return;
+            for (const [key, value] of additions) if (!pendingMemory.has(key)) pendingMemory.set(key, value);
+            while (pendingMemory.size > cacheLimit) pendingMemory.delete(pendingMemory.keys().next().value);
+            reportIssue('cache-save', 'Remembered blocks could not be saved. Normal filtering still works; saving will be retried when more blocks are found or you leave the page.');
+        });
+        return memoryWrites;
     }
 
-    function backupFilterDraft(backup, currentFilters) {
-        const options = backup.platforms.reddit || {};
-        const value = { blocklist: backup.shared.blocklist, whitelist: backup.shared.allowlist };
-        if (options.filters) return splitLegacyFilters(value, options.filters);
-        if (backup.source === 'bluesky' || (backup.platforms.bluesky && backup.platforms.bluesky.filters))
-            return splitLegacyFilters(value, currentFilters);
-        splitLegacyFilters(value);
-        if (!backup.source) {
-            for (const key of redditFilterKeys) value.redditFilters[key] = Array.from(new Set(currentFilters[key].concat(value.redditFilters[key])));
-        }
-        return splitLegacyFilters(value, value.redditFilters);
+    const clearMemory = runAsync(function* () {
+        memoryGeneration++; clearTimeout(memoryTimer); memoryTimer = null; pendingMemory.clear(); remembered.clear();
+        const operation = memoryWrites.then(() => GM.setValue(cacheKey, { version: 1, entries: [] }));
+        memoryWrites = operation.catch(() => {});
+        yield operation;
+        clearIssue('cache'); clearIssue('cache-save');
+    });
+
+    function rememberedCount() {
+        return remembered.size;
     }
 
-    function createConfig() {
-        if (dialogElement) return;
-        const previousFocus = document.activeElement, dialog = document.createElement('dialog');
-        dialogElement = dialog;
-        dialog.dataset.redditFilterUi = 'true'; dialog.dataset.rafTheme = currentTheme(); dialog.className = 'raf-dialog';
-        dialog.setAttribute('aria-labelledby', 'raf-heading');
-        // Static markup only; all saved values and post text use value/textContent.
-        dialog.innerHTML = `
-            <div class="raf-shell">
-                <header class="raf-head">
-                    <div><p>Reddit Content Manager</p><h2 id="raf-heading" tabindex="-1">Settings</h2></div>
-                </header>
-                <div class="raf-nav" id="raf-settings-tabs" role="tablist" aria-label="Settings sections">
-                    <button id="raf-tab-filters" data-raf-tab="filters" type="button" role="tab" aria-selected="true" aria-controls="raf-panel-filters">Filters</button>
-                    <button id="raf-tab-history" data-raf-tab="history" type="button" role="tab" aria-selected="false" aria-controls="raf-panel-history" tabindex="-1">History</button>
-                    <button id="raf-tab-backup" data-raf-tab="backup" type="button" role="tab" aria-selected="false" aria-controls="raf-panel-backup" tabindex="-1">Backups &amp; reset</button>
-                </div>
-                <div class="raf-body">
-                    <p id="raf-errors" class="raf-status raf-info" role="alert" data-error="true" hidden></p>
-                    <section id="raf-panel-filters" role="tabpanel" aria-labelledby="raf-tab-filters">
-                        <div class="raf-row raf-history-tabs" role="tablist" id="raf-filter-tabs" aria-label="Filter lists">
-                            ${filterEditors.map(([key, prefix, label], index) => `<button type="button" role="tab" id="raf-filter-tab-${prefix}" aria-controls="raf-filter-panel-${prefix}" aria-selected="${index === 0}" tabindex="${index ? -1 : 0}">${label}</button>`).join('')}
-                        </div>
-                        ${filterEditors.map(([key, prefix, label, help], index) => `
-                            <div class="raf-editor" role="tabpanel" id="raf-filter-panel-${prefix}" aria-labelledby="raf-filter-tab-${prefix}" ${index ? 'hidden' : ''}>
-                                <div class="raf-field-title"><label for="raf-${key}">${label}</label><span class="raf-help" id="raf-${prefix}-count" aria-live="polite"></span></div>
-                                <p class="raf-help" id="raf-${prefix}-help">${help}</p>
-                                <textarea id="raf-${key}" data-raf-draft spellcheck="false" aria-describedby="raf-${prefix}-help raf-${prefix}-count raf-${key}-page"></textarea>
-                                <div id="raf-${key}-pages" class="raf-pager raf-editor-pages" hidden><button id="raf-${key}-previous-page" type="button">Previous page</button><span id="raf-${key}-page" class="raf-help" role="status"></span><button id="raf-${key}-next-page" type="button">Next page</button></div>
-                                <div class="raf-find"><input type="search" id="raf-${prefix}-search" aria-label="Find in ${label.toLowerCase()}" placeholder="Find in ${label.toLowerCase()}"><button type="button" id="raf-${prefix}-next">Next match</button></div>
-                            </div>`).join('')}
-                        <div class="raf-group">
-                    <div class="raf-field-title"><h3><label for="raf-preview">Test a rule</label></h3><select id="raf-preview-field" aria-label="Sample field"><option value="title">Title</option><option value="body">Body</option><option value="url">Link</option><option value="alt">Image description</option></select></div>
-                    <p class="raf-help" id="raf-preview-help">Try your draft rules before saving. This checks the sample text only.</p>
-                            <input type="text" id="raf-preview" aria-describedby="raf-preview-help" placeholder="Enter sample text">
-                            <p id="raf-preview-result" class="raf-status raf-result" role="status" hidden></p>
-                        </div>
-                    </section>
-                    <section id="raf-panel-history" role="tabpanel" aria-labelledby="raf-tab-history" hidden>
-                        <div class="raf-field-title"><h3>History</h3><span class="raf-help">This page session</span></div>
-                            <label for="raf-history-search" id="raf-history-heading">Search blocked posts</label>
-                            <input type="search" id="raf-history-search" placeholder="Title, subreddit, author, or reason">
-                            <ul id="raf-history" class="raf-history"></ul>
-                            <div class="raf-pager"><button type="button" id="raf-previous">Previous</button><span id="raf-page" class="raf-help" role="status"></span><button type="button" id="raf-next">Next</button></div>
-                        <p class="raf-help">History clears when the page reloads.</p>
-                    </section>
-                    <section id="raf-panel-backup" role="tabpanel" aria-labelledby="raf-tab-backup" hidden>
-                        <h3>Settings backups</h3>
-                <p class="raf-help">Export your current draft or import a backup. Review imported lists before saving.</p>
-                        <div class="raf-row"><button type="button" id="raf-export">Export settings</button><button type="button" id="raf-import">Import settings</button><input type="file" id="raf-import-file" accept="application/json,.json" hidden></div>
-                        <div class="raf-group">
-                            <h3>Reset remembered decisions</h3>
-                            <p id="raf-memory-status" class="raf-help"></p>
-                    <div class="raf-row"><button type="button" id="raf-clear-memory">Clear remembered blocks</button></div>
-                        </div>
-                    </section>
-                </div>
-                <footer class="raf-actions">
-                    <p id="raf-save-status" class="raf-status" role="status" aria-live="polite"></p>
-                    <div class="raf-row"><button type="button" id="raf-cancel">Close</button><button type="button" id="raf-save" class="raf-primary">Save changes</button></div>
-                </footer>
-            </div>`;
-        const find = id => dialog.querySelector('#' + id), models = {};
-        let base = activeConfiguration || splitLegacyFilters({ blocklist: [], whitelist: [], backupPlatforms: {} });
-        for (const [key] of filterEditors) {
-            const id = 'raf-' + key;
-            models[key] = createPagedEditor(find(id), find(id + '-previous-page'), find(id + '-next-page'), find(id + '-page'), find(id + '-pages'));
+    // Session history is separate. Persist only the decision and offsets, never post bodies.
+    function resolveDecision(key, hash, evaluate) {
+        if (!key) return evaluate();
+        const cached = remembered.get(key);
+        if (cached && cached.fingerprint === hash && Date.now() - cached.at < cacheAge) {
+            const { source, trigger, rule, start, end, scoped, index, extra } = cached;
+            return { source, trigger, rule, start, end, scoped, index, extra };
         }
-        function loadFilterEditors(config) {
-            for (const [key] of filterEditors) {
-                const values = key === 'whitelist' ? allowlistText(config) : configList(config, key);
-                models[key].setText(values.join('\n'));
-            }
+        const decision = evaluate();
+        if (decision && decision.trigger.length <= 5000 && (!cached || cached.fingerprint !== hash)) {
+            rememberBlock(key, Object.assign({ fingerprint: hash }, decision, { at: Date.now() }));
         }
-        loadFilterEditors(base);
-        let page = 0, saving = false, dirty = false, previewTimer = null;
-        let draftPlatforms = preservePlatformSettings(base.backupPlatforms);
-        let draftLegacy = base.redditFilters.legacySubreddits;
-        let previewSignature = '', previewBlock = [], previewWhite = [], previewLocal;
-        const body = dialog.querySelector('.raf-body');
-        const selectTab = setupTabs(find('raf-settings-tabs'), () => { body.scrollTop = 0; closeQuickMenu(false); });
-        const selectEditor = setupTabs(find('raf-filter-tabs'));
-        function readLocalDraft() {
-            return validateLocalRules({ exceptions: models.exceptions.getText().split('\n'), fields: models.fields.getText().split('\n') });
+        return decision;
+    }
+
+    // loader-guard.mjs
+    let pausedLoader = null, resumeTimer = 0, nextPause = 0, guardFrame = 0;
+    function releaseLoader() {
+        if (pausedLoader) pausedLoader.classList.remove('raf-load-paused');
+        pausedLoader = null;
+        clearTimeout(resumeTimer);
+    }
+    function checkLoader() {
+        guardFrame = 0;
+        if (pausedLoader || Date.now() < nextPause || isPostDetailPage()) return;
+        for (const feed of document.querySelectorAll('shreddit-feed')) {
+            const marker = Array.from(feed.children).reverse().find(n => n.hasAttribute('method') || n.getAttribute('slot') === 'loader');
+            if (!marker || marker.getBoundingClientRect().top > innerHeight + 48) continue;
+            const cards = feed.querySelectorAll(postSelector);
+            if (!cards.length || Array.from(cards).some(node => !findPost(node) || !findPost(node).classList.contains('raf-filtered'))) continue;
+            pausedLoader = marker;
+            marker.classList.add('raf-load-paused');
+            const resume = () => {
+                if (document.hidden || (dialogElement && dialogElement.open)) { resumeTimer = setTimeout(resume, 2000); return; }
+                releaseLoader();
+                nextPause = Date.now() + 2000;
+            };
+            resumeTimer = setTimeout(resume, 2000);
+            break;
         }
-        const draft = () => {
-            const allowed = readAllowlist(models.whitelist.getText());
-            return validateConfig({
-                blocklist: models.blocklist.getText().split('\n'), whitelist: allowed.whitelist, local: readLocalDraft(), backupPlatforms: draftPlatforms,
-                redditFilters: {
-                    subreddits: models.subreddits.getText().split('\n').map(term => term.trim().replace(/^r\//i, '')),
-                    users: models.users.getText().split('\n').map(term => term.trim().replace(/^u\//i, '')),
-                    allowSubreddits: allowed.allowSubreddits, allowUsers: allowed.allowUsers, legacySubreddits: draftLegacy
-                }
-            });
+    }
+    function scheduleGuard() {
+        if (!guardFrame) guardFrame = requestAnimationFrame(checkLoader);
+    }
+
+    // feed.mjs
+    const pendingPosts = new Set(), blockedPosts = new Map(), postChanges = new WeakMap();
+    let postStates = new WeakMap(), processing = false;
+
+    function rescanFeed() {
+        postStates = new WeakMap();
+        if (document.body) collectPosts(document.body);
+    }
+
+    // Keep only the local excerpt in session history. Persistent entries use offsets, never body text.
+    function historyEvidence(data, hit) {
+        const raw = hit.scoped ? data.fields[hit.source][hit.index] :
+            hit.extra !== undefined ? data.extras[hit.extra] : hit.source === 'user' ? data.author : data[hit.source];
+        if (!raw) return null;
+        const start = hit.start === undefined ? 0 : hit.start, end = hit.end === undefined ? raw.length : hit.end;
+        if (!(Number.isInteger(start) && Number.isInteger(end) && start >= 0 && start < end && end <= raw.length)) return null;
+        return {
+            before: (start > 58 ? '…' : '') + raw.slice(Math.max(0, start - 58), start),
+            match: raw.slice(start, end),
+            after: raw.slice(end, end + 58) + (end + 58 < raw.length ? '…' : '')
         };
-        function status(message, error = false) { find('raf-save-status').textContent = message; find('raf-save-status').dataset.error = String(error); }
+    }
 
-        function setupTabs(tabList, onChange) {
-            const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
-            function select(tab, focus) {
-                for (const item of tabs) {
-                    const selected = item === tab;
-                    item.setAttribute('aria-selected', String(selected));
-                    item.tabIndex = selected ? 0 : -1;
-                    find(item.getAttribute('aria-controls')).hidden = !selected;
-                }
-                if (onChange) onChange();
-                if (focus) tab.focus();
-            }
-            for (const tab of tabs) tab.addEventListener('click', () => select(tab));
-            tabList.addEventListener('keydown', event => {
-                const index = tabs.indexOf(event.target);
-                if (index < 0 || saving) return;
-                const last = tabs.length - 1;
-                const next = { ArrowLeft: index === 0 ? last : index - 1,
-                    ArrowRight: index === last ? 0 : index + 1, Home: 0, End: last };
-                if (!Object.prototype.hasOwnProperty.call(next, event.key)) return;
-                event.preventDefault();
-                select(tabs[next[event.key]], true);
-            });
-            return select;
+    function skipPostFiltering(post) {
+        if (!isPostDetailPage()) return false;
+        postStates.delete(post);
+        if (post.classList.contains('raf-filtered')) post.classList.remove('raf-filtered');
+        return true;
+    }
+
+    const processPost = runAsync(function* (post) {
+        if (!post.isConnected) return;
+        const epoch = ruleEpoch, changes = postChanges.get(post) || 0;
+        yield contextReady;
+        if (!post.isConnected || skipPostFiltering(post)) return;
+        if (epoch !== ruleEpoch) { queuePost(post); return; }
+        if (!hasBlockRules) { post.classList.remove('raf-filtered'); return; }
+        const data = getPostData(post, needsBody()), { title, content, subreddit, author, identity, url } = data;
+        const signature = JSON.stringify([title, content, subreddit, author, data.fields, data.extras]), old = postStates.get(post);
+        const key = identity ? 'post:' + identity.id : (old && old.key) || Symbol('post');
+        if (old && old.signature === signature && old.key === key && old.url === url && old.epoch === epoch) {
+            post.classList.toggle('raf-filtered', old.filtered); return;
         }
+        const context = ruleContext, hash = canRemember && identity ? (yield fingerprint(signature)) : '';
+        if (!post.isConnected || skipPostFiltering(post) || epoch !== ruleEpoch || changes !== (postChanges.get(post) || 0)) return;
+        const memoryKey = identity && canRemember ? context + ':' + identity.id : '';
+        const decision = resolveDecision(memoryKey, hash, () => filterDecision(data));
+        const provisional = !identity;
+        if (old && old.provisional && old.key !== key && old.signature === signature) blockedPosts.delete(old.key);
+        if (decision) {
+            blockedPosts.set(key, Object.assign({ title: title || '(Untitled)', url, subreddit, author, evidence: historyEvidence(data, decision) }, decision));
+        }
+        postStates.set(post, { signature, key, url, epoch, provisional, filtered: !!decision });
+        post.classList.toggle('raf-filtered', !!decision);
+        updateCounterSoon();
+    });
 
-        refreshStatus = () => {
-            if (dialogElement !== dialog) return;
-            const message = [...issues.values()].join('\n'), errors = find('raf-errors');
-            errors.hidden = !message;
-            if (errors.textContent !== message) errors.textContent = message;
-            const text = remembered.size.toLocaleString() + ' remembered keyword, subreddit, and author blocks.';
-            if (find('raf-memory-status').textContent !== text) find('raf-memory-status').textContent = text;
-        };
+    function queuePost(post) {
+        if (!post || !post.isConnected || skipPostFiltering(post)) return;
+        if (!hasBlockRules && !post.classList.contains('raf-filtered')) return;
+        postChanges.set(post, (postChanges.get(post) || 0) + 1); pendingPosts.add(post);
+        if (!processing) { processing = true; setTimeout(() => void processPostsBatch(), 0); }
+    }
 
-        refreshHistory = () => {
+    function collectPosts(node) {
+        if (node.nodeType !== 1 || node.closest('[data-reddit-filter-ui]')) return;
+        if (isPostDetailPage()) {
+            const hidden = '.raf-filtered';
+            if (node.matches(hidden)) skipPostFiltering(node);
+            node.querySelectorAll(hidden).forEach(skipPostFiltering);
+            return;
+        }
+        queuePost(findPost(node)); node.querySelectorAll(postSelector).forEach(post => queuePost(findPost(post)));
+    }
+
+    const processPostsBatch = runAsync(function* () {
+        const started = performance.now(); let count = 0;
+        try {
+            for (const post of pendingPosts) {
+                pendingPosts.delete(post);
+                try { yield processPost(post); } catch (error) { console.error('[Reddit Filter] Could not process a post:', error); }
+                if (++count >= 50 || performance.now() - started > 8) break;
+            }
+        } finally {
+            if (pendingPosts.size) setTimeout(() => void processPostsBatch(), 0);
+            else { processing = false; scheduleGuard(); }
+        }
+    });
+
+    function observePosts() {
+        const observer = new MutationObserver(mutations => {
+            for (const mutation of mutations) {
+                const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
+                if (!target || target.closest('[data-reddit-filter-ui]')) continue;
+                if (mutation.attributeName === 'data-theme') {
+                    if (target === document.documentElement || target === document.body) refreshTheme();
+                    continue;
+                }
+                if (mutation.attributeName === 'class') {
+                    if (target === document.documentElement || target === document.body) refreshTheme();
+                    const cached = postStates.get(target);
+                    if (cached && target.classList.contains('raf-filtered') !== cached.filtered) queuePost(target);
+                    else {
+                        // Recheck only class changes that can alter evidence or card membership.
+                        const relevant = value => (value || '').split(/\s+/).filter(name =>
+                            /^(md|usertext-body|title|thumbnail|link|thing|tagline|author|subreddit|bylink|comments|score|midcol|rank|buttons|live-timestamp)$|avatar|icon|snoo/i.test(name)).sort().join(' ');
+                        if (relevant(mutation.oldValue) !== relevant(target.getAttribute('class'))) {
+                            if (cached && !target.matches(postSelector)) {
+                                postStates.delete(target);
+                                target.classList.remove('raf-filtered');
+                            }
+                            queuePost(findPost(target));
+                        }
+                    }
+                    continue;
+                }
+                if (target.closest(interfaceText)) continue;
+                queuePost(findPost(target));
+                for (const node of mutation.addedNodes) collectPosts(node);
+            }
+        });
+        observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true,
+            attributeFilter: ['post-title', 'author', 'data-author', 'subreddit-prefixed-name', 'subreddit-name', 'data-subreddit-prefixed', 'data-subreddit', 'permalink', 'content-href', 'href', 'id', 'data-fullname', 'name', 'slot', 'data-testid', 'class', 'data-theme', 'role', 'aria-hidden', 'data-click-id', 'src', 'srcset', 'alt', 'title', 'poster', 'subreddit-type', 'data-subreddit-type'] });
+        return observer;
+    }
+
+    // history.mjs
+    const historyPageSize = 100;
+
+    function createHistoryView(dialog, find, busy) {
+        let page = 0;
+        function render() {
             if (dialogElement !== dialog) return;
             const query = find('raf-history-search').value.trim().toLowerCase();
             const rows = [...blockedPosts.values()].reverse().filter(row => !query || [row.title, row.subreddit, row.author, row.source, row.trigger, row.rule, row.evidence && row.evidence.match].join(' ').toLowerCase().includes(query));
@@ -1787,10 +1822,18 @@
             find('raf-history').replaceChildren(fragment);
             find('raf-history-heading').textContent = 'Search blocked posts (' + blockedPosts.size.toLocaleString() + ')';
             find('raf-page').textContent = 'Matching posts: ' + rows.length.toLocaleString() + ' · Page ' + (page + 1) + ' of ' + pages;
-            find('raf-previous').disabled = saving || page === 0; find('raf-next').disabled = saving || page + 1 >= pages;
-        };
+            find('raf-previous').disabled = busy() || page === 0; find('raf-next').disabled = busy() || page + 1 >= pages;
+        }
+        find('raf-history-search').addEventListener('input', () => { page = 0; render(); });
+        find('raf-previous').addEventListener('click', () => { page--; render(); });
+        find('raf-next').addEventListener('click', () => { page++; render(); });
+        return render;
+    }
 
-        function renderPreview() {
+    // preview.mjs
+    function createRulePreview(find, models, readLocalDraft) {
+        let previewSignature = '', previewBlock = [], previewWhite = [], previewLocal = {};
+        return function renderPreview() {
             const text = find('raf-preview').value.toLowerCase();
             const result = find('raf-preview-result');
             result.hidden = !text.trim();
@@ -1833,7 +1876,96 @@
                 result.dataset.error = 'true';
                 result.textContent = 'Could not test this rule. ' + e.message;
             }
+        };
+    }
+
+    // settings.mjs
+    let refreshHistory = null, refreshStatus = null;
+
+    function refreshPanel() {
+        if (refreshHistory) refreshHistory();
+        refreshPanelStatus();
+    }
+
+    function refreshPanelStatus() {
+        if (refreshStatus) refreshStatus();
+    }
+
+    const showConfig = runAsync(function* () {
+        if (dialogElement) {
+            if (dialogElement.open) dialogElement.focus();
+            else dialogElement.addEventListener('close', showConfig, { once: true });
+            return;
         }
+        yield refreshConfiguration();
+        createConfig();
+    });
+
+    function createConfig() {
+        if (dialogElement) return;
+        const previousFocus = document.activeElement, dialog = document.createElement('dialog');
+        setDialog(dialog);
+        dialog.dataset.redditFilterUi = 'true'; dialog.dataset.rafTheme = currentTheme(); dialog.className = 'raf-dialog';
+        dialog.setAttribute('aria-labelledby', 'raf-heading');
+        dialog.innerHTML = settingsMarkup();
+        const find = id => dialog.querySelector('#' + id), models = {};
+        let base = activeConfiguration || splitLegacyFilters({ blocklist: [], whitelist: [], backupPlatforms: {} });
+        for (const [key] of filterEditors) {
+            const id = 'raf-' + key;
+            models[key] = createPagedEditor(find(id), find(id + '-previous-page'), find(id + '-next-page'), find(id + '-page'), find(id + '-pages'));
+        }
+        function loadFilterEditors(config) {
+            for (const [key] of filterEditors) {
+                const values = key === 'whitelist' ? allowlistText(config) : configList(config, key);
+                models[key].setText(values.join('\n'));
+            }
+        }
+        loadFilterEditors(base);
+        let saving = false, dirty = false, previewTimer = null;
+        let draftPlatforms = preservePlatformSettings(base.backupPlatforms);
+        let draftLegacy = base.redditFilters.legacySubreddits;
+        const body = dialog.querySelector('.raf-body');
+        const tabs = find('raf-settings-tabs');
+        function fitNavigation() {
+            const compact = dialog.clientWidth < 850;
+            dialog.classList.toggle('raf-compact', compact);
+            tabs.setAttribute('aria-orientation', compact ? 'horizontal' : 'vertical');
+        }
+        const sizing = new ResizeObserver(fitNavigation);
+        const busy = () => saving;
+        const selectTab = setupTabs(tabs, find, busy, () => { body.scrollTop = 0; closeQuickMenu(false); });
+        const selectEditor = setupTabs(find('raf-filter-tabs'), find, busy);
+        function readLocalDraft() {
+            return validateLocalRules({ exceptions: models.exceptions.getText().split('\n'), fields: models.fields.getText().split('\n') });
+        }
+        const draft = () => {
+            const allowed = readAllowlist(models.whitelist.getText());
+            return validateConfig({
+                blocklist: models.blocklist.getText().split('\n'), whitelist: allowed.whitelist, local: readLocalDraft(), backupPlatforms: draftPlatforms,
+                redditFilters: {
+                    subreddits: models.subreddits.getText().split('\n').map(term => term.trim().replace(/^r\//i, '')),
+                    users: models.users.getText().split('\n').map(term => term.trim().replace(/^u\//i, '')),
+                    allowSubreddits: allowed.allowSubreddits, allowUsers: allowed.allowUsers, legacySubreddits: draftLegacy
+                }
+            });
+        };
+        function status(message, error = false) {
+            const line = find('raf-save-status');
+            line.textContent = message;
+            line.dataset.error = String(error);
+            line.classList.toggle('raf-dirty', dirty && !error);
+        }
+        refreshHistory = createHistoryView(dialog, find, busy);
+        const renderPreview = createRulePreview(find, models, readLocalDraft);
+
+        refreshStatus = () => {
+            if (dialogElement !== dialog) return;
+            const message = [...issues.values()].join('\n'), errors = find('raf-errors');
+            errors.hidden = !message;
+            if (errors.textContent !== message) errors.textContent = message;
+            const text = rememberedCount().toLocaleString() + ' remembered keyword, subreddit, and author blocks.';
+            if (find('raf-memory-status').textContent !== text) find('raf-memory-status').textContent = text;
+        };
 
         function setupEditor(prefix, editor, model) {
             const search = find(prefix + '-search'), next = find(prefix + '-next');
@@ -1866,8 +1998,20 @@
             for (const update of updateEditors) update();
             refreshHistory();
         }
-        find('raf-preview-field').addEventListener('change', renderPreview);
-        find('raf-preview').addEventListener('input', renderPreview);
+        function testSample(event) {
+            renderPreview();
+            const result = find('raf-preview-result');
+            if (result.hidden || document.activeElement !== event.target) return;
+            // Reveal the result above the footer without moving focus or scrolling Reddit.
+            const viewport = body.getBoundingClientRect();
+            const overflow = result.getBoundingClientRect().bottom - viewport.bottom + 10;
+            if (overflow > 0) {
+                const room = event.target.getBoundingClientRect().top - viewport.top - 6;
+                body.scrollTop += Math.max(0, Math.min(overflow, room));
+            }
+        }
+        find('raf-preview-field').addEventListener('change', testSample);
+        find('raf-preview').addEventListener('input', testSample);
         dialog.addEventListener('input', event => {
             if (event.target.hasAttribute('data-raf-draft')) { dirty = true; status('Unsaved changes.'); }
         });
@@ -1889,8 +2033,9 @@
             }
         });
         dialog.addEventListener('close', () => {
+            sizing.disconnect();
             clearTimeout(previewTimer); closeQuickMenu(false); dialog.remove();
-            if (dialogElement === dialog) { dialogElement = null; refreshHistory = refreshStatus = null; }
+            if (dialogElement === dialog) { setDialog(null); refreshHistory = refreshStatus = null; }
             if (previousFocus && previousFocus.isConnected) previousFocus.focus();
         });
         dialog.addEventListener('raf-remote-settings', () => {
@@ -1907,8 +2052,7 @@
             renderPreview();
             status('Showing current saved filters.');
         });
-        find('raf-history-search').addEventListener('input', () => { page = 0; refreshHistory(); });
-        find('raf-previous').addEventListener('click', () => { page--; refreshHistory(); }); find('raf-next').addEventListener('click', () => { page++; refreshHistory(); });
+
         find('raf-clear-memory').addEventListener('click', runAsync(function* () {
             if (!window.confirm('Clear remembered keyword, subreddit, and author blocks? Your lists and session history will be kept.')) return;
             const states = beginOperation('Clearing remembered blocks...'); if (!states) return;
@@ -1974,12 +2118,187 @@
             }
             finally { if (controlStates) endOperation(controlStates); }
         }));
-        document.body.append(dialog); dialog.showModal(); find('raf-heading').focus(); refreshHistory(); refreshStatus();
+        document.body.append(dialog); dialog.showModal();
+        fitNavigation(); sizing.observe(dialog);
+        const heading = find('raf-heading');
+        (heading.getClientRects().length ? heading : find('raf-tab-filters')).focus();
+        refreshHistory(); refreshStatus();
     }
 
+    // styles.mjs
+    const CSS = `
+.raf-filtered{display:none!important}
+.raf-load-paused{position:fixed!important;top:calc(100vh + 96px)!important;left:0!important;transform:none!important}
+
+/* Shared colors stay local to the userscript, including controls rendered outside the dialog. */
+.raf-dialog,.raf-notice,.raf-quick-menu,.raf-quick-feedback{
+    --raf-bg:#fff;--raf-fg:#152e2c;--raf-muted:#506864;--raf-line:#d6e0dc;--raf-border:#819c92;
+    --raf-soft:#f3f8f5;--raf-accent:#076e5a;--raf-on-accent:#fff;--raf-wash:#cce9dc;--raf-rail:#eaf5ef;
+    --raf-danger:#ae392c;--raf-match:#fff0cf;--raf-on-match:#734411;--raf-sun:#f7cf83;
+    --raf-far:#b8dfcd;--raf-mid:#81bda8;--raf-water:#0b534b;--raf-reeds:#083e38;--raf-bird:#15584f;
+    color-scheme:light;color:var(--raf-fg);background:var(--raf-bg);border:1px solid var(--raf-line);
+    font:15px/1.45 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;box-shadow:0 18px 70px #0b233947;
+    box-sizing:border-box;border-radius:15px;text-align:left
+}
+:is(.raf-dialog,.raf-notice,.raf-quick-menu,.raf-quick-feedback)[data-raf-theme="dark"]{
+    --raf-bg:#151f25;--raf-fg:#f1f7f5;--raf-muted:#b4c7c8;--raf-line:#33494b;--raf-border:#688587;
+    --raf-soft:#1e2c33;--raf-accent:#88e7c2;--raf-on-accent:#0c3530;--raf-wash:#214942;--raf-rail:#102b2e;
+    --raf-danger:#ffb7ac;--raf-match:#46341c;--raf-on-match:#ffdb9e;--raf-sun:#b4dad9;
+    --raf-far:#274654;--raf-mid:#2b5967;--raf-water:#093735;--raf-reeds:#082623;--raf-bird:#a5dacf;color-scheme:dark
+}
+.raf-dialog{width:min(1032px,calc(100% - 28px));height:min(728px,calc(100vh - 28px));height:min(728px,calc(100dvh - 28px));max-width:none;max-height:none;padding:0;margin:auto;overflow:hidden}
+.raf-dialog::backdrop{background:#071e2c80}
+.raf-dialog *{box-sizing:border-box}
+.raf-dialog,.raf-quick-menu,.raf-quick-feedback{scrollbar-color:var(--raf-border) var(--raf-bg)}
+.raf-body,.raf-rail,.raf-dialog textarea,.raf-actions .raf-status{scrollbar-width:thin}
+.raf-rail{scrollbar-color:var(--raf-border) var(--raf-rail)}
+.raf-dialog [hidden]{display:none!important}
+.raf-shell{display:flex;height:100%;--raf-pad:clamp(22px,3vw,36px)}
+.raf-workspace{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+.raf-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:28px var(--raf-pad) 22px;scrollbar-gutter:stable}
+.raf-dialog h2,.raf-dialog h3,.raf-dialog label{margin:0;color:var(--raf-fg);font:600 17px/1.35 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+.raf-dialog .raf-title{font-size:32px;letter-spacing:-.8px;font-weight:700;line-height:1.2;margin-bottom:16px}
+.raf-dialog button,.raf-dialog input,.raf-dialog textarea,.raf-dialog select{
+    min-height:42px;min-width:0;padding:8px 12px;border:1px solid var(--raf-border);border-radius:9px;
+    background:var(--raf-bg);color:var(--raf-fg);font:inherit;caret-color:var(--raf-accent)
+}
+.raf-dialog button{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:600;line-height:1.3;cursor:pointer}
+.raf-dialog button:hover:enabled{border-color:var(--raf-accent);background:var(--raf-soft);color:var(--raf-accent)}
+.raf-dialog button:disabled{cursor:default;color:var(--raf-muted);background:var(--raf-soft);border-color:var(--raf-line)}
+.raf-dialog button.raf-primary:enabled{background:var(--raf-accent);color:var(--raf-on-accent);border-color:transparent}
+.raf-dialog button.raf-primary:enabled:hover{filter:brightness(1.08)}
+.raf-dialog input,.raf-dialog textarea{display:block;width:100%}
+.raf-dialog textarea{height:clamp(132px,22vh,188px);min-height:94px;resize:vertical;font-size:16px;line-height:1.65;padding:11px 15px}
+.raf-dialog input::placeholder,.raf-dialog textarea::placeholder{color:var(--raf-muted);opacity:1}
+.raf-dialog select{max-width:100%;padding:6px 10px;min-height:38px}
+.raf-dialog a{color:var(--raf-accent);text-underline-offset:3px}
+.raf-dialog :focus-visible,.raf-notice:focus-visible,.raf-quick-menu button:focus-visible,.raf-quick-feedback button:focus-visible{outline:3px solid var(--raf-accent);outline-offset:2px}
+.raf-dialog ::selection{background:var(--raf-accent);color:var(--raf-on-accent)}
+
+/* Main sections and filter lists have separate tab stops. */
+.raf-rail{background:var(--raf-rail);width:238px;flex:none;display:flex;flex-direction:column;padding:30px 15px 0;overflow:auto}
+.raf-dialog #raf-heading{display:flex;align-items:center;gap:10px;padding:0 3px;font-size:17px;line-height:1.24;font-weight:700;letter-spacing:-.45px;outline:none}
+.raf-dialog #raf-heading svg{flex:none}
+.raf-nav{display:flex;flex-direction:column;gap:6px;margin:32px 0 12px}
+.raf-dialog .raf-nav button{min-height:48px;justify-content:flex-start;gap:11px;padding:10px 12px;border:none;background:transparent;text-align:left}
+.raf-dialog .raf-nav svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.raf-dialog .raf-nav button[aria-selected="true"]{background:var(--raf-wash);color:var(--raf-accent)}
+@media(forced-colors:active){.raf-dialog .raf-nav button[aria-selected="true"]{border:2px solid Highlight}}
+.raf-lake{width:calc(100% + 30px);margin:auto -15px 0;display:block;flex:none}
+.raf-row,.raf-find,.raf-pager,.raf-field-title,.raf-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.raf-field-title,.raf-pager,.raf-actions{justify-content:space-between}
+.raf-dialog #raf-filter-tabs{gap:2px;border-bottom:1px solid var(--raf-line);margin:0 0 20px}
+.raf-dialog #raf-filter-tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--raf-muted);padding:8px 9px 11px;font-size:14px}
+.raf-dialog #raf-filter-tabs button:hover:enabled,.raf-dialog #raf-filter-tabs button[aria-selected="true"]{color:var(--raf-accent)}
+.raf-dialog #raf-filter-tabs button[aria-selected="true"]{border-color:var(--raf-accent)}
+.raf-dialog #raf-filter-tabs button:focus-visible{outline-offset:-3px}
+.raf-editor{min-width:0}
+.raf-editor label{display:flex;align-items:center;gap:8px}
+.raf-editor label::before{content:"−";display:grid;place-items:center;border:2px solid currentColor;box-sizing:border-box;border-radius:50%;width:19px;height:19px;font:700 15px/1 Arial,sans-serif;color:var(--raf-danger)}
+.raf-editor :is(label[for="raf-whitelist"],label[for="raf-exceptions"])::before{content:"✓";color:var(--raf-accent);font-size:12px}
+.raf-help,.raf-status{font-size:14px;color:var(--raf-muted);margin:5px 0 12px;overflow-wrap:anywhere}
+.raf-field-title .raf-help{margin:0;font-variant-numeric:tabular-nums}
+.raf-dialog .raf-help code{font:inherit;font-weight:600;color:var(--raf-fg);background:transparent}
+.raf-group{margin-top:20px;padding-top:16px;border-top:1px solid var(--raf-line)}
+.raf-find{flex-wrap:nowrap;margin-top:10px}
+.raf-find button,.raf-actions button{flex:none}
+.raf-actions{flex:none;border-top:1px solid var(--raf-line);padding:16px var(--raf-pad)}
+.raf-actions .raf-row{margin-left:auto;gap:6px}
+.raf-actions button{padding-inline:18px}
+.raf-dialog #raf-cancel{background:none;border-color:transparent}
+.raf-status{margin:0;white-space:pre-line}
+.raf-actions .raf-status{flex:1 1 140px;max-height:4.5em;overflow:auto}
+.raf-actions .raf-status:empty{display:none}
+.raf-dirty::before{content:"";display:inline-block;width:9px;height:9px;background:#cf871d;border-radius:50%;margin-right:8px}
+.raf-result,.raf-info{padding:10px 13px;border-radius:9px;background:var(--raf-soft);color:var(--raf-accent);margin-top:9px}
+.raf-result[data-blocked="true"]{background:var(--raf-match);color:var(--raf-on-match)}
+.raf-info{margin:0 0 14px}
+.raf-status[data-error="true"]{color:var(--raf-danger)}
+.raf-history{list-style:none;padding:0;margin:10px 0}
+.raf-history li{border-bottom:1px solid var(--raf-line);padding:15px 0;overflow-wrap:anywhere}
+.raf-history p{margin:5px 0}
+.raf-dialog #raf-history-search{margin-top:8px}
+.raf-dialog mark{border-radius:3px;padding:0 2px;background:var(--raf-match);color:var(--raf-on-match);font-weight:700}
+.raf-dialog .raf-evidence{white-space:pre-wrap;overflow-wrap:anywhere}
+.raf-editor-pages{margin-top:8px}
+.raf-editor-pages span{flex-basis:100%;order:-1}
+
+/* Post actions can also open from inside the modal. */
+.raf-notice,.raf-quick-menu,.raf-quick-feedback{position:fixed;z-index:2147483647;max-width:min(390px,calc(100vw - 24px));overflow-wrap:anywhere;padding:12px 16px}
+.raf-notice{bottom:16px;right:16px;cursor:pointer}
+.raf-quick-menu{display:grid;gap:2px;padding:6px;max-height:calc(100vh - 16px);overflow:auto;overscroll-behavior:contain}
+.raf-quick-menu button,.raf-quick-feedback button{display:block;min-height:36px;color:inherit;background:transparent;border:1px solid transparent;border-radius:8px;padding:7px 11px;cursor:pointer;font:inherit;text-align:left;overflow-wrap:anywhere;white-space:normal}
+.raf-quick-menu button:hover:enabled,.raf-quick-feedback button:hover:enabled{background:var(--raf-wash);color:var(--raf-accent)}
+.raf-quick-menu button:focus-visible,.raf-quick-feedback button:focus-visible{outline-offset:-3px}
+.raf-quick-feedback{bottom:12px;left:12px;max-height:50vh;overflow:auto}
+.raf-quick-feedback div{padding:4px}
+.raf-quick-feedback button{display:inline-flex;font-weight:600;color:var(--raf-accent);margin-inline-start:6px}
+
+/* Adapt to the dialog's own width, including a narrow window on a wide page. */
+.raf-dialog{container-type:inline-size}
+.raf-compact .raf-shell{flex-direction:column;--raf-pad:18px}
+.raf-compact .raf-rail{width:100%;padding:13px var(--raf-pad) 10px;gap:9px;max-height:36%;overflow:auto}
+.raf-compact #raf-heading{padding:0}
+.raf-compact #raf-heading svg{width:30px;height:30px}
+.raf-compact .raf-lake{display:none}
+.raf-compact .raf-nav{margin:0;flex-direction:row;gap:4px;flex-wrap:wrap}
+.raf-compact .raf-nav button{min-height:40px;padding:8px 12px;gap:7px}
+.raf-compact .raf-body{padding-block:18px}
+.raf-compact .raf-title{font-size:25px;margin-bottom:12px}
+.raf-compact .raf-actions{padding-block:11px}
+@container(max-width:940px){
+    .raf-shell{--raf-pad:20px}
+    .raf-rail{width:216px;padding-inline:12px}
+    .raf-lake{margin-inline:-12px;width:calc(100% + 24px)}
+    .raf-dialog #raf-heading{font-size:16px;gap:8px}
+    .raf-dialog .raf-nav button{font-size:14px;padding-inline:10px}
+    .raf-dialog #raf-filter-tabs button{padding-inline:6px}
+}
+@container(max-width:660px){
+    .raf-dialog #raf-filter-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:15px}
+    .raf-dialog #raf-filter-tabs button{padding:6px 2px;font-size:13px}
+    .raf-dialog .raf-nav svg{display:none}
+    .raf-dialog .raf-rail{padding-inline:12px}
+    .raf-dialog .raf-nav{display:grid;grid-template-columns:auto auto auto}
+    .raf-dialog .raf-nav button{font-size:13px;padding:7px 4px;justify-content:center;text-align:center}
+    .raf-dialog .raf-actions button{padding:7px 11px}
+    .raf-dialog .raf-body{scrollbar-gutter:auto}
+    .raf-dialog .raf-shell{--raf-pad:14px}
+    .raf-dialog .raf-find button{font-size:14px;padding-inline:9px}
+    .raf-dialog .raf-help,.raf-dialog .raf-status{font-size:13px}
+    .raf-dialog .raf-field-title{gap:6px}
+}
+@container(max-width:380px){
+    .raf-dialog #raf-heading{font-size:15px;padding:0}
+    .raf-dialog .raf-nav button,.raf-dialog #raf-filter-tabs button{font-size:12px;overflow-wrap:anywhere}
+    .raf-dialog .raf-actions{gap:6px}
+    .raf-dialog .raf-actions button{font-size:14px}
+    .raf-dialog .raf-pager span{flex-basis:100%;order:-1}
+}
+@media(max-height:760px){
+    .raf-dialog .raf-body{padding-block:16px}
+    .raf-dialog .raf-actions{padding-block:10px}
+    .raf-dialog .raf-title{font-size:25px;margin-bottom:10px}
+    .raf-dialog textarea{height:clamp(100px,18vh,146px)}
+    .raf-dialog .raf-group{margin-top:14px;padding-top:12px}
+    .raf-dialog #raf-filter-tabs{margin-bottom:12px}
+}
+@media(max-height:550px){
+    .raf-dialog .raf-lake,.raf-compact #raf-heading{display:none}
+    .raf-compact .raf-rail{padding-block:5px}
+    .raf-dialog .raf-actions{padding-block:6px}
+    .raf-dialog .raf-actions .raf-status{max-height:3em}
+}
+@media(pointer:coarse){
+    .raf-dialog button,.raf-dialog input,.raf-dialog select,.raf-quick-menu button{min-height:44px}
+    .raf-dialog input,.raf-dialog select{font-size:16px}
+}
+`;
+
+    // navigation.mjs
     // Changes in the visible feed are handled by observePosts. Only revisit the whole feed
     // when navigation changes filtering scope or a different configuration is applied.
-    let route = location.pathname + location.search;
+    let route;
     function checkRoute() {
         const next = location.pathname + location.search;
         if (next === route) return;
@@ -1987,35 +2306,9 @@
         releaseLoader();
         if (document.body) collectPosts(document.body);
     }
-    let pausedLoader = null, resumeTimer = 0, nextPause = 0, guardFrame = 0;
-    function releaseLoader() {
-        if (pausedLoader) pausedLoader.classList.remove('raf-load-paused');
-        pausedLoader = null;
-        clearTimeout(resumeTimer);
-    }
-    function checkLoader() {
-        guardFrame = 0;
-        if (pausedLoader || Date.now() < nextPause || isPostDetailPage()) return;
-        for (const feed of document.querySelectorAll('shreddit-feed')) {
-            const marker = Array.from(feed.children).reverse().find(n => n.hasAttribute('method') || n.getAttribute('slot') === 'loader');
-            if (!marker || marker.getBoundingClientRect().top > innerHeight + 48) continue;
-            const cards = feed.querySelectorAll(postSelector);
-            if (!cards.length || Array.from(cards).some(node => !findPost(node) || !findPost(node).classList.contains('raf-filtered'))) continue;
-            pausedLoader = marker;
-            marker.classList.add('raf-load-paused');
-            const resume = () => {
-                if (document.hidden || (dialogElement && dialogElement.open)) { resumeTimer = setTimeout(resume, 2000); return; }
-                releaseLoader();
-                nextPause = Date.now() + 2000;
-            };
-            resumeTimer = setTimeout(resume, 2000);
-            break;
-        }
-    }
-    function scheduleGuard() {
-        if (!guardFrame) guardFrame = requestAnimationFrame(checkLoader);
-    }
+
     function watchNavigation() {
+        route = location.pathname + location.search;
         for (const event of ['load', 'error']) document.addEventListener(event, e => {
             if (e.target && e.target.tagName === 'IMG') queuePost(findPost(e.target));
         }, true);
@@ -2024,6 +2317,40 @@
         // Page-world pushState calls may not emit events into a userscript sandbox.
         setInterval(checkRoute, 500);
     }
+
+    // startup.mjs
+    function connect() {
+        bindMenu(showConfig, () => blockedPosts.size, refreshPanel);
+        watchIssues(changed => {
+            if (changed) updateCounterSoon();
+            refreshPanelStatus();
+        });
+        onSettingsSaved(refreshConfiguration);
+        onConfigurationChange(() => {
+            rescanFeed();
+            if (dialogElement) dialogElement.dispatchEvent(new Event('raf-remote-settings'));
+        });
+    }
+
+    const main = runAsync(function* () {
+        if (!document.documentElement) yield new Promise(resolve => { const observer = new MutationObserver(() => { if (document.documentElement) { observer.disconnect(); resolve(); } }); observer.observe(document, { childList: true }); });
+        const style = document.createElement('style'); style.dataset.redditFilter = 'true'; style.textContent = CSS;
+        (document.head || document.documentElement).appendChild(style);
+        yield refreshConfiguration(); yield loadMemory();
+        if (!document.body) yield new Promise(resolve => { const observer = new MutationObserver(() => { if (document.body) { observer.disconnect(); resolve(); } }); observer.observe(document.documentElement, { childList: true, subtree: true }); });
+        watchNavigation(); updateMenuEntry(); observePosts(); collectPosts(document.body); setupQuickFilters(showConfig);
+        yield listenForEdits(refreshConfiguration);
+        window.addEventListener('focus', () => void refreshConfiguration());
+        const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
+        if (typeof colorScheme.addEventListener === 'function') {
+            colorScheme.addEventListener('change', refreshTheme);
+        }
+        window.addEventListener('pagehide', () => void flushMemory());
+        document.addEventListener('visibilitychange', () => { if (document.hidden) void flushMemory(); else { checkRoute(); void refreshConfiguration(); } });
+    });
+
+    // entry.mjs
+    connect();
     void loadCandidateWasm();
     main();
 })();
