@@ -34,7 +34,7 @@ Use Git and Node.js. Verification used Node 26.15.1 with its bundled Acorn parse
 
 ## Release notes
 
-For each release, change `@version` in `header.txt`, rebuild and retest. Keep the release note short and accurate. Use a plain label such as “UI update” for a redesign or “Bug fix” for a correction. Put details in the user guide. Publish the generated script and matching source in one commit to `main`, using the short note as the commit message. The Greasy Fork push webhook displays it in [version history](https://greasyfork.org/en/scripts/516666-reddit-content-manager/versions). Verify the note, version, update metadata and downloaded script after publication.
+For each release, set `@version` in `header.txt` to the current Bangkok time in `YY.M.D.HHmm` format. Leave the month and day unpadded. Use four digits for the 24-hour time. Rebuild and retest. Keep the release note short and accurate. Use a plain label such as “UI update” for a redesign or “Bug fix” for a correction. Put details in the user guide. Publish the generated script and matching source in one commit to `main`, using the short note as the commit message. The Greasy Fork push webhook displays it in [version history](https://greasyfork.org/en/scripts/516666-reddit-content-manager/versions). Verify the note, version, update metadata and downloaded script after publication.
 
 ## Module conventions
 
