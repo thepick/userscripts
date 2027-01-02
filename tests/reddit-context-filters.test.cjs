@@ -26,7 +26,7 @@ test('legacy explicit identities migrate and bare names keep their old Reddit be
 test('large Reddit lists survive unified backup round-trip through Bluesky', () => {
     const reddit = load('reddit'), bluesky = load('bluesky');
     const redditFilters = {subreddits: Array.from({length: 100000}, (_, index) => 'sub' + index), users: ['user1'], allowUsers: ['user2'], allowSubreddits: [], legacySubreddits: []};
-    const out = reddit.exportCurrent({blocklist: ['sports'], whitelist: ['science'], ai: reddit.defaults, redditFilters});
+    const out = reddit.exportCurrent({blocklist: ['sports'], whitelist: ['science'], redditFilters});
     const imported = bluesky.parse(JSON.stringify(out));
     assert.deepEqual(plain(imported.shared.blocklist), ['sports']);
     const restored = reddit.parse(JSON.stringify(bluesky.create(imported.shared, imported.platforms)));
@@ -47,7 +47,7 @@ test('simultaneous settings changes on two origins and scoped Undo converge', as
     await a.edit('whitelist', 'astronomy', true);
     const draft = plain(base);
     draft.blocklist.push('sports');
-    draft.ai.mode = 'hide';
+    draft.local.fields.push('title | scores');
     await b.save(base, draft);
     await a.undo(news);
     const after = await b.read();
@@ -55,7 +55,7 @@ test('simultaneous settings changes on two origins and scoped Undo converge', as
     assert.deepEqual(plain(after.redditFilters.users), ['writer']);
     assert.deepEqual(plain(after.blocklist), ['sports']);
     assert.deepEqual(plain(after.whitelist), ['astronomy']);
-    assert.equal(after.ai.mode, 'hide');
+    assert.deepEqual(plain(after.local.fields), ['title | scores']);
     const original = await b.edit('subreddits', 'news', true);
     await a.edit('subreddits', 'news', false);
     await b.edit('subreddits', 'news', true);

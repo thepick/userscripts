@@ -15,7 +15,10 @@ function load(platform, values={}, hostname=platform==='bluesky'?'bsky.app':'www
     read: ${platform === 'bluesky' ? 'readSettings' : 'readConfiguration'},
     compile: ${platform === 'bluesky' ? 'compileTerms' : 'compileRules'},
     match: ${platform === 'bluesky' ? 'regexMatchAny' : 'matchBlock'},
-    ${platform === 'reddit' ? 'setRules, decide: filterDecision, allowed: data => aiAllowed(null, data), edit: editFilter, undo: undoFilter, save: saveConfigurationDraft, defaults: aiDefaults, backupFilterDraft' :
+    ${platform === 'reddit' ? `setRules: (blocks, allows, filters, options = validateLocalRules()) => setRules(blocks, allows, filters, options),
+         decide: (title,content,subreddit,author) => filterDecision({title,content,subreddit,author,extras:[],fields:{title:[title],body:[content],url:[],alt:[]}}),
+         allowed: data => allowPost(data.title,data.content,data.subreddit,data.author),
+         edit: editFilter, undo: undoFilter, save: saveConfigurationDraft, backupFilterDraft, validateLocalRules, compileKeywordExceptions` :
         'install: installSettings, decide: decidePost, allowed: aiAllowed, edit: persistFilterChange, save: saveFilterDraft, backupFilterDraft: blueskyBackupDraft'}
   });`);
   const storage = values instanceof Map ? values : new Map(Object.entries(values));

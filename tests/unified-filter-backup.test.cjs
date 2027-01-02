@@ -4,6 +4,7 @@ const plain=x=>JSON.parse(JSON.stringify(x));
 const ai={enabled:true,mode:'hide',scope:'all',analyzeImages:true,topics:['Keep science; hide sports'],budget:.2,requestLimit:100};
 const backup=(shared={blocklist:[' DOG ','dog','','ไทย'],allowlist:['SCIENCE']},platforms={})=>({format:'unified-content-filter-backup',version:1,shared,platforms});
 for(const platform of ['bluesky','reddit']) {
+ if(platform==='bluesky'){
  test(platform+': canonical shared AI prompts override legacy topics without mixing controls',()=>{
   const api=load(platform),input=backup({blocklist:['cat'],allowlist:[],aiTopics:['Shared rule']},{bluesky:{ai:Object.assign({},ai,{scope:'news',topics:['B old'],budget:.1})},reddit:{ai:Object.assign({},ai,{topics:['R old'],budget:2})}});
   const parsed=api.parse(JSON.stringify(input));assert.deepEqual(plain(parsed.shared.aiTopics),['Shared rule']);
@@ -27,9 +28,10 @@ for(const platform of ['bluesky','reddit']) {
   assert.equal(out.platforms.bluesky.ai.topics,undefined);assert.equal(out.platforms.reddit.ai.topics,undefined);
 
  });
+ }
  test(platform+': partial platform sections retain known omitted preferences',()=>{
   const api=load(platform);assert.equal(typeof api.merge,'function');
-  assert.deepEqual(plain(api.merge({bluesky:{autoWhitelistEnabled:true,altTextEnforcementEnabled:false},reddit:{ai}},{bluesky:{ai:Object.assign({},ai,{scope:'news'})}})),{bluesky:{autoWhitelistEnabled:true,altTextEnforcementEnabled:false,ai:Object.assign({},ai,{scope:'news'})},reddit:{ai}});
+  assert.deepEqual(plain(api.merge({bluesky:{autoWhitelistEnabled:true,altTextEnforcementEnabled:false},reddit:{ai}},{bluesky:{ai:Object.assign({},ai,{scope:'news'})}})),platform==='reddit'?{bluesky:{autoWhitelistEnabled:true,altTextEnforcementEnabled:false},reddit:{}}:{bluesky:{autoWhitelistEnabled:true,altTextEnforcementEnabled:false,ai:Object.assign({},ai,{scope:'news'})},reddit:{ai}});
  });
  test(platform+': corrupt retained metadata does not discard valid saved filters',async()=>{
   const settings=platform==='bluesky'?{filteredTerms:['keep-me'],manualWhitelistTerms:[],autoWhitelistEnabled:false,altTextEnforcementEnabled:false,backupPlatforms:{bad:1}}:{version:1,revision:'test',blocklist:['keep-me'],whitelist:[],backupPlatforms:{bad:1}};
@@ -48,6 +50,11 @@ for(const platform of ['bluesky','reddit']) {
  test(platform+': unified shared lists preserve order and platform settings',()=>{
   const api=load(platform); assert.equal(typeof api.parse,'function');
   const result=api.parse(JSON.stringify(backup(undefined,{bluesky:{autoWhitelistEnabled:true,ai:Object.assign({},ai,{scope:'news'})},reddit:{ai}})));
+  if(platform==='reddit') {
+   assert.deepEqual(plain(result.shared),{blocklist:['dog','ไทย'],allowlist:['science']});
+   assert.deepEqual(plain(result.platforms),{bluesky:{autoWhitelistEnabled:true},reddit:{}});
+   return;
+  }
   assert.deepEqual(plain(result.shared),{blocklist:['dog','ไทย'],allowlist:['science'],aiTopics:ai.topics});
   assert.equal(result.platforms.bluesky.ai.scope,'news'); assert.equal(result.platforms.reddit.ai.enabled,true);
  });
@@ -55,7 +62,10 @@ for(const platform of ['bluesky','reddit']) {
   const api=load(platform);
   for(const format of ['reddit-advanced-content-filter-settings','reddit-advanced-content-filter-ai-settings']) {
    const result=api.parse(JSON.stringify({format,version:1,blocklist:['cat'],whitelist:['dog'],ai}));
-   assert.deepEqual(plain(result.shared),{blocklist:['cat'],allowlist:['dog'],aiTopics:ai.topics}); assert.deepEqual(plain(result.platforms),{reddit:{ai}});
+   if(platform==='reddit') {
+    assert.deepEqual(plain(result.shared),{blocklist:['cat'],allowlist:['dog']});
+    assert.deepEqual(plain(result.platforms),{reddit:{}});
+   } else { assert.deepEqual(plain(result.shared),{blocklist:['cat'],allowlist:['dog'],aiTopics:ai.topics}); assert.deepEqual(plain(result.platforms),{reddit:{ai}}); }
   }
   const b=api.parse(JSON.stringify({format:'bluesky-content-manager-settings',version:1,settings:{filteredTerms:['cat'],manualWhitelistTerms:[],autoWhitelistEnabled:false,altTextEnforcementEnabled:true}}));
   assert.deepEqual(plain(b.platforms),{bluesky:{autoWhitelistEnabled:false,altTextEnforcementEnabled:true}});
@@ -63,14 +73,18 @@ for(const platform of ['bluesky','reddit']) {
  test(platform+': rejects malformed, future, partial, secret and dangerous settings',()=>{
   const api=load(platform);
   assert.throws(()=>api.parse('{'),/JSON/);
-  for(const value of [null,[],{},Object.assign(backup(),{version:2}),backup({blocklist:['cat'],allowlist:[3]}),backup(undefined,{reddit:{ai:Object.assign({},ai,{scope:'news'})}}),backup(undefined,{bluesky:{autoWhitelistEnabled:'false'}}),backup(undefined,{reddit:{apiKey:'DO-NOT-EXPORT'}}),JSON.parse('{"format":"unified-content-filter-backup","version":1,"shared":{"blocklist":[],"allowlist":[]},"platforms":{"__proto__":{}}}')]) assert.throws(()=>api.parse(JSON.stringify(value)));
+  for(const value of [null,[],{},Object.assign(backup(),{version:2}),backup({blocklist:['cat'],allowlist:[3]}),...(platform==='bluesky'?[backup(undefined,{reddit:{ai:Object.assign({},ai,{scope:'news'})}})]:[]),backup(undefined,{bluesky:{autoWhitelistEnabled:'false'}}),backup(undefined,{reddit:{apiKey:'DO-NOT-EXPORT'}}),JSON.parse('{"format":"unified-content-filter-backup","version":1,"shared":{"blocklist":[],"allowlist":[]},"platforms":{"__proto__":{}}}')]) assert.throws(()=>api.parse(JSON.stringify(value)));
  });
  test(platform+': round trip preserves both platforms and excludes runtime data',()=>{
   const api=load(platform),b=api.parse(JSON.stringify(backup(undefined,{bluesky:{autoWhitelistEnabled:true},reddit:{ai}})));
   const out=api.create(b.shared,b.platforms);
   assert.equal(out.format,'unified-content-filter-backup');assert.equal(out.version,1);
-  assert.deepEqual(plain(api.parse(JSON.stringify(out)).shared.aiTopics),ai.topics);assert.equal(out.platforms.reddit.ai.budget,ai.budget);
+  if(platform==='reddit') {
+   assert.equal(api.parse(JSON.stringify(out)).shared.aiTopics,undefined);
+   assert.deepEqual(plain(out.platforms),{bluesky:{autoWhitelistEnabled:true},reddit:{}});
+  } else { assert.deepEqual(plain(api.parse(JSON.stringify(out)).shared.aiTopics),ai.topics);assert.equal(out.platforms.reddit.ai.budget,ai.budget); }
  });
+ if(platform==='bluesky'){
  test(platform+': long AI descriptions round-trip without a combined 3000-character cap',()=>{
   const api=load(platform),topics=Array.from({length:20},(_,i)=>String(i).padStart(2,'0')+'x'.repeat(998));
   const settings=Object.assign({},ai,{topics});
@@ -81,6 +95,7 @@ for(const platform of ['bluesky','reddit']) {
   assert.throws(()=>api.parse(JSON.stringify(backup(undefined,{reddit:{ai:Object.assign({},settings,{topics:topics.concat('extra')})}}))),/20 topics/);
   assert.throws(()=>api.parse(JSON.stringify(backup(undefined,{reddit:{ai:Object.assign({},settings,{topics:['x'.repeat(1001)]})}}))),/1,000/);
  });
+ }
  test(platform+': count, entry, combined UTF-8 and file byte limits',()=>{
   const api=load(platform),list=Array.from({length:100000},(_,i)=>'term'+i);
   assert.equal(api.shared(list,list).blocklist.length,100000);

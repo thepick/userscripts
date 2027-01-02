@@ -20,7 +20,7 @@ async function frame(platform,initial){
  w.confirm=()=>confirm;w.URL.createObjectURL=blob=>{exported=blob;return 'blob:test';};w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=function(){};
  const file=platform==='bluesky'?'bluesky-content-manager.user.js':'reddit-advanced-content-filter.user.js';
  let source=await fetch('/'+file).then(r=>r.text());
- const expose=platform==='bluesky'?`window.testAPI={open:createConfigUI,boot:initializeSettings,observe:observePosts,collect:rescanPosts,active:()=>settings};`:`window.testAPI={open:createConfig,boot:refreshConfiguration,observe:()=>{},collect:()=>collectPosts(document.body),active:()=>({blocklist:blocklistArr,whitelist:whitelistArr,ai:settings.ai})};`;
+ const expose=platform==='bluesky'?`window.testAPI={open:createConfigUI,boot:initializeSettings,observe:observePosts,collect:rescanPosts,active:()=>settings};`:`window.testAPI={open:createConfig,boot:refreshConfiguration,observe:()=>{},collect:()=>collectPosts(document.body),active:()=>({blocklist:blocklistArr,whitelist:whitelistArr})};`;
  source=source.replace(/^\s*main\(\);\s*$/m,expose);const script=d.createElement('script');script.textContent=source;d.body.append(script);
  await w.testAPI.boot();w.testAPI.open();
  return {w,d,values,element,prefix:platform==='bluesky'?'bcm':'raf',get writes(){return writes;},get exported(){return exported;},confirm:value=>confirm=value,corrupt:value=>corrupt=value};
@@ -37,12 +37,17 @@ async function run(platform){
  block.value='unsaved';block.dispatchEvent(new f.w.Event('input',{bubbles:true}));f.confirm(false);
  await importFile(f,backup(['replacement']));check(block.value==='unsaved','cancel retains draft');
  f.confirm(true);await importFile(f,'{');check(block.value==='unsaved','malformed JSON retains draft');
- await importFile(f,backup(['replacement'],{[foreign]:{ai:Object.assign({},ai,{scope:'invalid'})}}));check(block.value==='unsaved','bad inactive settings retain draft');
+ await importFile(f,backup(['replacement'],{[foreign]:{unexpected:true}}));check(block.value==='unsaved','bad inactive settings retain draft');
  await importFile(f,backup(['first'],platforms));await save(f);
  check(f.writes===(platform==='reddit'?2:1),'save writes settings and the Reddit change signal');check(!f.d.querySelector('dialog'),'successful save closes dialog');
  f.w.testAPI.open();input(f,'export').click();const exported=JSON.parse(await f.exported.text());
- check(exported.format==='unified-content-filter-backup','unified export');check(exported.platforms[foreign].ai.requestLimit===123,'inactive settings survive save/reopen/export');
+ check(exported.format==='unified-content-filter-backup','unified export');if(platform==='bluesky')check(exported.platforms[foreign].ai.requestLimit===123,'inactive settings survive save/reopen/export');
  check(!JSON.stringify(exported).includes('apiKey'),'no API key export');
+ if(platform==='reddit'){
+  check(!exported.shared.aiTopics && !exported.platforms.reddit.ai && !exported.platforms.bluesky.ai,'local backups omit retired options');
+  check(exported.platforms.bluesky.altTextEnforcementEnabled===false,'foreign flags preserved');
+  check(Array.isArray(exported.redditRules.fields),'field rules exported');
+ }else{
  check(exported.shared.aiTopics[0]===ai.topics[0],'AI prompts export in shared section');
  check(!('topics' in exported.platforms[platform].ai),'platform controls exclude prompts');
  const legacyAI=Object.assign({},ai,{topics:['Cross-platform prompt'],budget:9,requestLimit:4000,enabled:true});
@@ -54,7 +59,11 @@ async function run(platform){
 
  await importFile(f,backup(['list-only']));
  input(f,'export').click();const listsOnly=JSON.parse(await f.exported.text());check(listsOnly.platforms[platform].ai.requestLimit===123,'list-only import preserves AI preferences');
- f.corrupt(true);await save(f);check(f.d.querySelector('dialog').open,'storage failure keeps draft open');check(input(f,'save-status').textContent.includes('Storage verification failed'),'storage failure reported');
+ }
+ const edit=input(f,'blocklist');
+ edit.value='verify storage failure';
+ edit.dispatchEvent(new f.w.Event('input',{bubbles:true}));
+ f.corrupt(true);await save(f);check(f.d.querySelector('dialog')?.open,'storage failure keeps draft open');check(input(f,'save-status').textContent.includes('Storage verification failed'),'storage failure reported');
  f.corrupt(false);f.element.remove();
  log('PASS '+platform+': transactional import, dirty cancel, draft controls, platform round-trip, storage verification');
 }

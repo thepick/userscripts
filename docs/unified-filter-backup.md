@@ -1,5 +1,11 @@
 # Unified Filter Backup v1
 
+## Reddit Content Manager 6.0
+
+Share keywords, allowlists and account lists as before. Reddit 6.0 also saves its own field rules and phrase exceptions in the top-level `redditRules` object. Keep the original Reddit export to retain those rules. Older readers can drop that object on export. Reddit ignores legacy model options and omits them from exports. Keep a separate Bluesky backup if you use its platform settings.
+
+## Earlier versions and file format
+
 Bluesky Content Manager 4.05 and Reddit Content Manager 4.04 export one file that either script can import. This is a manual transfer, not automatic synchronization. Export the current draft from **Backups & reset**, import it in the other script, review it, and choose **Save changes**. Importing alone does not change active filtering or saved settings. Replacing a modified draft requires confirmation.
 
 ```json
@@ -17,16 +23,17 @@ Bluesky Content Manager 4.05 and Reddit Content Manager 4.04 export one file tha
 
 Both lists are required. `platforms` and either platform section may be absent. Each section can contain `ai` with the existing fields `enabled`, `mode`, `scope`, `analyzeImages`, `budget`, and `requestLimit`. Bluesky accepts `news` or `all` scope; Reddit accepts `all`. No API keys, account tokens, cache, history, or Keep overrides belong in this format. Unknown platform/option fields are rejected rather than retained as an unchecked container for credentials. Unknown root fields are ignored and are not re-exported.
 
-Import replaces the shared lists and, when present, shared AI prompts. An explicit empty `aiTopics` list clears the prompts; an old lists-only backup leaves them unchanged. Present settings for the active platform update the draft; absent settings keep the current draft values. Settings for the other platform are validated and retained through Save, reload, and re-export. Partial retained sections merge with previously retained options. Export refreshes the active section from the current draft. The inactive section is only a saved copy: it cannot know about later changes made in the other script.
+Import replaces the shared lists. Review the draft before saving. Keep the original backup for any settings the receiving version does not support.
 
 ## Compatibility and limits
 
-Both scripts also read version 1 `bluesky-content-manager-settings` (nested `settings`) and `reddit-advanced-content-filter-settings` / `reddit-advanced-content-filter-ai-settings` (top-level lists). Cross-platform legacy import transfers shared lists and AI prompts and retains the source platform's supported options. Same-platform legacy import applies its supported settings. New exports always use the unified format; older installed versions cannot read that format. Upgrade both scripts before exchanging unified backups.
+Both scripts also read version 1 `bluesky-content-manager-settings` (nested `settings`) and `reddit-advanced-content-filter-settings` / `reddit-advanced-content-filter-ai-settings` (top-level lists). Reddit 6.0 reads lists from both formats and discards any legacy prompts.
 
 | Limit | Definition |
 | --- | --- |
 | File | 10 MiB (10,485,760 bytes) of UTF-8 JSON |
-| Each list | 100,000 unique entries after trimming and lowercasing |
+| Each shared list | 100,000 unique entries after trimming and lowercasing |
+| Each Reddit 6.0 field or exception list | 1,000 entries, up to 200 UTF-16 code units per entry |
 | Each entry | 10,000 UTF-16 code units after normalization |
 | Combined lists | 8 MiB (8,388,608 bytes) of normalized UTF-8 text, including newline separators within each list |
 
@@ -46,7 +53,7 @@ Bluesky 4.08 writes optional top-level `blueskyFilters` with `blockedAccounts` a
 
 Earlier readers still load the shared lists. To carry both platforms' account rules through a re-export, use Bluesky 4.08 and Reddit 4.09 or later. Backups exclude the short-lived records used for Undo.
 
-## Validation and release status
+## Historical validation and release status
 
 Run `npm test`, `npm run check:syntax`, and `npm run benchmark` with Node 24. No package installation is required. The syntax check parses both complete production scripts as ES2015 using Node's bundled Acorn parser. Test harnesses may use modern Node/browser syntax.
 
@@ -79,10 +86,14 @@ DeepSeek reviewed the plan and production diff through the installed review tool
 
 A separate code review identified a Greek final-sigma candidate-filter mismatch and corrupt inactive metadata blocking active-settings recovery. Both received failing regression tests before their fixes. Differential matching tests include Unicode case variants. Review does not replace the outstanding live-feed release checks above.
 
-## AI topic description compatibility
+## Earlier versions only
+
+The following prompt settings apply to Bluesky and older Reddit versions. Reddit 6.0 ignores them.
+
+### Topic description compatibility
 
 AI descriptions no longer have a combined 3,000-character cap. Both platforms retain up to 20 topics of 1,000 characters each without truncation during import, editing, storage validation, and export. Longer descriptions increase AI request input size; existing budgets and request caps still apply. Regression tests cover 20 distinct maximum-length descriptions and enforce the remaining per-topic/count limits.
 
-## Shared AI prompts
+### Shared prompts in older backups
 
 The canonical prompt list is `shared.aiTopics`. Exports write it once and omit `topics` from platform AI controls. Upgrade both scripts to Bluesky 4.05 / Reddit 4.04 or later before transferring these backups. Existing platform-specific prompt arrays remain readable: when `shared.aiTopics` is absent, their prompts are combined in Bluesky-then-Reddit order and deduplicated. More than 20 distinct prompts fails validation without changing the draft. Explicit shared prompts take precedence. Enabled state, mode, image analysis, scope, budget and request limit remain separate per platform. Sharing uses export/import; it is not automatic synchronization.

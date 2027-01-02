@@ -1,5 +1,5 @@
 const {test}=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm');
-for (const file of ['reddit-advanced-content-filter.user.js','bluesky-content-manager.user.js']) {
+for (const file of ['bluesky-content-manager.user.js']) {
   test(file+' selects and validates Mammoth separately from Liquid',()=>{
     const code=fs.readFileSync(require('node:path').join(__dirname,'..',file),'utf8');
     const c={crypto:require('node:crypto').webcrypto,URL,TextEncoder,GM_addStyle(){},GM_getValue:(_k,d)=>d,GM_setValue(){}};
@@ -22,7 +22,8 @@ for (const platform of ['reddit','bluesky']) {
     const backup=script.parse(json);
     assert(backup.shared.blocklist.includes('bowl projections'));
     assert(backup.shared.blocklist.includes('mls referee of the year'));
-    assert.equal(backup.shared.aiTopics.length,1);
+    if(platform==='bluesky') assert.equal(backup.shared.aiTopics.length,1);
+    else assert.equal(backup.shared.aiTopics,undefined);
     assert.equal(Object.keys(backup.platforms).length,0);
   });
 }

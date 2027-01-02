@@ -7,12 +7,12 @@ function load(){
  const exports='Object.assign(globalThis,{normalizeList,compileRules,matchBlock,safePostURL,...(typeof validateConfig==="function"?{validateConfig}:{}),...(typeof getPostIdentity==="function"?{getPostIdentity}:{}),...(typeof validCacheEntries==="function"?{validCacheEntries}:{})});';
  if(source.includes('\n    main();'))source=source.replace('\n    main();','\n    '+exports);
  else source=source.replace('    try {\n        const [blocklist, whitelist]', '    '+exports+' return;\n    try {\n        const [blocklist, whitelist]');
- const values=new Map();const context={console,URL,TextEncoder,crypto:webcrypto,performance,Date,setTimeout:()=>1,clearTimeout(){},window:{},GM_getValue:(key,fallback)=>values.has(key)?values.get(key):fallback,GM_setValue:(key,value)=>values.set(key,value),GM_xmlhttpRequest:()=>{throw Error('Network requests disabled in tests')},location:{href:'https://www.reddit.com/',hostname:'www.reddit.com'},document:{createElement:()=>({dataset:{}}),head:{appendChild(){}},documentElement:{appendChild(){}}}};
+ const values=new Map();const context={console,URL,TextEncoder,crypto:webcrypto,performance,Date,setTimeout:()=>1,clearTimeout(){},window:{},GM_getValue:(key,fallback)=>values.has(key)?values.get(key):fallback,GM_setValue:(key,value)=>values.set(key,value),location:{href:'https://www.reddit.com/',hostname:'www.reddit.com'},document:{createElement:()=>({dataset:{}}),head:{appendChild(){}},documentElement:{appendChild(){}}}};
  vm.createContext(context);vm.runInContext(source,context);return context;
 }
 test('regular plurals, Unicode boundaries, punctuation, and literal phrases stay compatible',()=>{
- const api=load(),match=(text,terms)=>api.matchBlock(text,api.compileRules(terms));
- assert.equal(match('cities',['city']),'cities');assert.equal(match('boxes',['box']),'boxes');assert.equal(match('C++'.toLowerCase(),['c++']),'c++');assert.equal(match('scat',['cat']),null);assert.equal(match('cater',['cat']),null);assert.equal(match('new yorker',['new york']),'new york');
+ const api=load(),match=(text,terms)=>api.matchBlock(text,api.compileRules(terms))?.trigger ?? null;
+ assert.equal(match('cities',['city']),'cities');assert.equal(match('boxes',['box']),'boxes');assert.equal(match('C++'.toLowerCase(),['c++']),'c++');assert.equal(match('scat',['cat']),null);assert.equal(match('cater',['cat']),null);assert.equal(match('new yorker',['new york']),null);
 });
 test('lists validate, deduplicate, and reject corrupt values',()=>{
  const api=load();assert.deepEqual(Array.from(api.normalizeList([' DOG ','dog',''])),['dog']);assert.throws(()=>api.normalizeList({}));assert.throws(()=>api.normalizeList(['dog',17]));
@@ -38,4 +38,23 @@ test('unsafe history URLs remain rejected',()=>{
 });
 test('derived cache rejects malformed and expired entries',()=>{
  const api=load();assert.equal(typeof api.validCacheEntries,'function');assert.equal(api.validCacheEntries({version:1,entries:[['bad',{}]]}).length,0);
+});
+
+test('release retains its install identity and only uses local permissions',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../reddit-advanced-content-filter.user.js'),'utf8');
+ assert.match(source,/^\/\/ @name +Reddit Content Manager$/m);
+ assert.doesNotMatch(source,/@connect|xmlhttprequest|openrouter|\bfetch\s*\(/i);
+});
+test('field rules, exceptions and exact evidence use the same matcher',async()=>{
+ const api=require('./filter-backup-harness.cjs').load('reddit');
+ const local=api.validateLocalRules({fields:['title | red car'],exceptions:['crane | paper crane']});
+ await api.setRules(['crane'],[],undefined,local);
+ assert.equal(api.decide('red carpet','red car','',''),null);
+ assert.equal(api.decide('red car','other','','').scoped,true);
+ assert.equal(api.decide('paper crane','','',''),null);
+ const hit=api.decide('paper crane and crane','','','');
+ assert.equal(hit.start,16); assert.equal(hit.end,21);
+ assert.throws(()=>api.validateLocalRules({fields:['unknown | dog']}));
+ const saved=api.create({blocklist:[],allowlist:[]},{},local);
+ assert.deepEqual(JSON.parse(JSON.stringify(api.parse(JSON.stringify(saved)).local)),JSON.parse(JSON.stringify(local)));
 });
